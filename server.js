@@ -3,7 +3,8 @@ let app = express();
 let path = require('path');
 let bodyParser = require('body-parser');
 let session = require('express-session');
-
+require("dotenv").config();
+const fs = require("fs");
 
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(bodyParser.json());
@@ -11,16 +12,58 @@ app.use(bodyParser.json());
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 
-const port = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT) || 3000;
+
+const isProduction = process.env.NODE_ENV === "production";
 
 const knex = require("knex")({
     client: "pg",
     connection: {
-        host: process.env.DB_HOST || "localhost",
-        user: process.env.DB_USER || "noahlarsen",
-        password: process.env.DB_PASSWORD || "Smokedhaminc123!",
-        database: process.env.DB_NAME || "intex",
-        port: process.env.DB_PORT || 5432
+        host: process.env.DATABASE_HOST || "localhost",
+        user: process.env.DATABASE_USER,
+        password: process.env.DATABASE_PASSWORD,
+        database: process.env.DATABASE_NAME || "intex",
+        port: Number(process.env.DATABASE_PORT) || 5432,
+
+        ssl: isProduction
+            ? {
+                rejectUnauthorized: true,
+                ca: fs.readFileSync(
+                    path.join(__dirname, "database/certs/global-bundle.pem"),
+                    "utf8"
+                )
+            }
+            : false,
+
+        connectionTimeoutMillis: 5000
+    },
+    pool: {
+        min: 0,
+        max: 5
+    },
+    acquireConnectionTimeout: 10000
+});
+
+app.get("/health/live", (_req, res) => {
+  res.status(200).json({ status: "healthy" });
+});
+
+app.get("/health/ready", async (req, res) => {
+    try {
+        await knex.raw("SELECT 1");
+
+        res.status(200).json({
+            status: "ready"
+        });
+    } catch (error) {
+        console.error(
+            "Database readiness check failed:",
+            error.code || error.name
+        );
+
+        res.status(503).json({
+            status: "not ready"
+        });
     }
 });
 
@@ -42,4 +85,14 @@ app.get("/", (req, res) => {
     console.log(req.url);
     console.log(req.hostname);
     res.render("index", { loggedIn: req.session.loggedIn });
+});
+
+
+const server = app.listen(PORT, "0.0.0.0", () => {
+  console.log(`Server listening on port ${PORT}`);
+});
+
+server.on("error", (error) => {
+  console.error("Server failed to start:", error);
+  process.exit(1);
 });
