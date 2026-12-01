@@ -5,6 +5,9 @@ let bodyParser = require('body-parser');
 let session = require('express-session');
 require("dotenv").config();
 const fs = require("fs");
+const publicRoutes = require("./routes/publicRoutes");
+const adminRoutes = require("./routes/adminRoutes");
+const fieldRoutes = require("./routes/fieldRoutes");
 
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(bodyParser.json());
@@ -92,6 +95,11 @@ app.get("/", (req, res) => {
 app.get("/admin", (_req, res) => res.render("admin"));
 app.get("/field", (_req, res) => res.render("field"));
 
+app.locals.db = knex;
+app.use("/", publicRoutes);
+app.use("/admin", adminRoutes);
+app.use("/field", fieldRoutes);
+app.use((_req, res) => res.status(404).render("public/not-found", { title: "Page not found" }));
 
 const server = app.listen(PORT, "0.0.0.0", () => {
   console.log(`Server listening on port ${PORT}`);
