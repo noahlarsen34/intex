@@ -6,7 +6,7 @@
 -- 1. Roles & Staff Authentication (RBAC + MFA)
 CREATE TABLE roles (
     role_id SERIAL PRIMARY KEY,
-    role_name VARCHAR(20) NOT NULL UNIQUE CHECK (role_name IN ('Admin', 'Editor', 'Viewer')),
+    role_name VARCHAR(20) NOT NULL UNIQUE CHECK (role_name IN ('Admin', 'Editor', 'Viewer', 'Field Worker')),
     role_description TEXT
 );
 
@@ -152,7 +152,8 @@ CREATE TABLE media_consent (
 INSERT INTO roles (role_name, role_description) VALUES
     ('Admin', 'Full system access, role management, consent overrides, and CSV exports'),
     ('Editor', 'Review/approve field entries, full CRM CRUD, edit public content, verify consent'),
-    ('Viewer', 'Read-only access to Business Dashboard, CRM records, and impact reports');
+    ('Viewer', 'Read-only access to Business Dashboard, CRM records, and impact reports'),
+    ('Field Worker', 'Field workspace access');
 
 INSERT INTO pillars (pillar_name, pillar_description) VALUES
     ('Education', 'Literacy, tutoring, school resources, and digital skills training'),

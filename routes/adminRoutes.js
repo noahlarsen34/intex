@@ -34,12 +34,14 @@ router.get("/projects/:slug", (req, res) => {
 // Staff-facing pages are grouped here and mounted at /admin. These are page
 // shells only; authentication, roles, and CRM data are intentionally absent.
 const pages = [
-  ["/", "dashboard", "Admin Dashboard"], ["/login", "login", "Staff Login"],
+  ["/", "dashboard", "Admin Dashboard"],
   ["/mfa", "mfa", "Multi-factor Verification"], ["/crm", "crm-list", "CRM Contacts"],
   ["/crm/:id", "crm-detail", "CRM Contact Details"], ["/field-review", "field-review", "Field Entry Review"],
   ["/content", "content-manager", "Content Manager"], ["/media-consent", "media-consent", "Media Consent"],
   ["/users-roles", "users-roles", "Users and Roles"]
 ];
 pages.forEach(([route, view, title]) => router.get(route, (req, res) => res.render(`admin/${view}`, { title, id: req.params.id || "placeholder" })));
+
+router.get("/login", (_req, res) => res.redirect("/login"));
 
 module.exports = router;
