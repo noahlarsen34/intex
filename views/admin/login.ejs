@@ -1,1 +1,31 @@
-<%- include('../partials/admin-header') %><h1>Staff Login</h1><p>[Login form placeholder; authentication is not implemented.]</p><form><label>Email <input name="email" type="email"></label><label>Password <input name="password" type="password"></label><button type="submit">Continue</button></form></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Staff sign-in | SRCA</title>
+  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/login.css">
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">SR</span>
+      <span><b>Solomon Rise &amp; Care</b><small>Association</small></span>
+    </a>
+    <h1>Staff sign-in</h1>
+    <p>Use your SRCA staff account to access your workspace.</p>
+    <% if (error || !enabled) { %><p class="login-status" role="status"><%= error || "Local staff sign-in is disabled." %></p><% } %>
+    <form action="/login" method="post">
+    <fieldset<% if (!enabled) { %> disabled<% } %>>
+      <label for="email">Work email</label>
+      <input id="email" name="email" type="email" autocomplete="username" required maxlength="255">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button class="button" type="submit">Sign in</button>
+    </fieldset>
+    </form>
+    <a class="login-back" href="/">Back to the public website</a>
+  </main>
+</body>
+</html>

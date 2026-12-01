@@ -27,3 +27,26 @@
 }
 
 .field-nav-unavailable > span { font-size: 1.3rem; }
+.sidebar-bottom .admin-logout {
+  width: 100%;
+  min-height: 44px;
+  margin-top: .5rem;
+  padding: .6rem .9rem;
+  border: 1px solid #66747a;
+  border-radius: 5px;
+  background: transparent;
+  color: white;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.field-header button.field-logout {
+  width: auto;
+  min-height: 44px;
+  padding-inline: .75rem;
+  border-radius: 6px;
+  font-size: .875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
