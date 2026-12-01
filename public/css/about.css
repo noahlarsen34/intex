@@ -1,0 +1,52 @@
+.about-page > header,
+.about-page > footer {
+  padding: 1.25rem clamp(1.25rem, 6vw, 6rem);
+  background: var(--blue);
+  color: white;
+}
+
+.about-page nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem 1.25rem;
+}
+
+.about-page nav a { text-decoration: underline; text-underline-offset: .2em; }
+.about-page main {
+  max-width: 78rem;
+  margin: auto;
+  padding: clamp(1.25rem, 6vw, 6rem);
+}
+
+.about-intro {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: clamp(1.5rem, 5vw, 5rem);
+  align-items: center;
+}
+
+.about-intro img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.about-page h1 {
+  font: 500 clamp(2.5rem, 5vw, 4.75rem)/1.04 Georgia, serif;
+  margin: 0 0 1.25rem;
+}
+
+.about-page main p { line-height: 1.65; }
+.about-page h2 { font: 500 clamp(1.8rem, 3vw, 2.7rem)/1.15 Georgia, serif; margin-top: 0; }
+.about-section, .about-contact { margin-top: clamp(2.5rem, 6vw, 5rem); }
+.about-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.about-grid > * { padding: 1.25rem; background: white; border-top: 4px solid var(--green); }
+.about-grid h3 { margin-top: 0; }
+.about-grid p { margin-bottom: 0; }
+.about-stats > div { display: flex; flex-direction: column; gap: .5rem; }
+.about-stats dd { order: -1; margin: 0; font: 500 2.6rem Georgia, serif; color: var(--blue); }
+.about-contact { padding: clamp(1.25rem, 4vw, 3rem); background: var(--blue); color: white; }
+
+@media (max-width: 700px) {
+  .about-intro, .about-grid { grid-template-columns: 1fr; }
+}
