@@ -11,6 +11,7 @@ app.use(bodyParser.json());
 
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
+app.use(express.static(path.join(__dirname, "public")));
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -86,6 +87,10 @@ app.get("/", (req, res) => {
     console.log(req.hostname);
     res.render("index", { loggedIn: req.session.loggedIn });
 });
+
+// Front-end previews use clearly identified mock data until the shared schema is ready.
+app.get("/admin", (_req, res) => res.render("admin"));
+app.get("/field", (_req, res) => res.render("field"));
 
 
 const server = app.listen(PORT, "0.0.0.0", () => {
