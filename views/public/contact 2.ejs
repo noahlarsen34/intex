@@ -1,0 +1,13 @@
+<%- include('../partials/public-header') %>
+<h1>Contact SRCA</h1><p>Named contact people: [Contact person and details.]</p>
+<form action="#" method="get">
+  <label>Inquiry type <select name="inquiry_type"><option value="">Choose one</option><% inquiryTypes.forEach((type) => { %><option value="<%= type %>" <%= selectedType === type ? 'selected' : '' %>><%= type %></option><% }) %></select></label>
+  <label>Name <input name="name" type="text"></label><label>Email <input name="email" type="email"></label><label>Phone <input name="phone" type="tel"></label>
+  <label>Organization <input name="organization" type="text"></label><label>Country / State <input name="country_state" type="text"></label>
+  <fieldset><legend>Pillars of interest</legend><label><input type="checkbox" name="pillars_of_interest" value="education">Education</label><label><input type="checkbox" name="pillars_of_interest" value="basic-human-needs">Basic Human Needs</label><label><input type="checkbox" name="pillars_of_interest" value="job-creation">Job Creation</label></fieldset>
+  <label>Support types <input name="support_types" type="text"></label><label>Giving range <input name="giving_range" type="text"></label><label>University program <input name="university_program" type="text"></label>
+  <label>Message <textarea name="message"></textarea></label><label><input name="newsletter_opt_in" type="checkbox"> Sign me up for updates</label>
+  <label><input name="consent_to_contact" type="checkbox"> SRCA may contact me</label><input name="source_page" type="hidden" value="contact">
+  <button type="submit">Send inquiry</button>
+</form>
+<%- include('../partials/public-footer') %>
