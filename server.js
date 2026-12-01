@@ -3,7 +3,10 @@ let app = express();
 let path = require('path');
 let bodyParser = require('body-parser');
 let session = require('express-session');
-require("dotenv").config();
+require("dotenv").config({
+    path: [path.join(__dirname, ".env.local"), path.join(__dirname, ".env")],
+    quiet: true
+});
 const fs = require("fs");
 const publicRoutes = require("./routes/publicRoutes");
 const adminRoutes = require("./routes/adminRoutes");
