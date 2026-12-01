@@ -6,4 +6,22 @@
   <link rel="stylesheet" href="/css/about.css">
 <% } %>
 </head><body<% if (isAboutPage) { %> class="about-page"<% } %>>
+<% if (isAboutPage) { %>
+  <a class="skip-link" href="#about-main">Skip to content</a>
+  <header>
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">SR</span><span><b>Solomon Rise &amp; Care</b><small>Association</small></span></a>
+    <nav aria-label="Public navigation">
+      <a href="/">Home</a>
+      <a href="/about" aria-current="page">About</a>
+      <a href="/our-work">Our Work</a>
+      <a href="/impact-map">Impact Map</a>
+      <a href="/our-businesses">Businesses</a>
+      <a href="/university-projects">University Projects</a>
+      <a href="/contact">Contact</a>
+      <a class="button button-small button-dark" href="/get-involved">Get Involved</a>
+    </nav>
+  </header>
+  <main id="about-main">
+<% } else { %>
 <header><p><a href="/">Solomon Rise &amp; Care Association</a></p><nav aria-label="Public navigation"><a href="/">Home</a><a href="/about">About</a><a href="/our-work">Our Work</a><a href="/impact-map">Impact Map</a><a href="/our-businesses">Businesses</a><a href="/get-involved">Get Involved</a><a href="/university-projects">University Projects</a><a href="/contact">Contact</a></nav></header><main>
+<% } %>
