@@ -1,10 +1,15 @@
 const express = require("express");
 const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, ".env.local") });
+const db = require("./db");
 const publicRoutes = require("./routes/publicRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const fieldRoutes = require("./routes/fieldRoutes");
 
 const app = express();
+// Route handlers can access the shared database connection through
+// req.app.locals.db once database-backed features are added.
+app.locals.db = db;
 const port = process.env.PORT || 3000;
 
 app.set("view engine", "ejs");
