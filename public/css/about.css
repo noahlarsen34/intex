@@ -1,17 +1,44 @@
 .about-page > header,
 .about-page > footer {
-  padding: 1.25rem clamp(1.25rem, 6vw, 6rem);
-  background: var(--blue);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: 1rem clamp(1.25rem, 5vw, 5rem);
+}
+
+.about-page > header { background: white; border-bottom: 1px solid var(--line); }
+.about-page > footer {
+  padding-block: 2rem;
+  background: var(--charcoal);
   color: white;
+  border-top: 3px solid var(--yellow);
 }
 
 .about-page nav {
   display: flex;
   flex-wrap: wrap;
-  gap: .65rem 1.25rem;
+  align-items: center;
+  gap: .35rem 1.15rem;
+  font-size: .875rem;
+  font-weight: 700;
 }
 
-.about-page nav a { text-decoration: underline; text-underline-offset: .2em; }
+.about-page nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.about-page nav a[aria-current],
+.about-page nav a:not(.button):hover {
+  text-decoration: underline 2px var(--yellow);
+  text-underline-offset: .4em;
+}
+
+.about-footer-brand p { margin: .75rem 0 0; color: var(--light); font-size: .875rem; }
+
 .about-page main {
   max-width: 78rem;
   margin: auto;

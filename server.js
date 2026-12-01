@@ -96,7 +96,6 @@ app.get("/", (req, res) => {
 
 // Front-end previews use clearly identified mock data until the shared schema is ready.
 app.get("/admin", (_req, res) => res.render("admin"));
-app.get("/field", (_req, res) => res.render("field"));
 
 app.locals.db = knex;
 app.use("/", publicRoutes);
