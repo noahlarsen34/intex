@@ -19,5 +19,3 @@ const db = databaseUrl
   : null;
 
 module.exports = db;
-
-
