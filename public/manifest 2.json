@@ -1,0 +1,7 @@
+{
+  "name": "SRCA Field App",
+  "short_name": "SRCA Field",
+  "description": "Placeholder manifest for the SRCA field application.",
+  "start_url": "/field/",
+  "display": "standalone"
+}

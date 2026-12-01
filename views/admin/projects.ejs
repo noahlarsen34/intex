@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> | SRCA Admin</title>
+  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/admin-projects.css">
+</head>
+<body class="admin-page">
+  <%- include('../partials/admin-sidebar', { projectsActive: true }) %>
+  <div class="admin-shell">
+  <header class="admin-header projects-header">
+    <button class="sidebar-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="false">Menu</button>
+    <strong>Project management</strong>
+  </header>
+  <main class="admin-main admin-projects">
+    <nav class="project-breadcrumb" aria-label="Breadcrumb">
+      <a href="/admin">Admin overview</a>
+      <% if (!projects) { %><span aria-hidden="true">/</span><a href="/admin/projects">Projects</a><% } %>
+    </nav>
+    <div class="admin-title">
+      <div><h1><%= title %></h1><% if (projects) { %><p>See where projects stand and who is assigned to them.</p><% } %></div>
+    </div>
+    <p class="project-preview-note">Preview data</p>
+    <% if (projects) { %>
+      <form class="project-filters" method="get" action="/admin/projects">
+        <label>Pillar <select name="pillar"><option value="">All pillars</option>
+          <% for (const option of pillars) { %><option<% if (option === pillar) { %> selected<% } %>><%= option %></option><% } %>
+        </select></label>
+        <label>Status <select name="status"><option value="">All statuses</option>
+          <% for (const option of statuses) { %><option<% if (option === status) { %> selected<% } %>><%= option %></option><% } %>
+        </select></label>
+        <noscript><button class="button button-dark">Apply filters</button></noscript>
+        <% if (pillar || status) { %><a class="button project-clear-filters" href="/admin/projects">Clear filters</a><% } %>
+      </form>
+      <% if (projects.length) { %>
+        <div class="project-table-wrap">
+        <table class="project-table">
+          <caption><%= projects.length %> <%= projects.length === 1 ? 'project' : 'projects' %></caption>
+          <thead><tr><th scope="col">Project</th><th scope="col">Pillar</th><th scope="col">Assigned staff</th><th scope="col">Status</th></tr></thead>
+          <tbody>
+          <% for (const item of projects) { %>
+            <tr>
+              <th scope="row"><a href="/admin/projects/<%= item.slug %>"><%= item.name %></a><small><%= item.location %></small></th>
+              <td><%= item.pillar %></td>
+              <td><%= item.staff.join(", ") %></td>
+              <td><span class="tag <%= item.status === 'Active' ? 'icon-green' : 'tag-yellow' %>"><%= item.status %></span></td>
+            </tr>
+          <% } %>
+          </tbody>
+        </table>
+        </div>
+      <% } else { %><p>No projects match these filters.</p><% } %>
+    <% } else if (project) { %>
+      <div class="admin-project-grid project-detail-grid">
+        <section class="panel admin-project-card">
+          <h2>Project summary</h2><p><%= project.summary %></p>
+          <dl><dt>Pillar</dt><dd><%= project.pillar %></dd><dt>Location</dt><dd><%= project.location %></dd><dt>Status</dt><dd><%= project.status %></dd></dl>
+        </section>
+        <section class="panel admin-project-card">
+          <h2>Assigned staff</h2>
+          <ul><% for (const worker of project.staff) { %><li><%= worker %></li><% } %></ul>
+        </section>
+        <section class="panel admin-project-card">
+          <h2>Latest submitted update</h2>
+          <% if (latest) { %><p><strong><%= latest.title %></strong></p><time datetime="<%= latest.date %>"><%= latest.label %></time>
+          <% } else { %><p>No submitted updates yet.</p><% } %>
+        </section>
+      </div>
+    <% } else { %><p>Choose a project from the <a href="/admin/projects">projects list</a>.</p><% } %>
+  </main>
+  </div>
+  <script src="/js/site.js" defer></script>
+</body>
+</html>
