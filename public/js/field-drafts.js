@@ -95,5 +95,71 @@
     if (count) count.textContent = String(homeList.querySelectorAll(".draft-row").length);
   }
 
+  const draftEntriesList = document.querySelector("[data-draft-entries]");
+  const allEntriesList = document.querySelector("[data-all-entries]");
+  const offlineEntryNote = document.querySelector("[data-offline-entry-note]");
+  if (draftEntriesList || allEntriesList) {
+    const localDrafts = readDrafts().sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+    if (draftEntriesList) {
+      localDrafts.forEach((draft) => {
+        const card = document.createElement("article");
+        card.className = "report-feed-card draft-report-card";
+        const updatedAt = new Date(draft.updatedAt || "");
+        const hasDate = !Number.isNaN(updatedAt.getTime());
+        card.dataset.entryDate = hasDate ? updatedAt.toISOString() : "";
+
+        const icon = document.createElement("span");
+        icon.className = "report-feed-icon light-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = "✎";
+
+        const copy = document.createElement("div");
+        copy.className = "report-feed-copy";
+        const title = document.createElement("strong");
+        title.textContent = draft.title || entryTypeName(draft.entryType);
+        const project = document.createElement("span");
+        project.textContent = `${draft.projectName || "Project not selected"} · Draft`;
+        copy.append(title, project);
+
+        const meta = document.createElement("span");
+        meta.className = "report-feed-meta";
+
+        const status = document.createElement("span");
+        status.className = "report-feed-status pending";
+        status.textContent = "Not sent";
+
+        const date = document.createElement("time");
+        date.textContent = hasDate
+          ? updatedAt.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+          : "Saved";
+        if (hasDate) date.dateTime = updatedAt.toISOString();
+
+        meta.append(status, date);
+        card.append(icon, copy, meta);
+        draftEntriesList.append(card);
+      });
+
+      const cards = [...draftEntriesList.querySelectorAll(".report-feed-card")];
+      cards.sort((a, b) => Date.parse(b.dataset.entryDate || "") - Date.parse(a.dataset.entryDate || ""));
+      cards.forEach(card => draftEntriesList.append(card));
+      if (cards.length) draftEntriesList.querySelector("[data-draft-empty]")?.remove();
+      const draftCount = document.querySelector("[data-draft-entry-count]");
+      if (draftCount) draftCount.textContent = String(cards.length);
+    }
+
+    const updateOfflineEntryLimit = () => {
+      const offline = !navigator.onLine;
+      [draftEntriesList, allEntriesList].filter(Boolean).forEach(list => {
+        list.querySelectorAll(".report-feed-card").forEach((card, index) => {
+          card.hidden = offline && index >= 10;
+        });
+      });
+      if (offlineEntryNote) offlineEntryNote.hidden = !offline;
+    };
+    updateOfflineEntryLimit();
+    window.addEventListener("online", updateOfflineEntryLimit);
+    window.addEventListener("offline", updateOfflineEntryLimit);
+  }
+
   window.fieldEntryDrafts = { STORAGE_KEY, readDrafts, writeDrafts, makeId, entryTypeName, savePhoto, getPhoto, removePhoto };
 })();
