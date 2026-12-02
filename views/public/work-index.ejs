@@ -1,6 +1,6 @@
 <%# /our-work route: lists the pillar slugs supplied by routes/publicRoutes.js. %>
 <%- include('../partials/public-header') %>
-<h1>Our Work</h1><p>Explore SRCA's work across three focus areas.</p>
 <!-- Each generated link is consumed by the validated /our-work/:pillar route. -->
+<h1>Our Work</h1><p>Explore SR&C's work across three focus areas.</p>
 <ul><% pillars.forEach((pillar) => { %><li><a href="/our-work/<%= pillar %>"><%= pillar.replaceAll('-', ' ') %></a></li><% }) %></ul>
 <%- include('../partials/public-footer') %>

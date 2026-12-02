@@ -1,3 +1,22 @@
-<!-- Shared document start and public navigation; views/public pages include this partial before their route-specific content. -->
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><%= title %> | SRCA</title></head><body>
-<header><p><a href="/">Solomon Rise &amp; Care Association</a></p><nav aria-label="Public navigation"><a href="/">Home</a><a href="/about">About</a><a href="/our-work">Our Work</a><a href="/impact-map">Impact Map</a><a href="/our-businesses">Businesses</a><a href="/get-involved">Get Involved</a><a href="/university-projects">University Projects</a><a href="/contact">Contact</a></nav></header><main>
+<% const isAboutPage = typeof aboutPage !== 'undefined' && aboutPage; %>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Solomon Rise &amp; Care Association works alongside communities through education, essential needs, and local livelihoods.">
+  <title><%= title %> | Solomon Rise &amp; Care Association</title>
+  <link rel="stylesheet" href="/css/site.css">
+  <% if (isAboutPage) { %><link rel="stylesheet" href="/css/about.css"><% } %>
+</head>
+<body class="public-page<%= isAboutPage ? ' about-page' : '' %>">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="public-header">
+    <a class="brand" href="/" aria-label="SR&amp;C home"><span class="brand-mark" aria-hidden="true">SR</span><span><b>Solomon Rise &amp; Care</b><small>Association</small></span></a>
+    <button class="menu-button" type="button" aria-expanded="false" aria-controls="public-nav">Menu</button>
+    <nav id="public-nav" class="public-nav" aria-label="Public navigation">
+      <a href="/about">About</a><a href="/our-work">Our work</a><a href="/impact">Impact &amp; Accountability</a>
+      <a class="button button-small button-dark" href="/contact">Partner with us</a>
+    </nav>
+  </header>
+  <main id="main">
