@@ -29,8 +29,8 @@
         <h2 id="summary">Project summary</h2>
         <p class="field-project-card"><%= project.summary %></p>
       </section>
-      <section class="field-section" aria-labelledby="reports">
-        <h2 id="reports">Your reports</h2>
+      <section class="field-section" aria-labelledby="entries">
+        <h2 id="entries">Your entries</h2>
         <% if (project.reports.length) { %>
           <ul class="field-report-list">
             <% project.reports.forEach(report => { %>
@@ -41,14 +41,14 @@
             <% }); %>
           </ul>
         <% } else { %>
-          <p class="field-project-card">You have no reports for this project yet.</p>
+          <p class="field-project-card">You have no entries for this project yet.</p>
         <% } %>
       </section>
     <% } else { %>
       <p class="field-section">This project could not be found. Return to All projects to choose another.</p>
     <% } %>
     <% if (projects || project) { %>
-      <p class="field-mock-note">Sample project and report data</p>
+      <p class="field-mock-note">Sample project and entry data</p>
     <% } %>
   </main>
   <%- include('project-nav', { active: 'projects' }) %>

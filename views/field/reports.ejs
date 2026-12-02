@@ -4,8 +4,8 @@
 <%- include('../partials/field-header') %>
 <section class="field-reports-page" aria-labelledby="reports-title">
   <header class="field-reports-heading">
-    <h2 id="reports-title">My Reports</h2>
-    <p>Reports from all your assigned projects.</p>
+    <h2 id="reports-title">My Entries</h2>
+    <p>Entries from all your assigned projects.</p>
     <div class="field-reports-summary"><strong><%= reports.length %></strong> total <span>·</span> <strong><%= pendingCount %></strong> waiting to send</div>
   </header>
   <% if (reports.length) { %>
@@ -23,9 +23,9 @@
       <% }); %>
     </div>
   <% } else { %>
-    <p class="field-reports-empty">No reports yet. Your saved reports will appear here.</p>
+    <p class="field-reports-empty">No entries yet. Your saved entries will appear here.</p>
   <% } %>
 </section>
 </main>
-<%- include('project-nav', { active: 'reports' }) %>
+<%- include('project-nav', { active: 'entries' }) %>
 </div></body></html>
