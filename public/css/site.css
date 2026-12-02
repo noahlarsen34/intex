@@ -69,6 +69,12 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* Keep every styled field workspace inside a common Android phone-width canvas. */
+.field-page .field-app,
+.field-page .field-nav {
+  max-width: 360px;
+}
 /* Get involved and inquiry pages */
 .inquiry-page{max-width:78rem;margin:0 auto;padding:clamp(2rem,5vw,5rem) clamp(1.25rem,6vw,6rem)}
 .inquiry-hero{padding:clamp(2rem,5vw,4rem);background:var(--shell);border-left:4px solid var(--yellow)}

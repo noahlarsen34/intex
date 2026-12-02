@@ -2,7 +2,6 @@ let express = require("express");
 let app = express();
 let path = require('path');
 let bodyParser = require('body-parser');
-let session = require('express-session');
 require("dotenv").config({
     path: [path.join(__dirname, ".env.local"), path.join(__dirname, ".env")],
     quiet: true
@@ -10,6 +9,7 @@ require("dotenv").config({
 const fs = require("fs");
 // Route modules provide pages outside the direct preview handlers defined below.
 const bcrypt = require("bcrypt");
+const configureSession = require("./session");
 const publicRoutes = require("./routes/publicRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const fieldRoutes = require("./routes/fieldRoutes");
@@ -81,21 +81,16 @@ app.get("/health/ready", async (req, res) => {
     }
 });
 
-// Session storage is configured before request handlers so protected routes can
-// read login state from req.session.
-app.use(session({
-    secret: process.env.SECRET || "nextrep_secret",
-    resave: false,
-    saveUninitialized: false,
-    cookie: { sameSite: "lax" },
-}));
+// Keep authentication state server-side and issue only a signed session ID
+// cookie. PostgreSQL storage is shared across app instances and restarts.
+const { cookieName: sessionCookieName } = configureSession(app, knex);
 
 const staffWorkspaces = new Map([
     ["Admin", "/admin"], ["Editor", "/admin"], ["Viewer", "/admin"],
     ["Field Worker", "/field"]
 ]);
 const localStaffLogin = !isProduction && process.env.ENABLE_LOCAL_STAFF_LOGIN === "true"
-    && Boolean(process.env.SECRET);
+    && Boolean(process.env.SESSION_SECRET || process.env.SECRET);
 
 function requireWorkspace(workspace) {
     return (req, res, next) => {
@@ -145,7 +140,12 @@ app.post("/login", async (req, res, next) => {
 app.post("/logout", (req, res, next) => {
     req.session.destroy(error => {
         if (error) return next(error);
-        res.clearCookie("connect.sid");
+        res.clearCookie(sessionCookieName, {
+            httpOnly: true,
+            secure: isProduction,
+            sameSite: "lax",
+            path: "/"
+        });
         res.redirect(303, "/login");
     });
 });

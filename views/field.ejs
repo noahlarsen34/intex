@@ -1,13 +1,73 @@
-<%# Direct /field preview rendered by server.js; field route-module pages use views/field/*.ejs. %>
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><meta name="theme-color" content="#195C78"><title>SR&amp;C Field</title><link rel="stylesheet" href="/css/site.css"><link rel="manifest" href="/manifest.webmanifest"></head>
-<body class="field-page"><main class="field-app"><header class="field-header"><div class="field-logo">SR</div><div><small>Tuesday, 1 December</small><h1>Good morning, Mara</h1></div><form action="/logout" method="post"><button class="field-logout" type="submit">Log out</button></form></header>
-<section class="connection-card" aria-live="polite"><div><span class="online-dot"></span><div><strong>Online</strong><small>Last synced 8:42 am</small></div></div><button class="sync-button"><span>↻</span> Sync now</button></section>
-<section class="new-entry"><button class="new-entry-button"><span>＋</span><span><strong>New field entry</strong><small>Record a visit, update, or story</small></span></button></section>
-<section class="field-section"><div class="field-section-heading"><h2>Needs attention</h2><span>3</span></div><button class="attention-card"><span class="attention-icon">↥</span><div><strong>3 entries waiting to upload</strong><small>Saved safely on this device</small></div><span>›</span></button></section>
-<section class="field-section">
-  <div class="field-section-heading"><h2>Your projects</h2><a class="field-see-all" href="/field/projects">See all</a></div>
-  <%- include('field/project-list', { projects: projects.slice(0, 4) }) %>
-</section>
-<p class="field-mock-note">Preview project names and counts</p></main>
-<%- include('field/project-nav', { active: 'home' }) %>
-<div class="toast" role="status">All entries are up to date.</div><script src="/js/site.js" defer></script></body></html>
+<%# Field home dashboard rendered by routes/fieldRoutes.js at /field. %>
+<% const drafts = projects.flatMap(project => project.reports.filter(report => report.status === 'Waiting to upload').map(report => ({ project, report }))); %>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08617d">
+  <title><%= userName %> | SR&amp;C Field</title>
+  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/field-home.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+</head>
+<body class="field-page">
+  <main class="field-app field-home-app">
+    <header class="field-header field-home-header">
+      <div class="field-logo" aria-hidden="true">SR</div>
+      <div class="field-heading-copy">
+        <h1><%= userName %></h1>
+        <small>My Entries</small>
+      </div>
+      <a class="field-settings" href="/field/account" aria-label="Account settings" title="Account settings"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1.08 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1.08z"/></svg></a>
+    </header>
+
+    <section class="connection-card field-connection-card" aria-live="polite">
+      <div class="connection-state">
+        <span class="online-dot" aria-hidden="true"></span>
+        <div>
+          <strong class="connection-label">Checking connection</strong>
+          <small class="connection-detail">Checking device status…</small>
+        </div>
+      </div>
+      <button class="sync-button" type="button"><span aria-hidden="true">↻</span> Sync now</button>
+    </section>
+
+    <section class="field-section field-drafts-section" aria-labelledby="drafts-heading">
+      <div class="field-section-heading">
+        <h2 id="drafts-heading">Not sent yet</h2>
+        <span data-field-draft-count><%= drafts.length %></span>
+      </div>
+      <% if (drafts.length) { %>
+        <div class="draft-list" data-field-draft-list>
+          <% drafts.forEach(({ project, report }) => { %>
+            <a class="draft-row" href="/field/new-entry?sample=construction-progress">
+              <span class="draft-icon <%= project.color %>-icon" aria-hidden="true"><%= project.icon %></span>
+              <span class="draft-copy"><strong><%= project.name %></strong><small><%= report.title %> · draft</small></span>
+              <time datetime="<%= report.date %>"><%= report.label %></time>
+            </a>
+          <% }); %>
+        </div>
+      <% } else { %>
+        <div class="draft-list" data-field-draft-list><p class="field-empty-drafts">Your saved drafts will appear here.</p></div>
+      <% } %>
+    </section>
+
+    <section class="field-section field-projects-section" aria-labelledby="projects-heading">
+      <div class="field-section-heading">
+        <h2 id="projects-heading">My projects</h2>
+      </div>
+      <%- include('field/project-list', { projects: projects.slice(0, 4) }) %>
+      <a class="field-see-all" href="/field/projects">See all projects</a>
+    </section>
+
+    <p class="field-mock-note">Sample project and entry data</p>
+    <a class="field-fab" href="/field/new-entry"><span aria-hidden="true">＋</span> New entry</a>
+  </main>
+
+  <%- include('field/project-nav', { active: 'home' }) %>
+  <div class="toast" role="status">Sync preview complete. Entries have not been uploaded.</div>
+  <script src="/js/site.js" defer></script>
+  <script src="/js/field-drafts.js" defer></script>
+</body>
+</html>
