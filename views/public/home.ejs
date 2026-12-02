@@ -11,31 +11,14 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <!-- Shared site.css supplies global resets, base styles, and color tokens; home.css adds landing-page layout rules. -->
   <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/public-navigation.css">
   <link rel="stylesheet" href="/css/home.css">
   <script src="/js/home.js" defer></script>
+  <script src="/js/public-navigation.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to content</a>
-<header class="topbar">
-  <!-- The header uses the route map below for site-wide destinations and a compact menu on phones. -->
-  <div class="wrap row between">
-    <a href="/" class="row gap brand" aria-label="Solomon Rise &amp; Care Association home">
-      <span class="logo" aria-hidden="true">SR&amp;C</span>
-      <span class="brand-name">Solomon Rise &amp; Care</span>
-    </a>
-    <nav class="mainnav" id="main-navigation" aria-label="Main navigation">
-      <a href="/about">About</a>
-      <a href="/our-work">Our Work</a>
-      <a href="/impact-map">Impact Map</a>
-      <a href="/our-businesses">Businesses</a>
-      <a href="/university-projects">Universities</a>
-    </nav>
-    <div class="header-actions">
-      <a href="/get-involved" class="btn btn-accent">Get involved</a>
-      <button class="menu-toggle" type="button" aria-controls="main-navigation" aria-expanded="false" aria-label="Open navigation">Menu</button>
-    </div>
-  </div>
-</header>
+<%- include('../partials/public-navigation') %>
 
 <main id="main-content">
   <!-- Hero links guide visitors to existing work pages and the mission section. -->

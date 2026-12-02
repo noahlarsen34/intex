@@ -1,6 +1,11 @@
 const express = require("express");
 
 const router = express.Router();
+// Shared public templates use this route to mark the current navigation item.
+router.use((req, res, next) => {
+  res.locals.currentPath = req.path;
+  next();
+});
 // Keep these public URL slugs aligned with the homepage cards and the pillar
 // lookup values used by the database schema.
 const pillars = ["education", "basic-human-needs", "job-creation"];
