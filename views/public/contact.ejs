@@ -34,6 +34,7 @@
   <section class="inquiry-form-section" aria-labelledby="inquiry-form-title">
     <div class="form-section-heading"><span class="eyebrow">Inquiry details</span><h2 id="inquiry-form-title">Tell us what you have in mind.</h2><p>Fields marked with an asterisk are required.</p></div>
     <form class="professional-inquiry-form" action="/contact" method="post" data-inquiry-form>
+      <div hidden><label>Leave this field blank <input name="website_url" tabindex="-1" autocomplete="off"></label></div>
       <input type="hidden" name="inquiry_type" value="<%= selectedType %>">
       <div class="inquiry-field-grid">
         <label>First name <span class="required-mark">*</span><input name="first_name" type="text" autocomplete="given-name" required></label>

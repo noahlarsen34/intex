@@ -1,0 +1,10 @@
+<form class="crm-grid crm-contact-form" method="post" action="<%= recordUrl %>/contacts<%= person ? '/' + person.additional_contact_id : '' %>">
+  <input type="hidden" name="token" value="<%= token %>">
+  <label>Name<input name="name" maxlength="100" required value="<%= person?.full_name || '' %>"></label>
+  <label>Email<input name="email" type="email" maxlength="255" required value="<%= person?.email || '' %>"></label>
+  <label>Relationship<input name="relationship" maxlength="100" value="<%= person?.relationship || '' %>"></label>
+  <div class="crm-actions crm-wide">
+    <button type="submit"><%= person ? 'Save contact' : 'Add contact' %></button>
+    <% if (person) { %><button type="submit" class="crm-danger-outline" name="action" value="delete" formnovalidate onclick="return window.confirm('Are you sure you want to delete this additional contact?');">Delete contact</button><% } %>
+  </div>
+</form>
