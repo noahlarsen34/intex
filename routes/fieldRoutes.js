@@ -40,11 +40,12 @@ router.get("/account", async (req, res) => {
         .where({ "users.user_id": staffId, "users.is_active": true })
         .first("users.first_name", "users.last_name", "users.email", "roles.role_name", "roles.role_description");
       if (user) {
+        const usingAdditionalAccess = res.locals.dualWorkspace;
         account = {
           name: [user.first_name, user.last_name].filter(Boolean).join(" ") || account.name,
           email: user.email || "",
-          role: user.role_name || account.role,
-          permissions: user.role_description || account.permissions
+          role: usingAdditionalAccess ? account.role : user.role_name || account.role,
+          permissions: usingAdditionalAccess ? account.permissions : user.role_description || account.permissions
         };
       }
     } catch (error) {

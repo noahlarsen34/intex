@@ -1,0 +1,2 @@
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS additional_field_access BOOLEAN NOT NULL DEFAULT FALSE;
