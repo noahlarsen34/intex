@@ -69,3 +69,9 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* Keep every styled field workspace inside a common Android phone-width canvas. */
+.field-page .field-app,
+.field-page .field-nav {
+  max-width: 360px;
+}

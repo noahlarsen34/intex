@@ -18,10 +18,34 @@ if (projectFilters) {
     select.addEventListener('change', () => projectFilters.requestSubmit());
   }
 }
-const syncButton = document.querySelector('.sync-button');
+const connectionCard = document.querySelector('.field-connection-card');
+const syncButton = document.querySelector('.field-connection-card .sync-button');
+if (connectionCard) {
+  const connectionLabel = connectionCard.querySelector('.connection-label');
+  const connectionDetail = connectionCard.querySelector('.connection-detail');
+  const updateConnection = () => {
+    const online = navigator.onLine;
+    connectionCard.classList.toggle('offline', !online);
+    connectionLabel.textContent = online ? 'Online' : 'Offline';
+    connectionDetail.textContent = online ? 'Connection available' : 'No network connection';
+    syncButton.disabled = !online;
+  };
+  updateConnection();
+  window.addEventListener('online', updateConnection);
+  window.addEventListener('offline', updateConnection);
+}
 if (syncButton) syncButton.addEventListener('click', () => {
+  if (!navigator.onLine) return;
   syncButton.classList.add('syncing'); syncButton.innerHTML = '<span>↻</span> Syncing';
-  window.setTimeout(() => { syncButton.classList.remove('syncing'); syncButton.innerHTML = '<span>✓</span> Synced'; const toast = document.querySelector('.toast'); toast.classList.add('show'); window.setTimeout(() => toast.classList.remove('show'), 2400); }, 800);
+  window.setTimeout(() => {
+    syncButton.classList.remove('syncing');
+    syncButton.innerHTML = '<span>↻</span> Sync now';
+    const toast = document.querySelector('.toast');
+    if (toast) {
+      toast.classList.add('show');
+      window.setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+  }, 800);
 });
 
 const mapProjects = {
