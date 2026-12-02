@@ -68,3 +68,64 @@
   font-weight: 700;
   cursor: pointer;
 }
+/* Get involved and inquiry pages */
+.inquiry-page{max-width:78rem;margin:0 auto;padding:clamp(2rem,5vw,5rem) clamp(1.25rem,6vw,6rem)}
+.inquiry-hero{padding:clamp(2rem,5vw,4rem);background:var(--shell);border-left:4px solid var(--yellow)}
+.inquiry-hero h1,.contact-intro h1{max-width:800px;margin:.2rem 0 1rem;font:500 clamp(2.5rem,5vw,4.5rem)/1.03 Georgia,serif;letter-spacing:-.035em}
+.inquiry-hero>p,.contact-intro>div>p{max-width:680px;color:var(--muted);font-size:1.05rem;line-height:1.7}
+.inquiry-hero .button{margin-top:1rem}
+.involvement-options{padding:clamp(3rem,6vw,5rem) 0}
+.involvement-options .section-heading h2,.form-section-heading h2{font:500 clamp(2rem,3.5vw,3rem)/1.08 Georgia,serif;letter-spacing:-.025em}
+.involvement-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.involvement-grid article{display:flex;flex-direction:column;min-height:245px;padding:1.5rem;background:#fff;border:1px solid var(--line);border-top:4px solid var(--green)}
+.involvement-number{color:var(--green);font-size:.72rem;font-weight:850;letter-spacing:.12em}
+.involvement-grid h3{margin:1rem 0 .4rem;font:500 1.5rem Georgia,serif}
+.involvement-grid p{margin:0 0 1.5rem;color:var(--muted);font-size:.88rem;line-height:1.6}
+.involvement-grid a{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-top:auto;color:var(--blue);font-weight:800;font-size:.82rem}
+.inquiry-contact-strip{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;padding:2rem;background:var(--blue);color:#fff}
+.inquiry-contact-strip h2{margin:0;font:500 2rem Georgia,serif}
+.contact-intro{display:grid;grid-template-columns:1fr .62fr;gap:10%;align-items:center;padding:0 0 clamp(2rem,5vw,4rem)}
+.contact-aside{padding:1.5rem;background:var(--shell);border-top:4px solid var(--green)}
+.contact-aside-mark{display:grid;width:44px;height:44px;place-items:center;border-radius:50%;background:var(--blue);color:#fff;font:700 1rem Georgia,serif}
+.contact-aside h2{margin:1rem 0 .4rem;font:500 1.35rem Georgia,serif}
+.contact-aside p,.contact-aside>a{font-size:.82rem;line-height:1.55;color:var(--muted)}
+.contact-aside>a{color:var(--blue);font-weight:750}
+.inquiry-form-section{display:grid;grid-template-columns:.65fr 1.35fr;gap:6%;padding:clamp(1.5rem,4vw,3rem);background:#fff;border:1px solid var(--line)}
+.form-section-heading h2{margin:.2rem 0}.form-section-heading p{font-size:.8rem;color:var(--muted)}
+.professional-inquiry-form{display:grid;gap:1.4rem}
+.inquiry-field-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.professional-inquiry-form label{display:grid;gap:.4rem;color:var(--charcoal);font-size:.78rem;font-weight:750}
+.required-mark{display:inline;color:#a54831}
+.professional-inquiry-form input:not([type=checkbox]),.professional-inquiry-form select,.professional-inquiry-form textarea{width:100%;min-height:46px;padding:.7rem .8rem;border:1px solid #cbd3cf;border-radius:3px;background:#fff;color:var(--charcoal);font:inherit}
+.professional-inquiry-form textarea{resize:vertical}
+.professional-inquiry-form input:focus,.professional-inquiry-form select:focus,.professional-inquiry-form textarea:focus{outline:3px solid rgba(25,92,120,.2);border-color:var(--blue)}
+.professional-inquiry-form input::placeholder,.professional-inquiry-form textarea::placeholder{color:#849096;font-weight:400}
+.inquiry-full-field{grid-column:1/-1}
+.interest-fieldset{margin:0;padding:1rem;border:1px solid var(--line)}
+.interest-fieldset legend{padding:0 .35rem;font-size:.8rem;font-weight:800}
+.interest-fieldset>p{margin:.1rem 0 .8rem;color:var(--muted);font-size:.75rem}
+.interest-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+.interest-options label,.form-consents label{display:flex;align-items:center;gap:.55rem;font-size:.76rem;font-weight:600}
+.interest-options label{width:100%;min-width:0;min-height:60px;padding:.65rem .8rem;background:var(--shell);border:1px solid var(--line)}
+.professional-inquiry-form input[type=checkbox]{width:17px;height:17px;accent-color:var(--green)}
+.message-field{display:grid!important}
+.form-consents{display:grid;gap:.75rem;padding-top:.2rem}
+.form-submit-row{display:flex;align-items:center;flex-wrap:wrap;gap:1rem}
+.form-submit-row small{color:var(--muted);font-size:.72rem}
+@media(max-width:800px){.contact-intro,.inquiry-form-section{grid-template-columns:1fr;gap:1.5rem}.involvement-grid{grid-template-columns:1fr}.involvement-grid article{min-height:0}.inquiry-contact-strip{align-items:flex-start;flex-direction:column}}
+@media(max-width:560px){.inquiry-field-grid,.organization-contact-field{grid-template-columns:1fr}.inquiry-full-field{grid-column:auto}.inquiry-page{padding:2rem 1.2rem}.inquiry-hero{padding:1.5rem}.interest-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.organization-contact-field{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.organization-contact-field[hidden]{display:none}.professional-inquiry-form .organization-toggle{display:flex;align-items:center;gap:.6rem;padding:.75rem;background:var(--shell);border:1px solid var(--line);font-weight:650}.professional-inquiry-form .organization-toggle input{width:17px;height:17px;accent-color:var(--green)}.choice-error{display:block;min-height:1rem;color:#a54831;font-size:.72rem}
+.persona-choice-section{max-width:58rem;padding:clamp(1.5rem,4vw,3rem);background:#fff;border:1px solid var(--line);border-top:4px solid var(--green)}
+.persona-choice-section h2{margin:.25rem 0 .5rem;font:500 clamp(1.8rem,3vw,2.5rem)/1.1 Georgia,serif;letter-spacing:-.02em}
+.persona-choice-section>p{color:var(--muted);line-height:1.6}
+.persona-choice-form{display:grid;grid-template-columns:minmax(12rem,1fr) auto;align-items:end;gap:.75rem 1rem;margin-top:1.5rem}
+.persona-choice-form label{grid-column:1/-1;color:var(--charcoal);font-size:.8rem;font-weight:750}
+.persona-choice-form select{width:100%;min-height:48px;padding:.7rem .8rem;border:1px solid #cbd3cf;border-radius:3px;background:#fff;color:var(--charcoal);font:inherit}
+.persona-choice-form select:focus{outline:3px solid rgba(25,92,120,.2);border-color:var(--blue)}
+.persona-choice-form button{min-height:48px;white-space:nowrap}
+.change-persona-link{display:inline-block;margin-top:.5rem;color:var(--blue);font-size:.85rem;font-weight:750}
+.giving-range-field[hidden]{display:none}
+.inquiry-notice{margin:0 0 1.5rem;padding:1rem 1.2rem;border:1px solid var(--line);line-height:1.5}.inquiry-success{background:#edf5ee;border-color:#bed2c2;color:#28563a}.inquiry-error{background:#fff2ef;border-color:#e2b8af;color:#853b2d}
+.connect-inquiry-links{display:flex;flex-wrap:wrap;gap:.75rem}.connect-inquiry-links .button{min-width:9rem}
+@media(max-width:560px){.organization-contact-field{grid-template-columns:1fr}}
+@media(max-width:560px){.persona-choice-form{grid-template-columns:1fr}.persona-choice-form label{grid-column:auto}.persona-choice-form button{width:100%}}

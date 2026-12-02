@@ -41,3 +41,93 @@ if (impactRequestForm) impactRequestForm.addEventListener('submit', (event) => {
   const body = ['Name: ' + values.get('name'), 'Email: ' + values.get('email'), 'Organization: ' + (values.get('organization') || 'Not provided'), 'Information requested: ' + values.get('requested'), '', values.get('message')].join('\n');
   window.location.href = 'mailto:info@solomonrise.org?subject=' + encodeURIComponent('Impact information request') + '&body=' + encodeURIComponent(body);
 });
+
+const inquiryCountryOptions = [
+  'Solomon Islands', 'United States', 'Australia', 'New Zealand', 'Fiji', 'Papua New Guinea', 'Other'
+];
+const inquiryRegionsByCountry = {
+  'Solomon Islands': ['Central Province', 'Choiseul Province', 'Guadalcanal Province', 'Isabel Province', 'Makira-Ulawa Province', 'Malaita Province', 'Rennell and Bellona Province', 'Temotu Province', 'Western Province'],
+  'United States': ['Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut', 'Delaware', 'District of Columbia', 'Florida', 'Georgia', 'Hawaii', 'Idaho', 'Illinois', 'Indiana', 'Iowa', 'Kansas', 'Kentucky', 'Louisiana', 'Maine', 'Maryland', 'Massachusetts', 'Michigan', 'Minnesota', 'Mississippi', 'Missouri', 'Montana', 'Nebraska', 'Nevada', 'New Hampshire', 'New Jersey', 'New Mexico', 'New York', 'North Carolina', 'North Dakota', 'Ohio', 'Oklahoma', 'Oregon', 'Pennsylvania', 'Rhode Island', 'South Carolina', 'South Dakota', 'Tennessee', 'Texas', 'Utah', 'Vermont', 'Virginia', 'Washington', 'West Virginia', 'Wisconsin', 'Wyoming'],
+  'Australia': ['Australian Capital Territory', 'New South Wales', 'Northern Territory', 'Queensland', 'South Australia', 'Tasmania', 'Victoria', 'Western Australia'],
+  'New Zealand': ['Northland', 'Auckland', 'Waikato', 'Bay of Plenty', 'Gisborne', "Hawke's Bay", 'Taranaki', 'Manawatū-Whanganui', 'Wellington', 'Tasman', 'Nelson', 'Marlborough', 'West Coast', 'Canterbury', 'Otago', 'Southland'],
+  'Fiji': ['Central Division', 'Eastern Division', 'Northern Division', 'Western Division', 'Rotuma'],
+  'Papua New Guinea': ['Bougainville', 'Central Province', 'East New Britain', 'East Sepik', 'Eastern Highlands', 'Enga', 'Gulf', 'Hela', 'Jiwaka', 'Madang', 'Manus', 'Milne Bay', 'Morobe', 'National Capital District', 'New Ireland', 'Oro', 'Simbu', 'Southern Highlands', 'West New Britain', 'West Sepik', 'Western Province', 'Western Highlands'],
+  'Other': []
+};
+const inquiryForm = document.querySelector('[data-inquiry-form]');
+if (inquiryForm) {
+  const inquiryType = inquiryForm.querySelector('[name="inquiry_type"]');
+  const countryInput = inquiryForm.querySelector('[name="country"]');
+  const countryList = inquiryForm.querySelector('#inquiry-countries');
+  const regionList = inquiryForm.querySelector('#inquiry-regions');
+  const givingRangeField = inquiryForm.querySelector('[data-giving-range-field]');
+  const givingRangeInput = inquiryForm.querySelector('[data-giving-range-input]');
+  const fundingCheckboxes = inquiryForm.querySelectorAll('[name="support_types"][value="funding"]');
+  const organizationToggle = inquiryForm.querySelector('[data-organization-toggle]');
+  const organizationField = inquiryForm.querySelector('[data-organization-field]');
+  const organizationInputs = inquiryForm.querySelectorAll('[data-organization-field-input]');
+  const updateInquiryFields = () => {
+    const selectedType = inquiryType ? inquiryType.value : '';
+    inquiryForm.querySelectorAll('[data-inquiry-types]').forEach((field) => {
+      const visible = field.dataset.inquiryTypes.split(',').includes(selectedType);
+      field.hidden = !visible;
+      field.querySelectorAll('[data-type-input]').forEach((input) => {
+        input.required = visible;
+        if (!visible) input.value = '';
+      });
+    });
+    if (organizationToggle && organizationField) {
+      organizationField.hidden = !organizationToggle.checked;
+      organizationInputs.forEach((input) => {
+        input.required = organizationToggle.checked;
+        if (!organizationToggle.checked) input.value = '';
+      });
+    }
+  };
+  const setSuggestions = (list, values) => {
+    if (!list) return;
+    list.replaceChildren(...values.map((value) => {
+      const option = document.createElement('option');
+      option.value = value;
+      return option;
+    }));
+  };
+  setSuggestions(countryList, inquiryCountryOptions);
+  const updateRegionSuggestions = () => {
+    const country = countryInput ? countryInput.value.trim() : '';
+    const regionKey = inquiryCountryOptions.find((option) => option.toLowerCase() === country.toLowerCase());
+    setSuggestions(regionList, regionKey ? inquiryRegionsByCountry[regionKey] || [] : []);
+  };
+  if (countryInput) {
+    countryInput.addEventListener('input', updateRegionSuggestions);
+    countryInput.addEventListener('change', updateRegionSuggestions);
+  }
+  const updateGivingRange = () => {
+    if (!givingRangeField || !givingRangeInput) return;
+    const fundingSelected = [...fundingCheckboxes].some((checkbox) => checkbox.checked);
+    givingRangeField.hidden = !fundingSelected;
+    givingRangeInput.required = fundingSelected;
+    if (!fundingSelected) givingRangeInput.value = '';
+  };
+  fundingCheckboxes.forEach((checkbox) => checkbox.addEventListener('change', updateGivingRange));
+  updateGivingRange();
+  if (inquiryType && inquiryType.tagName === 'SELECT') inquiryType.addEventListener('change', updateInquiryFields);
+  if (organizationToggle) organizationToggle.addEventListener('change', updateInquiryFields);
+  updateInquiryFields();
+
+  inquiryForm.querySelectorAll('[data-required-choice-group]').forEach((group) => {
+    group.addEventListener('change', () => {
+      if (group.querySelector('input[type="checkbox"]:checked')) group.querySelector('.choice-error').textContent = '';
+    });
+  });
+  inquiryForm.addEventListener('submit', (event) => {
+    const emptyGroups = [...inquiryForm.querySelectorAll('[data-required-choice-group]')]
+      .filter((group) => !group.querySelector('input[type="checkbox"]:checked'));
+    if (emptyGroups.length) {
+      event.preventDefault();
+      emptyGroups.forEach((group) => { group.querySelector('.choice-error').textContent = 'Select at least one option.'; });
+      emptyGroups[0].querySelector('input[type="checkbox"]').focus();
+      return;
+    }
+  });
+}
