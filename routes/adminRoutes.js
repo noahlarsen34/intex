@@ -110,12 +110,16 @@ router.get("/projects/:slug", (req, res) => {
 const pages = [
   ["/", "dashboard", "Admin Dashboard"],
   ["/mfa", "mfa", "Multi-factor Verification"], ["/crm", "crm-list", "CRM Contacts"],
-  ["/crm/:id", "crm-detail", "CRM Contact Details"], ["/field-review", "field-review", "Field Entry Review"],
+  ["/crm/:id", "crm-detail", "CRM Contact Details"],
   ["/media-consent", "media-consent", "Media Consent"],
   ["/users-roles", "users-roles", "Users and Roles"]
 ];
 // Each route/view pair maps beneath the /admin prefix to one staff workspace page.
 pages.forEach(([route, view, title]) => router.get(route, (req, res) => res.render(`admin/${view}`, { title, id: req.params.id || "placeholder" })));
+
+router.get("/field-review", (_req, res) => res.render("admin/field-review", {
+  title: "Field Entry Review"
+}));
 
 router.get("/login", (_req, res) => res.redirect("/login"));
 
