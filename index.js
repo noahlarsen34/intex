@@ -25,7 +25,7 @@ app.use("/field", fieldRoutes);
 app.use((req, res) => res.status(404).render("public/not-found", { title: "Page not found" }));
 
 if (require.main === module) {
-  app.listen(port, () => console.log(`SRCA unified application listening on port ${port}`));
+  app.listen(port, () => console.log(`SR&C unified application listening on port ${port}`));
 }
 
 module.exports = app;
