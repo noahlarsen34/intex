@@ -1,29 +1,26 @@
-<%# Reports overview across all assigned projects, including submitted and unsent samples. %>
-<% const reports = projects.flatMap(project => project.reports.map(report => ({ project, report }))).sort((a, b) => b.report.date.localeCompare(a.report.date)); %>
-<% const pendingCount = reports.filter(({ report }) => report.status === 'Waiting to upload').length; %>
 <%- include('../partials/field-header') %>
 <section class="field-reports-page" aria-labelledby="reports-title">
   <header class="field-reports-heading">
     <h2 id="reports-title">My Entries</h2>
-    <p>Entries from all your assigned projects.</p>
-    <div class="field-reports-summary"><strong><%= reports.length %></strong> total <span>·</span> <strong><%= pendingCount %></strong> waiting to send</div>
+    <p>Track what you have submitted and see review updates.</p>
+    <% if (Array.isArray(entries)) { %><div class="field-reports-summary"><strong><%= entries.length %></strong> submitted</div><% } %>
   </header>
-  <% if (reports.length) { %>
+  <% if (Array.isArray(entries) && entries.length) { %>
     <div class="reports-feed">
-      <% reports.forEach(({ project, report }) => { %>
+      <% entries.forEach(entry => { %>
         <article class="report-feed-card">
-          <span class="report-feed-icon <%= project.color %>-icon" aria-hidden="true"><%= project.icon %></span>
-          <div class="report-feed-copy">
-            <strong><%= report.title %></strong>
-            <span><%= project.name %> · <%= project.pillar %></span>
-            <time datetime="<%= report.date %>"><%= report.label %></time>
+          <span class="report-feed-icon light-icon" aria-hidden="true">&#9673;</span>
+          <div class="report-feed-copy"><strong><%= entry.title %></strong><span><%= entry.project %> &middot; <%= entry.pillar %></span><time datetime="<%= entry.date %>"><%= entry.date %> &middot; Sent <%= entry.submitted %></time>
+            <% if (entry.reviewNote) { %><p class="field-review-note"><strong>Review note:</strong> <%= entry.reviewNote %></p><% } %>
           </div>
-          <span class="report-feed-status<% if (report.status === 'Waiting to upload') { %> pending<% } %>"><%= report.status === 'Waiting to upload' ? 'Not sent' : 'Submitted' %></span>
+          <span class="report-feed-status<% if (entry.status === 'pending' || entry.status === 'changes_requested') { %> pending<% } %>"><%= { pending: 'In review', approved: 'Approved', changes_requested: 'Changes requested', withdrawn: 'Consent withdrawn', rejected: 'Not approved' }[entry.status] || entry.status %></span>
         </article>
       <% }); %>
     </div>
+  <% } else if (Array.isArray(entries)) { %>
+    <p class="field-reports-empty">No submitted entries yet. Your drafts stay on this device until you submit them for review.</p>
   <% } else { %>
-    <p class="field-reports-empty">No entries yet. Your saved entries will appear here.</p>
+    <p class="field-reports-empty">Submitted entries will appear here when database access is available.</p>
   <% } %>
 </section>
 </main>

@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/css/site.css">
   <link rel="stylesheet" href="/css/field-home.css">
   <link rel="stylesheet" href="/css/field-report.css">
+  <link rel="stylesheet" href="/css/field-consent.css">
   <link rel="manifest" href="/manifest.webmanifest">
 </head>
 <body class="field-page">
@@ -17,7 +18,7 @@
       <div class="field-logo" aria-hidden="true">SR</div>
       <div class="field-heading-copy">
         <h1>Field Entry</h1>
-        <small>Save a draft and come back anytime</small>
+        <small>Save a draft or submit it for review</small>
       </div>
     </header>
 
@@ -31,19 +32,9 @@
             <span class="report-field-label">Project <span class="required-star" aria-hidden="true">*</span></span>
             <select id="report-project" name="project" required>
               <option value="">Choose a project</option>
-              <% projects.forEach(project => { %>
-                <option value="<%= project.slug %>"><%= project.name %></option>
+              <% projectChoices.forEach(project => { %>
+                <option value="<%= project.project_id %>" data-pillar="<%= project.pillar_name %>"><%= project.project_name %></option>
               <% }); %>
-            </select>
-          </label>
-
-          <label class="report-field" for="report-pillar">
-            <span class="report-field-label">Pillar <span class="required-star" aria-hidden="true">*</span></span>
-            <select id="report-pillar" name="pillar" required>
-              <option value="">Choose a pillar</option>
-              <option>Education</option>
-              <option>Jobs</option>
-              <option>Clean water &amp; shelter</option>
             </select>
           </label>
 
@@ -61,16 +52,6 @@
           <label class="report-field" for="report-date">
             <span class="report-field-label">Date of activity <span class="required-star" aria-hidden="true">*</span></span>
             <input id="report-date" name="entryDate" type="date" required>
-          </label>
-
-          <label class="report-field" for="review-status">
-            <span class="report-field-label">Review status <span class="required-star" aria-hidden="true">*</span></span>
-            <select id="review-status" name="reviewStatus" required>
-              <option value="">Choose a review status</option>
-              <option value="pending">Pending</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
-            </select>
           </label>
 
           <div class="report-field">
@@ -91,9 +72,15 @@
 
           <fieldset class="entry-consent-field" data-entry-consent hidden>
             <legend>Consent <span class="required-star" aria-hidden="true">*</span></legend>
+            <p>Record the person’s permission for SR&amp;C to share this story or photo publicly.</p>
+            <label class="report-field" for="consent-name"><span class="report-field-label">Who gave consent?</span><input id="consent-name" name="consentName" maxlength="100" autocomplete="off"></label>
+            <label class="report-field" for="consent-date"><span class="report-field-label">Date consent was given</span><input id="consent-date" name="consentDate" type="date"></label>
+            <label class="consent-minor-choice"><input type="checkbox" name="consentIsMinor" data-consent-minor><span>The person shown or quoted is under 18</span></label>
+            <label class="report-field" for="guardian-name" data-guardian-field hidden><span class="report-field-label">Parent or guardian name</span><input id="guardian-name" name="guardianName" maxlength="100" autocomplete="off"></label>
+            <label class="report-field" for="consent-scope"><span class="report-field-label">Permission covers</span><select id="consent-scope" name="consentScope"><option value="Public story and photo">Public story and photo</option><option value="Public story only">Public story only</option><option value="Public photo only">Public photo only</option></select></label>
             <label>
               <input type="checkbox" name="consent" data-entry-consent-input>
-              <span>I have consent to share this photo or story.</span>
+              <span>I confirm this consent was given for the use selected above.</span>
             </label>
           </fieldset>
         </fieldset>
@@ -129,7 +116,8 @@
 
         <p class="report-form-message" data-report-message role="status" aria-live="polite"></p>
         <div class="report-form-actions">
-          <button class="report-save-button" type="submit">Save draft</button>
+          <button class="report-save-button" type="submit" name="intent" value="draft">Save draft</button>
+          <button class="report-submit-button" type="submit" name="intent" value="submit">Submit for review</button>
           <a class="report-cancel-link" href="/field">Cancel</a>
         </div>
       </form>

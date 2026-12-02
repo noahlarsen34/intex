@@ -127,9 +127,12 @@ CREATE TABLE field_entries (
     hours_worked DECIMAL(10, 2) CHECK (hours_worked >= 0),
     monthly_revenue DECIMAL(12, 2) CHECK (monthly_revenue >= 0),
     field_note TEXT,
+    client_submission_id VARCHAR(100) UNIQUE,
     review_status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (
-        review_status IN ('pending', 'approved', 'rejected')
+        review_status IN ('pending', 'approved', 'rejected', 'changes_requested', 'withdrawn')
     ),
+    review_note TEXT,
+    reviewed_at TIMESTAMPTZ,
     submitted_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -137,12 +140,13 @@ CREATE TABLE media_consent (
     media_id SERIAL PRIMARY KEY,
     entry_id INT NOT NULL REFERENCES field_entries(entry_id) ON DELETE CASCADE,
     media_num INT NOT NULL,
-    file_url TEXT NOT NULL,
+    file_url TEXT,
     caption TEXT,
     consenter_name VARCHAR(100) NOT NULL,
     is_minor BOOLEAN NOT NULL DEFAULT FALSE,
     guardian_name VARCHAR(100),
     consent_date DATE NOT NULL,
+    consent_scope VARCHAR(120) NOT NULL DEFAULT 'Public story and photo',
     withdrawn_at TIMESTAMPTZ,
     UNIQUE (entry_id, media_num),
     -- Enforces minor guardian consent rule at the database level

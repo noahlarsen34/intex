@@ -15,7 +15,7 @@ const adminRoutes = require("./routes/adminRoutes");
 const fieldRoutes = require("./routes/fieldRoutes");
 
 app.use(bodyParser.urlencoded({ extended: true }));
-app.use(bodyParser.json());
+app.use(bodyParser.json({ limit: "2mb" }));
 
 // EJS templates share the views directory; browser-facing assets come from public/.
 app.set("view engine", "ejs");

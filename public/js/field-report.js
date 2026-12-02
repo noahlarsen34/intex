@@ -16,6 +16,8 @@
   const photoName = form.querySelector("[data-entry-photo-name]");
   const consentSection = form.querySelector("[data-entry-consent]");
   const consentInput = form.querySelector("[data-entry-consent-input]");
+  const consentMinorInput = form.querySelector("[data-consent-minor]");
+  const guardianField = form.querySelector("[data-guardian-field]");
   let savedPhotoExists = false;
   let savedPhotoBytes = 0;
   let photoWasRemoved = false;
@@ -26,15 +28,17 @@
   let photoRestorePromise = Promise.resolve();
   const fields = {
     project: form.elements.project,
-    pillar: form.elements.pillar,
     entryType: typeInput,
     entryDate: form.elements.entryDate,
-    reviewStatus: form.elements.reviewStatus,
     peopleServed: form.elements.peopleServed,
     employeesCount: form.elements.employeesCount,
     hoursWorked: form.elements.hoursWorked,
     monthlyRevenue: form.elements.monthlyRevenue,
-    fieldNote: form.elements.fieldNote
+    fieldNote: form.elements.fieldNote,
+    consentName: form.elements.consentName,
+    consentDate: form.elements.consentDate,
+    guardianName: form.elements.guardianName,
+    consentScope: form.elements.consentScope
   };
 
   const setToday = () => {
@@ -101,7 +105,10 @@
     const consentNeeded = typeInput.value === "story" || photoInput.files.length > 0 || savedPhotoExists;
     consentSection.hidden = !consentNeeded;
     consentInput.required = consentNeeded;
-    if (!consentNeeded) consentInput.checked = false;
+    [fields.consentName, fields.consentDate, fields.consentScope].forEach(input => { input.required = consentNeeded; });
+    guardianField.hidden = !consentMinorInput.checked;
+    fields.guardianName.required = consentNeeded && consentMinorInput.checked;
+    if (!consentNeeded) { consentInput.checked = false; consentMinorInput.checked = false; }
   };
 
   const showPhoto = (blob, name) => {
@@ -157,12 +164,10 @@
     const id = new URLSearchParams(window.location.search).get("draftId");
     if (!id) {
       if (new URLSearchParams(window.location.search).get("sample") === "construction-progress") {
-        fields.project.value = "west-honiara-housing";
+        if (fields.project.options.length > 1) fields.project.selectedIndex = 1;
         fields.entryType.value = "visit";
         fields.entryDate.value = "2026-11-30";
-        fields.reviewStatus.value = "pending";
         showTypeFields();
-        fields.pillar.value = "Clean water & shelter";
         message.textContent = "Sample entry opened. Save it to keep an editable draft on this device.";
       }
       return;
@@ -175,6 +180,7 @@
     }
     Object.entries(fields).forEach(([key, input]) => { input.value = draft[key] ?? ""; });
     consentInput.checked = Boolean(draft.consent);
+    consentMinorInput.checked = Boolean(draft.consentIsMinor);
     showTypeFields();
     form.dataset.draftId = draft.id;
     form.querySelector(".report-save-button").textContent = "Save changes";
@@ -184,6 +190,7 @@
 
   if (!fields.entryDate.value) setToday();
   typeInput.addEventListener("change", showTypeFields);
+  consentMinorInput.addEventListener("change", updateConsent);
   photoInput.addEventListener("change", async () => {
     const file = photoInput.files[0];
     const isImage = file && (file.type.startsWith("image/") || /\.(jpe?g|png|gif|webp|bmp|heic|heif|avif)$/i.test(file.name));
@@ -257,6 +264,70 @@
   loadDraft();
   showTypeFields();
 
+  const toDataUrl = (blob) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error("The photo could not be prepared for upload."));
+    reader.readAsDataURL(blob);
+  });
+
+  const submitEntry = async (draft, quiet = false) => {
+    if (!navigator.onLine) {
+      const queued = readDrafts().map(item => item.id === draft.id ? { ...item, queuedForSubmit: true } : item);
+      writeDrafts(queued);
+      if (!quiet) message.textContent = "Saved on this device. It will submit for review when a connection returns.";
+      return false;
+    }
+    try {
+      let photoData = "";
+      if (!photoWasRemoved) {
+        const photoBlob = (await getPhoto(draft.id))?.blob;
+        if (photoBlob) photoData = await toDataUrl(photoBlob);
+      }
+      const response = await fetch("/field/entries", {
+        method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...draft, photo: photoData, consentIsMinor: Boolean(draft.consentIsMinor) })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.ok !== true) {
+        const error = new Error(result.error || "The entry could not be submitted.");
+        error.retryable = response.status !== 400 && response.status !== 413;
+        throw error;
+      }
+      writeDrafts(readDrafts().filter(item => item.id !== draft.id));
+      await removePhoto(draft.id).catch(() => {});
+      if (!quiet) {
+        message.classList.remove("error");
+        message.textContent = "Submitted for admin review. The approved entry will be used for public updates.";
+        form.dataset.draftId = "";
+        form.reset();
+        savedPhotoExists = false; savedPhotoBytes = 0; compressedPhoto = null;
+        photoPreview.hidden = true; photoImage.removeAttribute("src"); photoName.textContent = "";
+        photoUploadText.textContent = "Add photo"; photoUploadText.parentElement.setAttribute("aria-label", "Add a photo");
+        if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+        photoPreviewUrl = "";
+        const cleanUrl = new URL(window.location.href); cleanUrl.searchParams.delete("draftId"); window.history.replaceState({}, "", cleanUrl);
+        showTypeFields();
+      }
+      return true;
+    } catch (error) {
+      const queued = readDrafts().map(item => item.id === draft.id ? { ...item, queuedForSubmit: error.retryable !== false } : item);
+      writeDrafts(queued);
+      if (!quiet) {
+        message.classList.add("error");
+        message.textContent = error.retryable === false ? `${error.message} Your draft is saved on this device; correct the details and submit again.` : `${error.message} Your entry is saved on this device and will retry when connected.`;
+      }
+      return false;
+    }
+  };
+
+  window.addEventListener("online", async () => {
+    for (const queued of readDrafts().filter(item => item.queuedForSubmit)) await submitEntry(queued, true);
+  });
+  if (navigator.onLine) {
+    for (const queued of readDrafts().filter(item => item.queuedForSubmit)) submitEntry(queued, true);
+  }
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (photoProcessing) {
@@ -266,17 +337,22 @@
     const selectedProject = fields.project.selectedOptions[0];
     const id = form.dataset.draftId || makeId();
     const saveButton = form.querySelector(".report-save-button");
+    const submitButton = form.querySelector(".report-submit-button");
     saveButton.disabled = true;
+    submitButton.disabled = true;
     saveButton.textContent = "Saving…";
     const draft = {
       id,
       project: fields.project.value,
-      pillar: fields.pillar.value,
       projectName: selectedProject.textContent.trim(),
       entryType: fields.entryType.value,
       entryDate: fields.entryDate.value,
-      reviewStatus: fields.reviewStatus.value,
       consent: consentInput.checked,
+      consentIsMinor: consentMinorInput.checked,
+      consentName: fields.consentName.value.trim(),
+      consentDate: fields.consentDate.value,
+      guardianName: fields.guardianName.value.trim(),
+      consentScope: fields.consentScope.value,
       peopleServed: fields.peopleServed.value,
       employeesCount: fields.employeesCount.value,
       hoursWorked: fields.hoursWorked.value,
@@ -286,6 +362,7 @@
       updatedAt: new Date().toISOString()
     };
     const drafts = readDrafts().filter((item) => item.id !== id);
+    draft.queuedForSubmit = false;
     drafts.unshift(draft);
     try {
       await photoRestorePromise;
@@ -312,6 +389,10 @@
       message.textContent = savedPhotoExists
         ? "Entry saved on this device with its photo. You can open it again from Home."
         : "Entry saved on this device. You can open it again from Home.";
+      if (event.submitter?.value === "submit") {
+        if (!form.reportValidity()) return;
+        await submitEntry(draft);
+      }
     } catch (error) {
       message.classList.add("error");
       message.textContent = error.message === "The entry is over the size limit."
@@ -320,6 +401,7 @@
       saveButton.textContent = form.dataset.draftId ? "Save changes" : "Save draft";
     } finally {
       saveButton.disabled = false;
+      submitButton.disabled = false;
       updateConsent();
     }
   });

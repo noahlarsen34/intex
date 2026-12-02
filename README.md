@@ -48,6 +48,7 @@ credentials in this README or commit `.env.local`.
    - `database/sql/add-about-content.sql`
    - `database/sql/extend-page-content.sql`
    - `database/sql/add-field-worker.sql`
+   - `database/sql/add-field-review-workflow.sql`
 
    For pgAdmin, open the `intex` database, open **Query Tool**, then open and run
    each file in order. The session table, `app_sessions`, is created automatically
