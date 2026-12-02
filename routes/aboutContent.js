@@ -350,6 +350,10 @@ const pageLocals = {
     pillars,
     inquiryTypes,
     selectedType: "",
+    showForm: false,
+    sourcePage: "/contact",
+    submitted: false,
+    formError: "",
     footerContent: pages.home.defaults,
     universityHeroIntro: pages.universities.defaults.heroIntro,
 };

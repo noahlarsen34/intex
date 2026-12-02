@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 router.use("/content", require("./aboutAdmin"));
 router.use("/users-roles", require("./staffAccounts"));
+router.use("/inquiries", require("./crm"));
 const fieldProjects = require("./fieldProjectPreview");
 
 const assignments = {
@@ -12,25 +13,6 @@ const assignments = {
 };
 const projects = fieldProjects.filter(({ slug }) => Object.hasOwn(assignments, slug))
   .map(project => ({ ...project, ...assignments[project.slug] }));
-
-router.get("/inquiries", async (req, res) => {
-  const filters = { type: String(req.query.type || ""), status: String(req.query.status || ""), pillar: String(req.query.pillar || ""), assigned: String(req.query.assigned || "") };
-  let rows = [], owners = [];
-  const db = req.app.locals.db;
-  if (db) try {
-    const q = db("inquiries as i").join("contacts as c", "c.contact_id", "i.contact_id").leftJoin("users as u", "u.user_id", "i.assigned_owner_id")
-      .select("i.inquiry_id", "i.inquiry_type", "i.inquiry_status", "i.message", "i.submitted_at", "c.contact_first", "c.contact_last", "c.contact_email", "c.organization", "c.country_state", db.raw("concat_ws(' ', u.first_name, u.last_name) as assigned_name")).orderBy("i.submitted_at", "desc");
-    if (["Donor", "Funder", "University", "Business", "Volunteer/Mentor", "Other"].includes(filters.type)) q.where("i.inquiry_type", filters.type);
-    if (["New", "Contacted", "In conversation", "Partner/Donor", "Closed"].includes(filters.status)) q.where("i.inquiry_status", filters.status);
-    if (filters.assigned === "unassigned") q.whereNull("i.assigned_owner_id"); else if (/^\d+$/.test(filters.assigned)) q.where("i.assigned_owner_id", Number(filters.assigned));
-    rows = await q; owners = await db("users").where("is_active", true).select("user_id", "first_name", "last_name");
-    for (const row of rows) {
-      row.pillars = (await db("inquiry_pillars as ip").join("pillars as p", "p.pillar_id", "ip.pillar_id").where("ip.inquiry_id", row.inquiry_id).pluck("p.pillar_name")).join(", ");
-      row.overdue = row.inquiry_status === "New" && Date.now() - new Date(row.submitted_at).getTime() > 7 * 86400000;
-    }
-  } catch (error) { console.error("Inquiry list unavailable:", error.code || error.name); }
-  res.render("admin/inquiries", { title: "Inquiry Requests", filters, rows, owners });
-});
 
 const reportProjects = async (db, filters) => {
   let q = db("projects_businesses as p").join("pillars as pil", "pil.pillar_id", "p.pillar_id")

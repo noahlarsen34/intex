@@ -93,7 +93,7 @@
 .inquiry-contact-strip{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;padding:2rem;background:var(--blue);color:#fff}
 .inquiry-contact-strip h2{margin:0;font:500 2rem Georgia,serif}
 .contact-intro{display:grid;grid-template-columns:1fr .62fr;gap:10%;align-items:center;padding:0 0 clamp(2rem,5vw,4rem)}
-.contact-aside{padding:1.5rem;background:var(--shell);border-top:4px solid var(--green)}
+.contact-aside{padding:1.5rem;background:var(--shell)}
 .contact-aside-mark{display:grid;width:44px;height:44px;place-items:center;border-radius:50%;background:var(--blue);color:#fff;font:700 1rem Georgia,serif}
 .contact-aside h2{margin:1rem 0 .4rem;font:500 1.35rem Georgia,serif}
 .contact-aside p,.contact-aside>a{font-size:.82rem;line-height:1.55;color:var(--muted)}

@@ -78,8 +78,6 @@ router.get("/university-projects", renderPublic("universities", universityLandin
 router.get("/contact", (req, res) => {
   // Calls to action can preselect an inquiry type through ?type=...
   const requestedType = String(req.query.type || "").toLowerCase();
-  const project = String(req.query.project || "").slice(0, 200);
-  return renderPublic("contact", { selectedType: inquiryTypes.includes(requestedType) ? requestedType : "", project })(req, res);
   const selectedType = inquiryTypes.includes(requestedType) ? requestedType : "";
   const showForm = req.query.step === "form" && Boolean(selectedType);
   let sourcePage = "/contact";
@@ -96,6 +94,24 @@ router.get("/contact", (req, res) => {
     submitted: req.query.submitted === "1", formError: ""
   })(req, res);
 });
+const { sendCrmEmail } = require("./crmEmail");
+const inquiryAttempts = new Map();
+const inquiryWindowMs = 15 * 60 * 1000;
+
+function allowInquiry(key, limit) {
+  const now = Date.now();
+  if (inquiryAttempts.size >= 5000) {
+    for (const [k, entry] of inquiryAttempts) if (entry.expires <= now) inquiryAttempts.delete(k);
+    if (inquiryAttempts.size >= 5000 && !inquiryAttempts.has(key)) return false;
+  }
+  let entry = inquiryAttempts.get(key);
+  if (!entry || entry.expires <= now) {
+    entry = { expires: now + inquiryWindowMs, count: 0 };
+    inquiryAttempts.set(key, entry);
+  }
+  return ++entry.count <= limit;
+}
+
 router.post("/contact", async (req, res) => {
   const inquiryTypes = {
     donor: "Donor", funder: "Funder", university: "University", business: "Business",
@@ -158,24 +174,41 @@ router.post("/contact", async (req, res) => {
     })(req, res);
   };
 
+  if (body.website_url) return res.redirect(303, "/contact?submitted=1");
+  const tooMany = () => {
+    res.set("Retry-After", String(inquiryWindowMs / 1000));
+    return renderError(429, "Too many submissions. Please try again in 15 minutes.");
+  };
+  if (!allowInquiry("ip:" + req.ip, 30)) return tooMany();
   if (formError) return renderError(400, formError);
+  if (!allowInquiry("email:" + email, 3)) return tooMany();
   const db = req.app.locals.db;
   if (!db) return renderError(503, "Inquiry submission is temporarily unavailable. Please try again later.");
 
   try {
-    await db.transaction(async trx => {
+    const { inquiryId, owner } = await db.transaction(async trx => {
+      const ownerId = Number(process.env.CRM_DEFAULT_OWNER_ID);
+      const owner = Number.isInteger(ownerId) && ownerId > 0 && ownerId <= 2147483647
+        ? await trx("users as u").join("roles as r", "r.role_id", "u.role_id")
+          .where({ "u.user_id": ownerId, "u.is_active": true }).whereIn("r.role_name", ["Admin", "Editor"])
+          .select("u.user_id", "u.email").first()
+        : null;
       const contactFields = {
         contact_first: firstName, contact_last: lastName, contact_email: email, phone: phone || null,
         organization: organization || null, org_role: role || null,
         country_state: countryState, newsletter_opt_in: newsletterOptIn
       };
-      const [contact] = await trx("contacts").insert(contactFields)
-        .onConflict("contact_email").merge(contactFields).returning("contact_id");
+      let contact = await trx("contacts").whereRaw("lower(contact_email) = ?", [email]).orderBy("contact_id").first("contact_id");
+      if (!contact) {
+        [contact] = await trx("contacts").insert(contactFields)
+          .onConflict("contact_email").ignore().returning("contact_id");
+        contact ??= await trx("contacts").where("contact_email", email).first("contact_id");
+      }
       const [inquiry] = await trx("inquiries").insert({
         contact_id: contact.contact_id, inquiry_type: inquiryTypes[typeKey],
         giving_range: needsGivingRange ? givingRange : null,
         university_program: typeKey === "university" ? universityProgram : null,
-        message, source_page: sourcePage, consent_to_contact: true
+        message, source_page: sourcePage, consent_to_contact: true, assigned_owner_id: owner?.user_id ?? null
       }).returning("inquiry_id");
       const selectedPillarNames = pillars.map(value => pillarNames[value]);
       const savedPillars = await trx("pillars").whereIn("pillar_name", selectedPillarNames).select("pillar_id", "pillar_name");
@@ -184,7 +217,12 @@ router.post("/contact", async (req, res) => {
       await trx("inquiry_support_types").insert(supportTypes.map(value => ({
         inquiry_id: inquiry.inquiry_id, support_type: supportNames[value]
       })));
+      return { inquiryId: inquiry.inquiry_id, owner };
     });
+    await Promise.all([
+      sendCrmEmail(email, "We received your SRCA inquiry", "Thank you for getting in touch with Solomon Rise & Care Association. Our team will review your inquiry."),
+      sendCrmEmail(owner?.email, "New SRCA inquiry", `Inquiry #${inquiryId} was assigned to you. Open the Admin portal and select Relationships to review it.`)
+    ]);
     return res.redirect(303, "/contact?submitted=1");
   } catch (error) {
     console.error("Inquiry submission failed:", error.code || error.name);

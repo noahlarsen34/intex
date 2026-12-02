@@ -1,1 +1,58 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><%= title %> | SRCA Admin</title><link rel="stylesheet" href="/css/site.css"><style>.inq{background:#f1f5f9;min-height:100vh;padding:2rem;color:#172033}.inq section{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:1rem}.inq form{display:flex;gap:1rem;flex-wrap:wrap;align-items:end;margin:1rem 0}.inq label{display:grid;gap:.3rem}.inq input,.inq select,.inq button{padding:.55rem;border:1px solid #64748b;border-radius:4px}.inq button{background:#0f3d3e;color:white}.inq .wrap{overflow:auto}.inq table{width:100%;border-collapse:collapse;min-width:900px}.inq th,.inq td{text-align:left;vertical-align:top;padding:.7rem;border-bottom:1px solid #cbd5e1}.inq th{background:#e2e8f0}.overdue{color:#8a2400;font-weight:bold}.muted{color:#475569}</style></head><body class="admin-page"><%- include('../partials/admin-sidebar', { inquiriesActive: true }) %><div class="admin-shell"><main class="inq"><h1>Inquiry Requests</h1><p>Review donor, funder, university, business, and community inquiries in one place.</p><section><form method="get" action="/admin/inquiries"><label>Inquiry type<select name="type"><option value="">All types</option><% for(const x of ['Donor','Funder','University','Business','Volunteer/Mentor','Other']){ %><option <%= filters.type===x?'selected':'' %>><%= x %></option><% } %></select></label><label>Status<select name="status"><option value="">All statuses</option><% for(const x of ['New','Contacted','In conversation','Partner/Donor','Closed']){ %><option <%= filters.status===x?'selected':'' %>><%= x %></option><% } %></select></label><label>Area of interest<input name="pillar" value="<%= filters.pillar %>" placeholder="Education, Job Creation"></label><label>Assigned staff<select name="assigned"><option value="">All staff</option><option value="unassigned" <%= filters.assigned==='unassigned'?'selected':'' %>>Unassigned</option><% for(const o of owners){ %><option value="<%= o.user_id %>" <%= filters.assigned===String(o.user_id)?'selected':'' %>><%= o.first_name %> <%= o.last_name %></option><% } %></select></label><button>Filter</button><a href="/admin/inquiries">Reset</a></form><p class="muted"><%= rows.length %> inquiries</p><div class="wrap"><table><thead><tr><th>Contact</th><th>Type / interest</th><th>Message</th><th>Received</th><th>Status</th><th>Assigned to</th></tr></thead><tbody><% for(const r of rows){ %><tr><th><%= r.contact_first %> <%= r.contact_last %><br><a href="mailto:<%= r.contact_email %>"><%= r.contact_email %></a><br><%= r.organization||'' %><br><%= r.country_state||'' %></th><td><%= r.inquiry_type %><br><%= r.pillars||'—' %></td><td><%= r.message %></td><td><%= new Date(r.submitted_at).toLocaleDateString() %><% if(r.overdue){ %><br><span class="overdue">Follow-up overdue</span><% } %></td><td><%= r.inquiry_status %></td><td><%= r.assigned_name||'Unassigned' %></td></tr><% } %><% if(!rows.length){ %><tr><td colspan="6">No inquiries found. If the database is not configured, submitted inquiries cannot be loaded.</td></tr><% } %></tbody></table></div></section></main></div></body></html>
+<!doctype html>
+<html lang="en">
+<%- include('../partials/crm-head') %>
+<body class="admin-page">
+<%- include('../partials/admin-sidebar', { inquiriesActive: true }) %>
+<div class="admin-shell"><main class="crm">
+  <header class="crm-header">
+    <div><h1>Relationships</h1><p>Manage donors, partners, and public inquiries.</p></div>
+    <div class="crm-actions">
+      <% if (isAdmin) { %><a href="<%= base %>/export.csv?<%= exportQuery %>">Export filtered CSV</a><% } %>
+      <% if (canEdit) { %><a class="crm-button" href="<%= base %>/new">Add relationship</a><% } %>
+    </div>
+  </header>
+  <section class="crm-panel crm-filter-panel">
+    <form class="crm-grid crm-filters" action="<%= base %>" method="get">
+      <label>Search<input name="q" value="<%= filters.q %>" placeholder="Name, email, organization"></label>
+      <label>Type<select name="type"><option value="">All types</option>
+        <% for (const type of types) { %><option <%= filters.type === type ? 'selected' : '' %>><%= type %></option><% } %>
+      </select></label>
+      <label>Status<select name="status"><option value="">All statuses</option>
+        <% for (const status of statuses) { %><option <%= filters.status === status ? 'selected' : '' %>><%= status %></option><% } %>
+      </select></label>
+      <label>Pillar<select name="pillar"><option value="">All pillars</option>
+        <% for (const pillar of pillars) { %><option value="<%= pillar.pillar_id %>" <%= filters.pillar === String(pillar.pillar_id) ? 'selected' : '' %>><%= pillar.pillar_name %></option><% } %>
+      </select></label>
+      <label>Owner<select name="assigned"><option value="">All staff</option>
+        <option value="unassigned" <%= filters.assigned === 'unassigned' ? 'selected' : '' %>>Unassigned</option>
+        <% for (const owner of owners) { %><option value="<%= owner.user_id %>" <%= filters.assigned === String(owner.user_id) ? 'selected' : '' %>><%= owner.first_name %> <%= owner.last_name %></option><% } %>
+      </select></label>
+      <label>Queue<select name="needs"><option value="">All records</option><option value="attention" <%= filters.needs === 'attention' ? 'selected' : '' %>>Needs attention</option></select></label>
+      <div class="crm-actions"><button>Apply filters</button><a href="<%= base %>">Reset</a></div>
+    </form>
+  </section>
+  <section class="crm-panel">
+    <h2>Inbox <small><%= rows.length %></small></h2>
+    <% if (!rows.length) { %><p>No relationships match these filters.</p><% } else { %>
+    <div class="crm-table"><table>
+      <thead><tr><th>Contact</th><th>Type and pillars</th><th>Status</th><th>Owner</th><th>Received</th></tr></thead>
+      <tbody>
+        <% for (const row of rows) { %>
+          <tr>
+            <th scope="row"><a href="<%= base %>/<%= row.inquiry_id %>"><%= row.contact_first %> <%= row.contact_last %></a><br><small><%= row.organization || row.contact_email %></small></th>
+            <td><%= row.inquiry_type %><br><small><%= row.pillars || '—' %></small></td>
+            <td><%= row.inquiry_status %>
+              <% if (row.overdue) { %><br><strong class="crm-alert">Reply overdue</strong><% } %>
+              <% if (row.followUpDue) { %><br><strong class="crm-alert">Follow-up due</strong><% } %>
+            </td>
+            <td><%= row.assigned_name || 'Unassigned' %></td>
+            <td><%= new Date(row.submitted_at).toLocaleDateString('en-GB', { timeZone: 'Pacific/Guadalcanal' }) %></td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </section>
+</main></div>
+</body>
+</html>

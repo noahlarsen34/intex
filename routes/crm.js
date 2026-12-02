@@ -1,0 +1,238 @@
+const router = require("express").Router();
+const { randomBytes } = require("node:crypto");
+const { sendCrmEmail } = require("./crmEmail");
+
+const types = ["Donor", "Funder", "University", "Business", "Volunteer/Mentor", "Other"];
+const statuses = ["New", "Contacted", "In conversation", "Partner/Donor", "Closed"];
+const supportTypes = ["Funding", "Student projects", "Mentoring", "Expertise", "In-kind"];
+const base = "/admin/inquiries";
+const text = (value, max) => typeof value === "string" ? value.trim().slice(0, max) : "";
+const id = value => /^\d+$/.test(value || "") && Number(value) <= 2147483647 ? Number(value) : null;
+const list = value => Array.isArray(value) ? value : value ? [value] : [];
+const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Guadalcanal", year: "numeric", month: "2-digit", day: "2-digit" });
+
+function responseDue(submittedAt) {
+  const date = new Date(day.format(new Date(submittedAt)) + "T00:00:00Z");
+  for (let weekdays = 0; weekdays < 5;) {
+    date.setUTCDate(date.getUTCDate() + 1);
+    if (date.getUTCDay() !== 0 && date.getUTCDay() !== 6) weekdays++;
+  }
+  return date.toISOString().slice(0, 10);
+}
+
+function owners(db) {
+  return db("users as u").join("roles as r", "r.role_id", "u.role_id")
+    .where("u.is_active", true).whereIn("r.role_name", ["Admin", "Editor"])
+    .select("u.user_id", "u.first_name", "u.last_name", "u.email").orderBy("u.first_name");
+}
+
+function records(db) {
+  return db("inquiries as i").join("contacts as c", "c.contact_id", "i.contact_id")
+    .leftJoin("users as u", "u.user_id", "i.assigned_owner_id")
+    .select("i.*", "c.contact_first", "c.contact_last", "c.contact_email", "c.organization",
+      "c.country_state", "c.phone", "c.org_role", db.raw("concat_ws(' ', u.first_name, u.last_name) as assigned_name"),
+      db.raw("to_char(i.follow_up_on, 'YYYY-MM-DD') as follow_up_date"),
+      db.raw(`(select string_agg(p.pillar_name, ', ' order by p.pillar_name)
+        from inquiry_pillars ip join pillars p using (pillar_id) where ip.inquiry_id = i.inquiry_id) as pillars`));
+}
+
+router.use((req, res, next) => {
+  const role = req.session?.staff?.role;
+  if (!["Admin", "Editor", "Viewer"].includes(role)) return res.sendStatus(403);
+  res.set("Cache-Control", "no-store");
+  res.locals.isAdmin = role === "Admin";
+  res.locals.canEdit = role !== "Viewer";
+  if (req.method === "POST" && (!res.locals.canEdit || !req.session.crmToken ||
+    req.body?.token !== req.session.crmToken)) return res.sendStatus(403);
+  if (!req.app.locals.db) return res.status(503).send("The CRM database is unavailable.");
+  req.session.crmToken ??= randomBytes(32).toString("base64url");
+  Object.assign(res.locals, { base, types, statuses, supportTypes, token: req.session.crmToken, actor: req.session.staff.id });
+  next();
+});
+
+async function inbox(req, res, exportCsv = false) {
+  const db = req.app.locals.db;
+  const filters = Object.fromEntries(["type", "status", "pillar", "assigned", "q", "needs"].map(key => [key, text(req.query[key], 150)]));
+  const query = records(db).orderBy("i.submitted_at", "desc");
+  if (types.includes(filters.type)) query.where("i.inquiry_type", filters.type);
+  if (statuses.includes(filters.status)) query.where("i.inquiry_status", filters.status);
+  if (filters.assigned === "unassigned") query.whereNull("i.assigned_owner_id");
+  else if (id(filters.assigned)) query.where("i.assigned_owner_id", id(filters.assigned));
+  if (id(filters.pillar)) query.whereExists(db("inquiry_pillars").whereRaw("inquiry_id = i.inquiry_id").where("pillar_id", id(filters.pillar)));
+  if (filters.q) query.whereRaw("position(lower(?) in lower(concat_ws(' ', c.contact_first, c.contact_last, c.contact_email, c.organization))) > 0", [filters.q]);
+  const today = day.format(new Date());
+  let rows = (await query).map(row => ({
+    ...row,
+    overdue: !row.first_response_at && !["Closed", "Partner/Donor"].includes(row.inquiry_status) && responseDue(row.submitted_at) < today,
+    followUpDue: row.inquiry_status !== "Closed" && row.follow_up_date && row.follow_up_date <= today
+  }));
+  if (filters.needs === "attention") rows = rows.filter(row => row.overdue || row.followUpDue || !row.assigned_owner_id && row.inquiry_status === "New");
+  rows.sort((a, b) => Number(b.overdue) - Number(a.overdue));
+  if (exportCsv) {
+    const cell = value => {
+      let str = String(value ?? "");
+      if (/^[\s\u0000-\u001f]*[=+@-]|^[\t\r\n]/.test(str)) str = "'" + str;
+      return '"' + str.replaceAll('"', '""') + '"';
+    };
+    const data = rows.map(row => [row.contact_first, row.contact_last, row.contact_email, row.organization,
+      row.inquiry_type, row.inquiry_status, row.pillars, row.assigned_name, row.submitted_at.toISOString(), row.message]);
+    return res.attachment("srca-crm.csv").type("text/csv").send([
+      ["First name", "Last name", "Email", "Organization", "Type", "Status", "Pillars", "Owner", "Received", "Message"],
+      ...data
+    ].map(row => row.map(cell).join(",")).join("\r\n"));
+  }
+  const [staff, pillars] = await Promise.all([owners(db), db("pillars").orderBy("pillar_name")]);
+  res.render("admin/inquiries", { title: "Relationships", rows, filters, owners: staff, pillars,
+    exportQuery: new URLSearchParams(filters).toString() });
+}
+
+router.get("/", (req, res) => inbox(req, res));
+router.get("/export.csv", (req, res) => res.locals.isAdmin ? inbox(req, res, true) : res.sendStatus(403));
+
+async function detail(req, res, error) {
+  const db = req.app.locals.db;
+  const inquiryId = id(req.params.id);
+  const row = inquiryId ? await records(db).where("i.inquiry_id", inquiryId).first() : null;
+  if (req.params.id && !row) return res.sendStatus(404);
+  const [staff, pillars, selected, support, notes, additional, history] = await Promise.all([
+    owners(db), db("pillars").orderBy("pillar_name"),
+    row ? db("inquiry_pillars").where("inquiry_id", inquiryId).pluck("pillar_id") : [],
+    row ? db("inquiry_support_types").where("inquiry_id", inquiryId).pluck("support_type") : [],
+    row ? db("inquiry_notes as n").join("users as u", "u.user_id", "n.note_author_id")
+      .where("n.inquiry_id", inquiryId).select("n.*", "u.first_name", "u.last_name").orderBy("n.note_num", "desc") : [],
+    row ? db("inquiry_additional_contacts").where("inquiry_id", inquiryId).orderBy("full_name") : [],
+    row ? db("inquiries").where("contact_id", row.contact_id).whereNot("inquiry_id", inquiryId)
+      .select("inquiry_id", "submitted_at", "inquiry_type", "inquiry_status").orderBy("submitted_at", "desc") : []
+  ]);
+  res.render("admin/crm-record", { title: row ? `${row.contact_first} ${row.contact_last}` : "Add relationship",
+    row, owners: staff, pillars, selected, support, notes, additional, history, error,
+    dateInput: row?.follow_up_date || "" });
+}
+
+router.get("/new", (req, res) => res.locals.canEdit ? detail(req, res) : res.sendStatus(403));
+router.get("/:id", (req, res) => detail(req, res));
+
+router.post(["/new", "/:id/save"], async (req, res) => {
+  const db = req.app.locals.db;
+  const body = req.body;
+  const inquiryId = id(req.params.id);
+  if (req.params.id && !inquiryId) return res.sendStatus(404);
+  const contact = {
+    contact_first: text(body.first, 50), contact_last: text(body.last, 50),
+    contact_email: text(body.email, 255).toLowerCase(), organization: text(body.organization, 150) || null,
+    phone: text(body.phone, 30) || null, country_state: text(body.location, 100) || null,
+    org_role: text(body.org_role, 100) || null
+  };
+  const fields = { inquiry_type: body.type, inquiry_status: body.status,
+    message: text(body.message, 10000), assigned_owner_id: id(body.owner), follow_up_on: text(body.follow_up_on, 10) || null };
+  const reject = message => detail(req, res.status(422), message);
+  if (!contact.contact_first || !contact.contact_last || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.contact_email) ||
+    !types.includes(fields.inquiry_type) || !statuses.includes(fields.inquiry_status) || !fields.message ||
+    (fields.follow_up_on && !/^\d{4}-\d{2}-\d{2}$/.test(fields.follow_up_on))) return reject("Check the required fields and email address.");
+  const owner = fields.assigned_owner_id ? await owners(db).where("u.user_id", fields.assigned_owner_id).first() : null;
+  const pillars = [...new Set(list(body.pillars).map(id).filter(Boolean))];
+  const support = [...new Set(list(body.support).filter(value => supportTypes.includes(value)))];
+  let saved;
+  let notifyOwner;
+  try {
+    saved = await db.transaction(async trx => {
+      const prior = inquiryId ? await trx("inquiries").where("inquiry_id", inquiryId).forUpdate().first() : null;
+      if (inquiryId && !prior) return null;
+      if (body.owner && !owner && (!prior || prior.assigned_owner_id !== fields.assigned_owner_id)) {
+        return false;
+      }
+      let contactId = prior?.contact_id;
+      if (prior) await trx("contacts").where("contact_id", contactId).update(contact);
+      else {
+        const existing = await trx("contacts").whereRaw("lower(contact_email) = ?", [contact.contact_email])
+          .orderBy("contact_id").first("contact_id");
+        if (existing) contactId = existing.contact_id;
+        else {
+          const [created] = await trx("contacts").insert(contact).onConflict("contact_email")
+            .ignore().returning("contact_id");
+          contactId = created?.contact_id ?? (await trx("contacts").where("contact_email", contact.contact_email).first()).contact_id;
+        }
+      }
+      if (body.responded === "on" && !prior?.first_response_at) fields.first_response_at = trx.fn.now();
+      const [record] = prior
+        ? await trx("inquiries").where("inquiry_id", inquiryId).update(fields).returning("inquiry_id")
+        : await trx("inquiries").insert({ ...fields, contact_id: contactId, source_page: "staff", consent_to_contact: false }).returning("inquiry_id");
+      for (const [table, column, values] of [["inquiry_pillars", "pillar_id", pillars], ["inquiry_support_types", "support_type", support]]) {
+        await trx(table).where("inquiry_id", record.inquiry_id).delete();
+        if (values.length) await trx(table).insert(values.map(value => ({ inquiry_id: record.inquiry_id, [column]: value })));
+      }
+      notifyOwner = owner && prior?.assigned_owner_id !== owner.user_id;
+      return record.inquiry_id;
+    });
+  } catch (error) {
+    if (error.code === "23505") return reject("This email already belongs to another contact. Open that contact’s record instead.");
+    if (["22007", "22008", "23503"].includes(error.code)) return reject("Check the follow-up date and pillar selection.");
+    throw error;
+  }
+  if (saved === false) return reject("Choose an active staff owner.");
+  if (!saved) return res.sendStatus(404);
+  if (notifyOwner) await sendCrmEmail(owner.email, "SRCA CRM assignment", `Relationship #${saved} has been assigned to you. Open the Admin portal and select Relationships to review it.`);
+  res.redirect(303, `${base}/${saved}`);
+});
+
+router.post("/:id/delete", async (req, res) => {
+  if (!res.locals.isAdmin) return res.sendStatus(403);
+  const deleted = await req.app.locals.db.transaction(async trx => {
+    const record = await trx("inquiries").where("inquiry_id", id(req.params.id)).forUpdate().first();
+    if (!record) return false;
+    await trx("contacts").where("contact_id", record.contact_id).forUpdate().first();
+    if (!await trx("inquiries").where("inquiry_id", record.inquiry_id).delete()) return false;
+    await trx("contacts").where("contact_id", record.contact_id)
+      .whereNotExists(trx("inquiries").where("contact_id", record.contact_id)).delete();
+    return true;
+  });
+  if (!deleted) return res.sendStatus(404);
+  res.redirect(303, base);
+});
+
+router.post(["/:id/:kind", "/:id/:kind/:item"], async (req, res) => {
+  const { kind } = req.params;
+  if (!["notes", "contacts"].includes(kind)) return res.sendStatus(404);
+  const inquiryId = id(req.params.id);
+  const itemId = id(req.params.item);
+  if (!inquiryId || (req.params.item && !itemId)) return res.sendStatus(404);
+  const isNote = kind === "notes";
+  const remove = req.body.action === "delete";
+  const actor = req.session.staff.id;
+  const table = isNote ? "inquiry_notes" : "inquiry_additional_contacts";
+  const values = isNote ? { internal_note: text(req.body.note, 5000) } : {
+    full_name: text(req.body.name, 100), email: text(req.body.email, 255).toLowerCase(),
+    relationship: text(req.body.relationship, 100) || null
+  };
+  if (!remove && (isNote ? !values.internal_note : !values.full_name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email))) {
+    return detail(req, res.status(422), "Enter a note or a contact name and valid email.");
+  }
+  if (remove && !itemId) return res.sendStatus(400);
+  try {
+    const result = await req.app.locals.db.transaction(async trx => {
+      if (!await trx("inquiries").where("inquiry_id", inquiryId).forUpdate().first()) return 404;
+      if (itemId) {
+        const query = trx(table).where({ inquiry_id: inquiryId, [isNote ? "note_id" : "additional_contact_id"]: itemId });
+        const item = await query.clone().first();
+        if (!item) return 404;
+        if (isNote && !res.locals.isAdmin && item.note_author_id !== actor) return 403;
+        if (remove) await query.delete();
+        else await query.update(values);
+      } else {
+        if (isNote) {
+          const last = await trx(table).where("inquiry_id", inquiryId).max("note_num as last").first();
+          Object.assign(values, { note_author_id: actor, note_num: Number(last.last || 0) + 1 });
+        }
+        await trx(table).insert({ ...values, inquiry_id: inquiryId });
+      }
+      return 303;
+    });
+    if (result !== 303) return res.sendStatus(result);
+  } catch (error) {
+    if (error.code === "23505") return detail(req, res.status(422), "That email is already an additional contact for this relationship.");
+    throw error;
+  }
+  res.redirect(303, `${base}/${inquiryId}#${kind}`);
+});
+
+module.exports = router;
