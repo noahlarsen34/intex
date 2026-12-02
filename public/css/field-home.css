@@ -26,15 +26,18 @@
   min-height: 66px;
   gap: .7rem;
   padding: .65rem 1rem;
-  background: var(--field-teal);
+  background: #195c78;
+  color: #fff;
 }
 
 .field-home-header .field-logo {
   width: 40px;
   height: 40px;
-  background: #f0c65e;
-  color: var(--field-ink);
-  font-size: .85rem;
+  display: block;
+  padding: 4px;
+  border-radius: 50%;
+  background: #fff;
+  object-fit: contain;
 }
 
 .field-heading-copy h1 {
@@ -48,6 +51,7 @@
 
 .field-heading-copy small {
   margin-top: .15rem;
+  color: #cce3eb;
   font-size: .72rem;
 }
 
@@ -62,13 +66,24 @@
   height: 40px;
   place-items: center;
   border-radius: 50%;
-  background: rgba(255, 255, 255, .16);
+  background: transparent;
   color: #fff;
   cursor: pointer;
   text-decoration: none;
 }
 
-.field-settings svg { width: 21px; height: 21px; }
+.field-settings:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.field-settings svg { display: none; }
+.field-settings::before {
+  width: 18px;
+  height: 18px;
+  background: url("/images/brand/settings-cog.svg") center / contain no-repeat;
+  content: "";
+}
 
 .field-settings-panel {
   position: absolute;
@@ -215,6 +230,8 @@
 }
 
 .field-projects-section .project-row:last-child { border-bottom: 0; }
+.field-projects-section .project-icon,
+.field-all-projects-section .project-icon { border-radius: 10px; }
 .field-projects-section .project-row > span:nth-child(2) { min-width: 0; }
 .field-projects-section .project-row strong { overflow: hidden; font-size: .87rem; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
 .field-projects-section .project-row small { margin-top: .18rem; color: var(--field-muted); font-size: .73rem; }
@@ -302,6 +319,107 @@
 .report-feed-status.pending { background: #f5e9cb; color: #755c21; }
 .field-reports-empty { padding: 1.25rem 0; color: var(--field-muted); font-size: .82rem; }
 
+/* Entries and projects use the same compact app shell as Home and Account. */
+.field-entries-app,
+.field-project-app { padding-bottom: 130px; }
+
+.field-entries-section,
+.field-all-projects-section { padding: 1.15rem 1rem 0; }
+
+.field-entries-title { margin-bottom: .55rem; }
+.field-entries-summary {
+  margin: 0 0 .55rem;
+  padding: .7rem .8rem;
+  border-radius: 7px;
+  background: #f5e9cb;
+  color: #526064;
+  font-size: .73rem;
+}
+.field-entries-summary strong { color: var(--field-ink); }
+.field-entries-summary span { margin: 0 .25rem; }
+.field-entries-app .reports-feed { margin: 0 -.25rem; }
+.field-entries-app .report-feed-card { min-height: 68px; grid-template-columns: 48px minmax(0, 1fr) auto; gap: .75rem; margin-bottom: .2rem; padding: .55rem .25rem; border-bottom: 0; }
+.field-entries-app .report-feed-icon { width: 46px; height: 46px; }
+.field-entries-app .report-feed-copy { grid-column: 2; min-width: 0; gap: .2rem; }
+.field-entries-app .report-feed-copy strong { overflow: hidden; font-size: .9rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.field-entries-app .report-feed-copy span { overflow: hidden; font-size: .74rem; text-overflow: ellipsis; white-space: nowrap; }
+.field-entries-app .report-feed-meta { display: grid; min-width: max-content; justify-items: end; align-content: center; gap: .2rem; text-align: right; }
+.field-entries-app .report-feed-status { grid-column: auto; justify-self: auto; font-size: .64rem; }
+.field-entries-app .report-feed-status.needs-changes { background: #f7e5e3; color: #963f38; }
+.field-entries-app .report-feed-meta time { color: var(--field-muted); font-size: .68rem; line-height: 1.35; white-space: nowrap; }
+.field-submitted-entries-section { margin-top: 1.25rem; padding-top: 1rem; }
+.field-offline-entry-note { margin: .75rem 0 0; color: var(--field-muted); font-size: .7rem; text-align: center; }
+
+.field-project-app > .field-mock-note { margin-top: 1rem; }
+.field-all-projects-section .project-list {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.field-all-projects-section .project-row {
+  min-height: 68px;
+  grid-template-columns: 48px minmax(0, 1fr) 20px;
+  gap: .75rem;
+  padding: .55rem 0;
+  border: 0;
+  border-bottom: 1px solid #e2e2dc;
+  background: transparent;
+}
+.field-all-projects-section .project-row:last-child { border-bottom: 0; }
+.field-all-projects-section .project-row > span:nth-child(2) { min-width: 0; }
+.field-all-projects-section .project-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+}
+.field-all-projects-section .project-row strong { overflow: hidden; font-size: .87rem; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.field-all-projects-section .project-row small { margin-top: .18rem; color: var(--field-muted); font-size: .73rem; }
+.field-all-projects-section .project-row > span:last-child { color: #617176; font-size: 1.35rem; text-align: right; }
+
+.field-project-back {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  margin: .35rem 1rem 0;
+  color: var(--field-teal);
+  font-size: .8rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.field-project-detail-section { padding: .55rem 1rem .75rem; }
+.field-project-detail-section + .field-project-detail-section { padding-top: .2rem; }
+.field-project-detail-section .field-section-heading { margin-bottom: .45rem; }
+.field-project-detail-section .field-section-heading h2 { margin: 0; color: #5e696a; font-size: .72rem; font-weight: 750; letter-spacing: .045em; text-transform: uppercase; }
+.field-project-summary-card,
+.field-project-detail-section .field-report-list {
+  margin: 0;
+  border: 1px solid #e0e3dc;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--field-ink);
+  font-size: .82rem;
+  line-height: 1.5;
+}
+.field-project-summary-card {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: center;
+  gap: .75rem;
+  padding: .75rem;
+}
+.field-project-summary-card .project-icon { border-radius: 10px; }
+.field-project-summary-card p { margin: 0; }
+.field-project-detail-section > .field-project-card { padding: .9rem; }
+.field-project-detail-section .field-report-list { overflow: hidden; }
+.field-project-detail-section .field-report-list li { padding: .8rem .85rem; }
+.field-project-detail-section .field-report-list li + li { border-top-color: #e7e8e2; }
+.field-project-detail-section .field-report-list strong { font-size: .82rem; }
+.field-project-detail-section .field-report-list time { margin-top: .2rem; color: var(--field-muted); font-size: .68rem; }
+.field-project-detail-section .report-status { border-radius: 14px; background: #e7f0e8; color: var(--field-green); font-size: .64rem; font-weight: 750; }
+.field-project-error { margin: 1.2rem 1rem; padding: 1rem; border-radius: 9px; background: #fff; color: var(--field-muted); font-size: .84rem; line-height: 1.5; }
+.field-project-error a { color: var(--field-teal); font-weight: 700; }
+
 .field-account-app { padding-bottom: 96px; }
 .field-account-back {
   display: grid;
@@ -312,6 +430,13 @@
   background: rgba(255, 255, 255, .16);
   color: #fff;
   font-size: 1.35rem;
+  line-height: 1;
+  text-align: center;
+}
+
+.field-account-back:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 .field-account-app .field-logo { width: 40px; height: 40px; }
 .field-account-content { padding: 1.35rem 1rem 1rem; }
