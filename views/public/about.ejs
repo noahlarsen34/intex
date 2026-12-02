@@ -5,9 +5,22 @@
     <p class="eyebrow"><%= content.eyebrow %></p>
     <h1><%= content.heading %></h1>
     <p><%= content.mission %></p>
+    <div class="about-vision"><span class="eyebrow"><%= content.visionHeading %></span><p><%= content.vision %></p></div>
     <p><%= content.history %></p>
+    <p class="about-registration"><%= content.registrationReference %></p>
   </div>
   <img src="/images/home-construction.jpg" alt="<%= content.photoAlt %>">
+</section>
+
+<section class="about-section" aria-labelledby="about-values">
+  <h2 id="about-values"><%= content.valuesHeading %></h2>
+  <div class="about-values-grid">
+    <article><h3>Faith in action</h3><p><%= content.valueFaith %></p></article>
+    <article><h3>Compassion</h3><p><%= content.valueCompassion %></p></article>
+    <article><h3>Integrity</h3><p><%= content.valueIntegrity %></p></article>
+    <article><h3>Self-reliance</h3><p><%= content.valueSelfReliance %></p></article>
+    <article><h3>Family-centered support</h3><p><%= content.valueFamily %></p></article>
+  </div>
 </section>
 
 <section class="about-section" aria-labelledby="about-pillars">
@@ -16,6 +29,15 @@
     <article><h3><%= content.educationHeading %></h3><p><%= content.education %></p></article>
     <article><h3><%= content.needsHeading %></h3><p><%= content.needs %></p></article>
     <article><h3><%= content.jobsHeading %></h3><p><%= content.jobs %></p></article>
+  </div>
+</section>
+
+<section class="about-section about-beneficiaries" aria-labelledby="about-beneficiaries-heading">
+  <h2 id="about-beneficiaries-heading"><%= content.beneficiariesHeading %></h2>
+  <div class="about-beneficiary-grid">
+    <article><span class="eyebrow">Primary focus</span><p><%= content.primaryBeneficiaries %></p></article>
+    <article><span class="eyebrow">Wider community</span><p><%= content.widerCommunity %></p></article>
+    <article><span class="eyebrow">Local guidance</span><p><%= content.localNeedsAndDecisions %></p></article>
   </div>
 </section>
 

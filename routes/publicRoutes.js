@@ -35,6 +35,7 @@ const businessProfiles = {
 router.use((req, res, next) => {
   res.locals.currentPath = req.path;
   res.locals.navigationDefaults = pages.navigation.defaults;
+  res.locals.footerContent = pages.home.defaults;
   next();
 });
 // Keep these public URL slugs aligned with the homepage cards and the pillar
