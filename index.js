@@ -1,5 +1,7 @@
 const express = require("express");
 const path = require("path");
+// Importable Express app that shares db.js and keeps server startup behind the
+// require.main guard; package.json currently starts server.js instead.
 require("dotenv").config({ path: path.join(__dirname, ".env.local") });
 const db = require("./db");
 const publicRoutes = require("./routes/publicRoutes");
@@ -7,6 +9,7 @@ const adminRoutes = require("./routes/adminRoutes");
 const fieldRoutes = require("./routes/fieldRoutes");
 
 const app = express();
+// Make the optional shared database client available to mounted route handlers.
 // Route handlers can access the shared database connection through
 // req.app.locals.db once database-backed features are added.
 app.locals.db = db;
@@ -25,7 +28,7 @@ app.use("/field", fieldRoutes);
 app.use((req, res) => res.status(404).render("public/not-found", { title: "Page not found" }));
 
 if (require.main === module) {
-  app.listen(port, () => console.log(`SRCA unified application listening on port ${port}`));
+  app.listen(port, () => console.log(`SR&C unified application listening on port ${port}`));
 }
 
 module.exports = app;

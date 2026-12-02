@@ -1,6 +1,9 @@
+# Installed dependencies are recreated from package.json and package-lock.json.
 node_modules/
+# Keep local environment files and credentials out of version control.
 .env
 .env.*
 !.env.example
+# Ignore workstation metadata and local npm diagnostic logs.
 .DS_Store
 npm-debug.log*

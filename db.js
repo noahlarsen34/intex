@@ -1,5 +1,7 @@
-﻿const knex = require("knex");
+const knex = require("knex");
 
+// index.js shares this Knex client through app.locals; without a URL the
+// application can still serve its pages without database-backed features.
 // Set DATABASE_URL in the environment where the app runs. Every app instance
 // using the same URL will read and write to the same PostgreSQL database.
 const databaseUrl = process.env.DATABASE_URL;
