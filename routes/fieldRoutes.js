@@ -23,6 +23,38 @@ router.get("/", async (req, res) => {
   res.render("field", { projects, userName });
 });
 
+router.get("/account", async (req, res) => {
+  const db = req.app.locals.db;
+  const staffId = req.session?.staff?.id;
+  let account = {
+    name: "Field Worker",
+    email: "",
+    role: req.session?.staff?.role || "Field Worker",
+    permissions: "Field workspace access"
+  };
+
+  if (staffId && db) {
+    try {
+      const user = await db("users")
+        .join("roles", "users.role_id", "roles.role_id")
+        .where({ "users.user_id": staffId, "users.is_active": true })
+        .first("users.first_name", "users.last_name", "users.email", "roles.role_name", "roles.role_description");
+      if (user) {
+        account = {
+          name: [user.first_name, user.last_name].filter(Boolean).join(" ") || account.name,
+          email: user.email || "",
+          role: user.role_name || account.role,
+          permissions: user.role_description || account.permissions
+        };
+      }
+    } catch (error) {
+      console.error("Field account lookup failed:", error.code || error.name);
+    }
+  }
+
+  res.render("field/account", { title: "Account", account });
+});
+
 router.get("/projects", (_req, res) => res.render("field/projects", {
   title: "Your projects", projects, project: null
 }));

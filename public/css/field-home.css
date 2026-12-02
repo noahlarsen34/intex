@@ -56,7 +56,7 @@
   justify-self: end;
 }
 
-.field-settings summary {
+.field-settings {
   display: grid;
   width: 40px;
   height: 40px;
@@ -65,11 +65,10 @@
   background: rgba(255, 255, 255, .16);
   color: #fff;
   cursor: pointer;
-  list-style: none;
+  text-decoration: none;
 }
 
-.field-settings summary::-webkit-details-marker { display: none; }
-.field-settings summary svg { width: 21px; height: 21px; }
+.field-settings svg { width: 21px; height: 21px; }
 
 .field-settings-panel {
   position: absolute;
@@ -302,6 +301,50 @@
 .report-feed-status { grid-column: 2; justify-self: start; padding: .24rem .48rem; border-radius: 12px; background: #e7f0e8; color: var(--field-green); font-size: .64rem; font-weight: 750; }
 .report-feed-status.pending { background: #f5e9cb; color: #755c21; }
 .field-reports-empty { padding: 1.25rem 0; color: var(--field-muted); font-size: .82rem; }
+
+.field-account-app { padding-bottom: 96px; }
+.field-account-back {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .16);
+  color: #fff;
+  font-size: 1.35rem;
+}
+.field-account-app .field-logo { width: 40px; height: 40px; }
+.field-account-content { padding: 1.35rem 1rem 1rem; }
+.field-account-intro { padding: .25rem .25rem 1.2rem; text-align: center; }
+.field-account-avatar {
+  display: grid;
+  width: 68px;
+  height: 68px;
+  margin: 0 auto .8rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #d7e2e3;
+  color: var(--field-teal);
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+.field-account-intro h2 { margin: 0; font-size: 1.25rem; }
+.field-account-intro p { margin: .3rem 0 0; color: var(--field-muted); font-size: .78rem; }
+.field-account-details { margin: 0; padding: 0 .85rem; border: 1px solid #e0e3dc; border-radius: 9px; background: #fff; }
+.field-account-details > div { display: grid; gap: .3rem; padding: .85rem 0; border-bottom: 1px solid #e7e8e2; }
+.field-account-details > div:last-child { border-bottom: 0; }
+.field-account-details dt { color: var(--field-muted); font-size: .68rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }
+.field-account-details dd { margin: 0; overflow-wrap: anywhere; font-size: .88rem; font-weight: 650; line-height: 1.45; }
+.field-account-role { display: inline-block; padding: .28rem .55rem; border-radius: 16px; background: #e7f0e8; color: var(--field-green); font-size: .74rem; }
+.field-account-actions { margin: 1.25rem 0 0; }
+.field-account-actions .field-connection-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; width: 100%; margin: 0 0 .75rem; padding: .85rem; }
+.field-account-actions .field-connection-card > .connection-state { width: 100%; }
+.field-account-actions .sync-button { width: 100%; min-height: 44px; }
+.field-account-actions .field-sync-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: .85rem; padding: .7rem 0; border-top: 1px solid #e7e8e2; border-bottom: 1px solid #e7e8e2; }
+.field-sync-details > div { display: grid; align-content: start; gap: .25rem; }
+.field-sync-details span { color: var(--field-muted); font-size: .65rem; line-height: 1.35; }
+.field-sync-details strong { font-size: .75rem; line-height: 1.35; overflow-wrap: anywhere; }
+.field-account-logout { width: 100%; min-height: 48px; border: 1px solid #bf7169; border-radius: 7px; background: #fff; color: #963f38; font-size: .86rem; font-weight: 750; cursor: pointer; }
 
 @media (min-width: 601px) {
   .field-fab { bottom: calc(82px + env(safe-area-inset-bottom)); }

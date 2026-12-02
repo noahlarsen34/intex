@@ -20,6 +20,23 @@ if (projectFilters) {
 }
 const connectionCard = document.querySelector('.field-connection-card');
 const syncButton = document.querySelector('.field-connection-card .sync-button');
+const pendingDraftCount = document.querySelector('[data-pending-draft-count]');
+const lastSyncCheck = document.querySelector('[data-last-sync-check]');
+const LAST_SYNC_CHECK_KEY = 'srca-field-last-sync-check-v1';
+const refreshSyncDetails = () => {
+  if (pendingDraftCount) {
+    const drafts = window.fieldEntryDrafts?.readDrafts?.() || [];
+    pendingDraftCount.textContent = String(drafts.length);
+  }
+  if (lastSyncCheck) {
+    let checkedAt = null;
+    try { checkedAt = localStorage.getItem(LAST_SYNC_CHECK_KEY); } catch (_error) { /* Storage may be unavailable. */ }
+    const date = checkedAt ? new Date(checkedAt) : null;
+    lastSyncCheck.textContent = date && !Number.isNaN(date.getTime())
+      ? date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+      : 'Not checked yet';
+  }
+};
 if (connectionCard) {
   const connectionLabel = connectionCard.querySelector('.connection-label');
   const connectionDetail = connectionCard.querySelector('.connection-detail');
@@ -31,6 +48,7 @@ if (connectionCard) {
     syncButton.disabled = !online;
   };
   updateConnection();
+  refreshSyncDetails();
   window.addEventListener('online', updateConnection);
   window.addEventListener('offline', updateConnection);
 }
@@ -40,6 +58,10 @@ if (syncButton) syncButton.addEventListener('click', () => {
   window.setTimeout(() => {
     syncButton.classList.remove('syncing');
     syncButton.innerHTML = '<span>↻</span> Sync now';
+    if (lastSyncCheck) {
+      try { localStorage.setItem(LAST_SYNC_CHECK_KEY, new Date().toISOString()); } catch (_error) { /* Storage may be unavailable. */ }
+      refreshSyncDetails();
+    }
     const toast = document.querySelector('.toast');
     if (toast) {
       toast.classList.add('show');
