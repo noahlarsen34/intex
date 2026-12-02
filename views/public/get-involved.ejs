@@ -1,8 +1,21 @@
 <%# /get-involved route: offer audience-specific handoffs into the contact form. %>
 <%- include('../partials/public-header') %>
 <%- include('../partials/content-preview') %>
-<h1><%= content.heading %></h1>
-<section><h2><%= content.donors %></h2><p><a href="/contact?type=donor"><%= content.contactSrcaAboutGiving %></a></p></section>
-<section><h2><%= content.universities %></h2><p><a href="/contact?type=university"><%= content.discussAUniversityPartnership %></a></p></section>
-<section><h2><%= content.businesses %></h2><p><a href="/contact?type=business"><%= content.discussABusinessPartnership %></a></p></section>
+<div class="inquiry-page">
+  <section class="inquiry-hero">
+    <span class="eyebrow">Get involved</span>
+    <h1>Start a conversation with SR&amp;C.</h1>
+    <p>We welcome thoughtful partnerships that support education, essential needs, and local livelihoods across the Solomon Islands.</p>
+    <a class="button button-dark" href="/contact">Send an inquiry</a>
+  </section>
+  <section class="involvement-options" aria-labelledby="involvement-title">
+    <div class="section-heading"><span class="eyebrow">Ways to connect</span><h2 id="involvement-title">Tell us what brings you here.</h2><p>Choose a starting point and we’ll direct your inquiry to the right conversation.</p></div>
+    <div class="involvement-grid">
+      <article><span class="involvement-number">01</span><h3>Donors &amp; funders</h3><p>Discuss supporting current work and building long-term community impact.</p><a href="/contact?type=donor">Talk about support <span aria-hidden="true">→</span></a></article>
+      <article><span class="involvement-number">02</span><h3>Universities</h3><p>Explore student projects, research, and practical collaboration with SR&amp;C.</p><a href="/contact?type=university">Explore a partnership <span aria-hidden="true">→</span></a></article>
+      <article><span class="involvement-number">03</span><h3>Businesses</h3><p>Connect on local enterprise, employment, and business partnerships.</p><a href="/contact?type=business">Start a conversation <span aria-hidden="true">→</span></a></article>
+    </div>
+  </section>
+  <section class="inquiry-contact-strip"><div><span class="eyebrow eyebrow-light">Not sure where to begin?</span><h2>Share your idea with us.</h2></div><a class="button button-outline" href="/contact?type=other">Make a general inquiry</a></section>
+</div>
 <%- include('../partials/public-footer') %>
