@@ -2,8 +2,11 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: SRCA INTEX foundational VPC infrastructure
 
+# Network foundation used by the app and database deployments; this template
+# creates connectivity and security boundaries, not the Express routes themselves.
 Resources:
 
+  # VPC is the shared network boundary for public application and private database subnets.
   VPC:
     Type: AWS::EC2::VPC
     Properties:
@@ -14,6 +17,7 @@ Resources:
         - Key: Name
           Value: srca-vpc
 
+  # Public subnets can route outbound/inbound internet traffic through this gateway.
   InternetGateway:
     Type: AWS::EC2::InternetGateway
     Properties:
@@ -27,6 +31,7 @@ Resources:
       VpcId: !Ref VPC
       InternetGatewayId: !Ref InternetGateway
 
+  # Two public app subnets and two private database subnets span availability zones.
   PublicSubnetA:
     Type: AWS::EC2::Subnet
     Properties:
@@ -71,6 +76,7 @@ Resources:
         - Key: Name
           Value: srca-private-db-b
 
+  # Route tables attach subnet traffic to the internet gateway or private routes.
   PublicRouteTable:
     Type: AWS::EC2::RouteTable
     Properties:
@@ -119,6 +125,7 @@ Resources:
       SubnetId: !Ref PrivateSubnetB
       RouteTableId: !Ref PrivateRouteTable
 
+  # Private AWS service access and security groups restrict database access to trusted peers.
   S3GatewayEndpoint:
     Type: AWS::EC2::VPCEndpoint
     Properties:
@@ -168,6 +175,7 @@ Resources:
         - Key: Name
           Value: srca-db-rds-sg
 
+# Output IDs can be referenced by application, admin, and RDS stack configuration.
 Outputs:
 
   VpcId:

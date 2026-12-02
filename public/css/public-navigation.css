@@ -1,0 +1,81 @@
+/* Shared public header used by the home page and every public route. */
+.has-site-navigation { padding-top: 4.25rem; }
+
+.site-topbar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  border-bottom: 1px solid rgb(222 218 208 / 60%);
+  background: rgb(246 243 236 / 85%);
+  backdrop-filter: blur(12px);
+}
+
+.site-topbar .wrap {
+  display: flex;
+  max-width: 80rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 auto;
+  padding: .75rem 1.5rem;
+}
+.site-topbar .brand { color: var(--charcoal); }
+.site-topbar .logo {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--blue);
+  color: #fff;
+  font: 700 11px Fraunces, Georgia, serif;
+}
+.site-topbar .brand-name { font: 700 1.125rem Fraunces, Georgia, serif; }
+.site-topbar .mainnav { display: flex; gap: 1.5rem; font-weight: 600; font-size: .9rem; }
+.site-topbar .mainnav a:hover,
+.site-topbar .mainnav a[aria-current="page"] { color: var(--blue); }
+.site-topbar .mainnav a[aria-current="page"] { text-decoration: underline; text-underline-offset: .35em; }
+.site-topbar .header-actions { display: flex; align-items: center; gap: .6rem; }
+.site-topbar .btn {
+  display: inline-flex;
+  border-radius: 999px;
+  padding: .65rem 1.25rem;
+  background: var(--yellow);
+  color: var(--charcoal);
+  font-size: .9rem;
+  font-weight: 700;
+}
+.site-topbar .menu-toggle {
+  display: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: .65rem 1rem;
+  background: var(--white);
+  color: var(--charcoal);
+  font: 600 .9rem "Nunito Sans", system-ui, sans-serif;
+  cursor: pointer;
+}
+.site-topbar a:focus-visible,
+.site-topbar button:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+
+@media (max-width: 767px) {
+  .site-topbar .wrap { gap: .75rem; }
+  .site-topbar .brand-name { display: none; }
+  .site-topbar .header-actions { margin-left: auto; }
+  .site-topbar .header-actions > .btn { padding: .65rem .9rem; font-size: .8rem; }
+  .site-topbar .menu-toggle { display: inline-flex; }
+  .site-topbar .mainnav {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    display: none;
+    flex-direction: column;
+    gap: 0;
+    padding: .5rem 1.5rem 1rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--shell);
+  }
+  .site-topbar .mainnav.open { display: flex; }
+  .site-topbar .mainnav a { padding: .8rem 0; border-bottom: 1px solid var(--line); }
+  .site-topbar .mainnav a:last-child { border-bottom: 0; }
+}

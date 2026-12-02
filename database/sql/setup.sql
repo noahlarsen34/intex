@@ -1,9 +1,11 @@
 ﻿-- ============================================================================
 -- SRCA Unified Database Schema (3NF with Surrogate Keys)
+-- Tables model the public pillars/projects, staff workflows, inquiries, and field submissions used by the Express views.
 -- Target: PostgreSQL 15+ (AWS RDS)
 -- ============================================================================
 
 -- 1. Roles & Staff Authentication (RBAC + MFA)
+-- Staff identities and audit records support the future /admin login, permissions, and review tools.
 CREATE TABLE roles (
     role_id SERIAL PRIMARY KEY,
     role_name VARCHAR(20) NOT NULL UNIQUE CHECK (role_name IN ('Admin', 'Editor', 'Viewer', 'Field Worker')),
@@ -34,6 +36,7 @@ CREATE TABLE audit_logs (
 );
 
 -- 2. Standardized Pillars Lookup
+-- These three names correspond to routes/publicRoutes.js pillar slugs and public homepage cards.
 CREATE TABLE pillars (
     pillar_id SERIAL PRIMARY KEY,
     pillar_name VARCHAR(50) NOT NULL UNIQUE CHECK (pillar_name IN ('Education', 'Basic Human Needs', 'Job Creation')),
@@ -41,6 +44,7 @@ CREATE TABLE pillars (
 );
 
 -- 3. CRM: Contacts, Inquiries, Multi-Select Junctions & Internal Notes
+-- Contact form selections are normalized here for staff review in the CRM routes.
 CREATE TABLE contacts (
     contact_id SERIAL PRIMARY KEY,
     contact_first VARCHAR(50) NOT NULL,
@@ -97,6 +101,7 @@ CREATE TABLE inquiry_notes (
 );
 
 -- 4. Projects/Businesses, Field Entries & Media Consent
+-- Field app submissions attach to a project; reviewed project data can feed public listings and impact reporting.
 CREATE TABLE projects_businesses (
     project_id SERIAL PRIMARY KEY,
     pillar_id INT NOT NULL REFERENCES pillars(pillar_id) ON DELETE RESTRICT,
@@ -148,6 +153,7 @@ CREATE TABLE media_consent (
 
 -- ============================================================================
 -- Seed Data for Lookup Tables & Initial Test Accounts
+-- Minimal sample lookups/projects keep the schema demonstrable; these rows are not verified public impact claims.
 -- ============================================================================
 INSERT INTO roles (role_name, role_description) VALUES
     ('Admin', 'Full system access, role management, consent overrides, and CSV exports'),

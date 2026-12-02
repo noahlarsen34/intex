@@ -8,6 +8,7 @@ require("dotenv").config({
     quiet: true
 });
 const fs = require("fs");
+// Route modules provide pages outside the direct preview handlers defined below.
 const bcrypt = require("bcrypt");
 const publicRoutes = require("./routes/publicRoutes");
 const adminRoutes = require("./routes/adminRoutes");
@@ -16,12 +17,15 @@ const fieldRoutes = require("./routes/fieldRoutes");
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(bodyParser.json());
 
+// EJS templates share the views directory; browser-facing assets come from public/.
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.use(express.static(path.join(__dirname, "public")));
 
 const PORT = Number(process.env.PORT) || 3000;
 
+// This entry point builds the PostgreSQL client directly and loads the RDS CA
+// certificate in production; index.js uses the optional connection in db.js.
 const isProduction = process.env.NODE_ENV === "production";
 
 const knex = require("knex")({
@@ -52,6 +56,8 @@ const knex = require("knex")({
     acquireConnectionTimeout: 10000
 });
 
+// Liveness confirms the process is running; readiness below separately checks
+// that this server can reach PostgreSQL.
 app.get("/health/live", (_req, res) => {
   res.status(200).json({ status: "healthy" });
 });
@@ -75,6 +81,8 @@ app.get("/health/ready", async (req, res) => {
     }
 });
 
+// Session storage is configured before request handlers so protected routes can
+// read login state from req.session.
 app.use(session({
     secret: process.env.SECRET || "nextrep_secret",
     resave: false,
@@ -98,12 +106,6 @@ function requireWorkspace(workspace) {
         next();
     };
 }
-
-app.get("/", (req, res) => {
-    console.log(req.url);
-    console.log(req.hostname);
-    res.render("index", { loggedIn: req.session.loggedIn });
-});
 
 // Front-end previews use clearly identified mock data until the shared schema is ready.
 app.get("/login", (_req, res) => res.render("admin/login", { enabled: localStaffLogin, error: null }));
@@ -152,6 +154,8 @@ app.use("/admin", requireWorkspace("/admin"));
 app.use("/field", requireWorkspace("/field"));
 app.get("/admin", (_req, res) => res.render("admin"));
 
+// Share the configured database client with mounted handlers, then route all
+// URLs not consumed by the preview handlers through their feature modules.
 app.locals.db = knex;
 app.use("/", publicRoutes);
 app.use("/admin", adminRoutes);
