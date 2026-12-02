@@ -1,0 +1,170 @@
+/* Impact and accountability page layer: share the homepage design language without importing its layout rules. */
+.impact-page-content{
+  --impact-display:"Fraunces",Georgia,serif;
+  --impact-sans:"Nunito Sans",system-ui,sans-serif;
+  color:var(--charcoal);
+  font-family:var(--impact-sans);
+}
+.impact-page-content h1,.impact-page-content h2,.impact-page-content h3,.impact-page-content h4,
+.impact-page-content .impact-hero-stats strong,.impact-page-content .project-outcome strong{
+  font-family:var(--impact-display);
+}
+.impact-page-content p,.impact-page-content span,.impact-page-content small,.impact-page-content a,
+.impact-page-content button,.impact-page-content label,.impact-page-content input,.impact-page-content select,
+.impact-page-content textarea,.impact-page-content dt,.impact-page-content dd{
+  font-family:var(--impact-sans);
+}
+.impact-page-content>section.section-pad{
+  padding:clamp(4.25rem,7vw,6.75rem) max(calc((100vw - 80rem)/2 + 1.5rem),1.5rem);
+}
+.impact-page-content .impact-hero{
+  position:relative;
+  isolation:isolate;
+  display:grid;
+  align-items:end;
+  min-height:clamp(24rem,43vw,34rem);
+  padding:clamp(3rem,7vw,5rem) 1.5rem;
+  background:var(--blue);
+  color:var(--white);
+}
+.impact-hero-image,.impact-page-content .impact-hero::after{position:absolute;inset:0;z-index:-1}
+.impact-hero-image{width:100%;height:100%;object-fit:cover;object-position:center 52%}
+.impact-page-content .impact-hero::after{
+  content:"";
+  background:linear-gradient(90deg,rgb(22 37 44 / 94%),rgb(22 37 44 / 82%) 48%,rgb(22 37 44 / 26%));
+}
+.impact-page-content .impact-hero-copy{width:100%;max-width:77rem;margin:0 auto}
+.impact-page-content .impact-hero-copy h1{
+  max-width:18ch;
+  margin:.6rem 0 1rem;
+  font-size:clamp(2.65rem,6vw,4.5rem);
+  font-weight:700;
+  line-height:1.1;
+  text-wrap:balance;
+  letter-spacing:-.035em;
+}
+.impact-page-content .impact-hero-copy>p{max-width:50ch;color:var(--white);font-size:1.12rem;line-height:1.65}
+.impact-page-content .impact-hero-copy .eyebrow-light{color:var(--yellow)}
+.impact-page-content .approval-note{color:var(--white)}
+.impact-metric-strip{padding:clamp(1.75rem,4vw,3rem) 1.5rem 0}
+.impact-page-content .impact-hero-stats{
+  display:grid;
+  max-width:77rem;
+  gap:1rem;
+  border:0;
+  background:transparent;
+}
+.impact-page-content .impact-hero-stats article{
+  min-height:9rem;
+  padding:1.5rem;
+  border:1px solid var(--line);
+  border-radius:1.5rem;
+  background:var(--white);
+  box-shadow:0 1px 3px rgba(0,0,0,.06);
+}
+.impact-page-content .impact-hero-stats span,.impact-page-content .impact-hero-stats small{color:var(--muted);font-size:.82rem}
+.impact-page-content .impact-hero-stats strong{color:var(--green);font-weight:600}
+.impact-page-content .impact-map-section,.impact-page-content .featured-impact,.impact-page-content .transparency-dashboard,
+.impact-page-content .impact-resources,.impact-page-content .impact-source-note{background:var(--shell)}
+.impact-page-content .section-heading{max-width:80rem;margin:0 auto 2.5rem}
+.impact-page-content .section-heading h2,.impact-page-content .impact-governance h2,.impact-page-content .impact-request h2{
+  font-size:clamp(2.2rem,4.4vw,3.6rem);
+  font-weight:500;
+  line-height:1.08;
+  letter-spacing:-.025em;
+}
+.impact-page-content .section-heading>p{max-width:45rem;color:var(--muted);font-size:1rem;line-height:1.7}
+.impact-page-content .map-trust-note,.impact-page-content .impact-map-layout{max-width:80rem}
+.impact-page-content .map-trust-note{
+  margin-bottom:1rem;
+  padding:1rem 1.25rem;
+  border:1px solid var(--line);
+  border-left:4px solid var(--green);
+  border-radius:1rem;
+  background:var(--white);
+}
+.impact-page-content .islands-map,.impact-page-content .map-project-detail{
+  overflow:hidden;
+  border:1px solid var(--line);
+  border-radius:1.25rem;
+  box-shadow:0 8px 28px rgba(25,57,68,.08);
+}
+.impact-page-content .islands-map{min-height:32rem}
+.impact-page-content .map-project-detail{padding:1.5rem;background:var(--white)}
+.impact-page-content .map-project-detail>img{border-radius:.8rem}
+.impact-page-content .map-project-detail h3{font-size:1.75rem;font-weight:600}
+.impact-page-content .map-detail-placeholder{border-radius:.8rem}
+.impact-page-content .map-marker{font-family:var(--impact-sans);font-weight:700}
+.impact-page-content .featured-project-grid{gap:1.25rem}
+.impact-page-content .featured-project-card{
+  overflow:hidden;
+  border:1px solid var(--line);
+  border-radius:1.25rem;
+  background:var(--white);
+  box-shadow:0 1px 3px rgba(0,0,0,.06);
+}
+.impact-page-content .featured-project-card>img{height:15rem}
+.impact-page-content .featured-project-copy{padding:1.5rem}
+.impact-page-content .featured-project-copy h3{font-size:1.65rem;font-weight:600;letter-spacing:-.02em}
+.impact-page-content .project-outcome{border-radius:.85rem;background:var(--shell)}
+.impact-page-content .project-outcome strong{font-weight:600}
+.impact-page-content .impact-process{background:var(--charcoal);color:var(--white)}
+.impact-page-content .impact-process .section-heading>p{color:rgba(255,255,255,.78)}
+.impact-page-content .impact-process .eyebrow-light{color:var(--light)}
+.impact-page-content .impact-process-list{max-width:80rem;gap:.75rem}
+.impact-page-content .impact-process-list li{
+  min-height:9rem;
+  padding:1.15rem;
+  border:1px solid rgba(255,255,255,.12);
+  border-top:3px solid var(--yellow);
+  border-radius:1rem;
+  background:#334248;
+}
+.impact-page-content .impact-process-list strong{font-family:var(--impact-sans);font-size:.84rem}
+.impact-page-content .transparency-grid{max-width:80rem;gap:1rem}
+.impact-page-content .transparency-grid article{
+  min-height:9rem;
+  padding:1.4rem;
+  border:1px solid var(--line);
+  border-top:4px solid var(--green);
+  border-radius:1.1rem;
+  background:var(--white);
+  box-shadow:0 1px 3px rgba(0,0,0,.06);
+}
+.impact-page-content .transparency-grid strong{font-family:var(--impact-display);font-size:1.8rem;font-weight:600;color:var(--charcoal)}
+.impact-page-content .impact-governance{
+  margin:0 auto;
+  padding:clamp(3rem,6vw,5rem) max(calc((100vw - 80rem)/2 + 1.5rem),1.5rem);
+  background:var(--blue);
+}
+.impact-page-content .impact-governance aside{border-radius:1.1rem;background:rgba(255,255,255,.06)}
+.impact-page-content .impact-governance h2{font-weight:500}
+.impact-page-content .impact-request{background:var(--yellow)}
+.impact-page-content .impact-request-form input,.impact-page-content .impact-request-form select,
+.impact-page-content .impact-request-form textarea{border:1px solid rgba(38,50,56,.25);border-radius:.6rem}
+.impact-page-content .impact-request-form button{border-radius:999px}
+.impact-page-content .impact-source-note{max-width:80rem;margin:0 auto;padding:1.25rem 1.5rem;color:var(--muted)}
+@media(max-width:1000px){
+  .impact-page-content .impact-process-list{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .impact-page-content .transparency-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:700px){
+  .impact-page-content>section.section-pad{padding-inline:1.25rem}
+  .impact-page-content .impact-hero{padding:3.5rem 1.25rem 2.5rem}
+  .impact-page-content .impact-hero::after{background:rgb(22 37 44 / 76%)}
+  .impact-metric-strip{padding-inline:1.25rem}
+  .impact-page-content .impact-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .impact-page-content .impact-hero-stats article{min-height:7.5rem;padding:1rem}
+  .impact-page-content .impact-hero-stats strong{font-size:2.15rem}
+  .impact-page-content .islands-map{min-height:24rem}
+  .impact-page-content .featured-project-grid{grid-template-columns:1fr}
+  .impact-page-content .impact-process-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .impact-page-content .transparency-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .impact-page-content .impact-governance{padding:3rem 1.25rem}
+  .impact-page-content .impact-source-note{padding-inline:1.25rem}
+}
+@media(max-width:420px){
+  .impact-page-content .impact-hero-stats,.impact-page-content .impact-process-list,.impact-page-content .transparency-grid{grid-template-columns:1fr}
+  .impact-page-content .map-marker{font-size:.62rem;padding:.35rem .5rem}
+}
+@media(prefers-reduced-motion:reduce){.impact-page-content *{scroll-behavior:auto}}

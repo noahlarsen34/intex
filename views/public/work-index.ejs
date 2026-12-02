@@ -1,6 +1,44 @@
-<%# /our-work route: lists the pillar slugs supplied by routes/publicRoutes.js. %>
-<%- include('../partials/public-header') %>
+<% const workSections = [
+  { id: 'basic-human-needs', heading: content.needsHeading, intro: content.needsIntro, detail: content.needsDetail, image: '/images/water-tank.jpg', alt: 'A water tank at a community installation' },
+  { id: 'education', heading: content.educationHeading, intro: content.educationIntro, detail: content.educationDetail, image: '/images/education.jpg', alt: 'Students and adults gathered in a classroom' },
+  { id: 'job-creation', heading: content.jobsHeading, intro: content.jobsIntro, detail: content.jobsDetail, image: '/images/business-class.jpg', alt: 'Participants gathered for a small business class' }
+]; %>
+<%- include('../partials/public-header', { workPage: true }) %>
 <%- include('../partials/content-preview') %>
-<h1><%= content.heading %></h1><p><%= content.intro %></p>
-<ul><% pillars.forEach((pillar) => { %><li><a href="/our-work/<%= pillar %>"><%= pillar.replaceAll('-', ' ') %></a></li><% }) %></ul>
+<div class="work-page">
+  <header class="work-intro">
+    <img class="work-hero-image" src="/images/home/canoe.webp" alt="" fetchpriority="high">
+    <div class="work-wrap">
+      <p class="eyebrow"><%= content.eyebrow %></p>
+      <h1><%= content.heading %></h1>
+      <p class="work-lead"><%= content.intro %></p>
+      <nav class="work-jump" aria-label="Jump to a focus area">
+        <% for (const section of workSections) { %>
+          <a href="#<%= section.id %>"><%= section.heading %></a>
+        <% } %>
+      </nav>
+    </div>
+  </header>
+  <div class="work-wrap">
+    <% for (const section of workSections) { %>
+      <section class="work-pillar" id="<%= section.id %>" aria-labelledby="<%= section.id %>-heading" tabindex="-1">
+        <div class="work-pillar-copy">
+          <h2 id="<%= section.id %>-heading"><%= section.heading %></h2>
+          <p class="work-lead"><%= section.intro %></p>
+          <p><%= section.detail %></p>
+          <% if (section.id === 'job-creation') { %>
+            <a class="work-text-link" href="/our-businesses"><%= content.businessesLink %></a>
+          <% } %>
+        </div>
+        <img loading="lazy" decoding="async" src="<%= section.image %>" alt="<%= section.alt %>">
+      </section>
+    <% } %>
+  </div>
+  <section class="work-contact">
+    <div class="work-wrap">
+      <div><h2><%= content.contactHeading %></h2><p><%= content.contactText %></p></div>
+      <a class="button button-yellow" href="/contact?source=/our-work"><%= content.contactLink %></a>
+    </div>
+  </section>
+</div>
 <%- include('../partials/public-footer') %>

@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/css/site.css">
   <link rel="stylesheet" href="/css/public-navigation.css">
   <link rel="stylesheet" href="/css/home.css">
+  <link rel="stylesheet" href="/css/site-footer.css">
   <script src="/js/home.js" defer></script>
   <script src="/js/public-navigation.js" defer></script>
 </head>
@@ -150,48 +151,6 @@
 
 </main>
 
-<footer class="footer">
-  <!-- The accountability panel sits over the waterfront image, above the solid navy footer links. -->
-  <div class="footer-image">
-    <section class="footer-accountability" aria-labelledby="footer-accountability-title">
-      <div class="footer-accountability-copy">
-        <p class="eyebrow green"><%= content.transparency %></p>
-        <h2 class="mid" id="footer-accountability-title"><%= content.whereEveryDollarGoes %></h2>
-        <p class="lead muted transparency-copy"><%= content.wePublishHowFundsAre %></p>
-        <a href="/accountability" class="arrow-link"><%= content.readOurAccountabilityInformation %></a>
-      </div>
-      <div class="fund-list" aria-label="Illustrative allocation of funds">
-        <div class="fund">
-          <div class="row between strong"><span><%= content.programsInTheField %></span><span><%= Number(content.programsPercent) %>%</span></div>
-          <div class="bar" role="img" aria-label="<%= Number(content.programsPercent) %> percent"><div class="bar-fill bg-primary" style="width:<%= Number(content.programsPercent) %>%"></div></div>
-        </div>
-        <div class="fund">
-          <div class="row between strong"><span><%= content.operations %></span><span><%= Number(content.operationsPercent) %>%</span></div>
-          <div class="bar" role="img" aria-label="<%= Number(content.operationsPercent) %> percent"><div class="bar-fill bg-secondary" style="width:<%= Number(content.operationsPercent) %>%"></div></div>
-        </div>
-        <div class="fund">
-          <div class="row between strong"><span><%= content.fundraising %></span><span><%= Number(content.fundraisingPercent) %>%</span></div>
-          <div class="bar" role="img" aria-label="<%= Number(content.fundraisingPercent) %> percent"><div class="bar-fill bg-accent" style="width:<%= Number(content.fundraisingPercent) %>%"></div></div>
-        </div>
-      </div>
-    </section>
-  </div>
-  <!-- The lower navy band keeps contact details and navigation links readable on a solid background. -->
-  <div class="footer-base">
-    <div class="wrap footer-grid">
-      <section class="footer-contact" aria-labelledby="footer-contact-title">
-        <p class="foot-title" id="footer-contact-title"><%= content.solomonRiseCare %></p>
-        <p class="faded"><%= content.supportingLastingCommunityWellbeingAnd %></p>
-        <p class="footer-contact-label"><%= content.contact %></p>
-        <a class="footer-email" href="mailto:info@solomonrise.org"><%= content.infoSolomonriseOrg %></a>
-        <a class="footer-contact-link" href="/contact"><%= content.sendUsAMessage %></a>
-      </section>
-      <nav class="footnav" aria-label="Footer navigation">
-        <a href="/about"><%= content.about %></a><a href="/our-work"><%= content.ourWork %></a><a href="/impact"><%= chrome.impact %></a><a href="/our-businesses"><%= content.businesses %></a><a href="/get-involved"><%= content.getInvolved2 %></a><a href="/university-projects"><%= content.universityProjects %></a><a href="/contact"><%= content.contact %></a><a href="/privacy"><%= content.privacyPolicy %></a><a href="/admin"><%= content.staffSignIn %></a><a href="/field"><%= content.fieldApp %></a>
-      </nav>
-    </div>
-    <p class="footer-legal"><%= content.solomonRiseCareAssociation %></p>
-  </div>
-</footer>
+<%- include('../partials/site-footer', { footerContent: content, chrome, showFooterTransparency: true }) %>
 </body>
 </html>
