@@ -11,7 +11,7 @@
     <nav class="mainnav" id="main-navigation" aria-label="Main navigation">
       <a href="/about"<% if (activePath === '/about') { %> aria-current="page"<% } %>><%= chrome.about %></a>
       <a href="/our-work"<% if (activePath.startsWith('/our-work')) { %> aria-current="page"<% } %>><%= chrome.work %></a>
-      <a href="/impact-map"<% if (activePath === '/impact-map') { %> aria-current="page"<% } %>><%= chrome.map %></a>
+      <a href="/impact"<% if (activePath === '/impact' || activePath === '/impact-map' || activePath === '/accountability') { %> aria-current="page"<% } %>><%= chrome.impact %></a>
       <a href="/our-businesses"<% if (activePath.startsWith('/our-businesses')) { %> aria-current="page"<% } %>><%= chrome.businesses %></a>
       <a href="/university-projects"<% if (activePath === '/university-projects') { %> aria-current="page"<% } %>><%= chrome.universities %></a>
     </nav>
