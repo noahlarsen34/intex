@@ -1,5 +1,6 @@
 const express = require("express");
 const router = express.Router();
+router.use("/content", require("./aboutAdmin"));
 const fieldProjects = require("./fieldProjectPreview");
 
 const assignments = {
@@ -37,7 +38,7 @@ const pages = [
   ["/", "dashboard", "Admin Dashboard"],
   ["/mfa", "mfa", "Multi-factor Verification"], ["/crm", "crm-list", "CRM Contacts"],
   ["/crm/:id", "crm-detail", "CRM Contact Details"], ["/field-review", "field-review", "Field Entry Review"],
-  ["/content", "content-manager", "Content Manager"], ["/media-consent", "media-consent", "Media Consent"],
+  ["/media-consent", "media-consent", "Media Consent"],
   ["/users-roles", "users-roles", "Users and Roles"]
 ];
 // Each route/view pair maps beneath the /admin prefix to one staff workspace page.

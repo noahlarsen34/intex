@@ -1,4 +1,5 @@
 const express = require("express");
+const { renderPublic } = require("./aboutContent");
 
 const router = express.Router();
 // Shared public templates use this route to mark the current navigation item.
@@ -12,10 +13,9 @@ const pillars = ["education", "basic-human-needs", "job-creation"];
 
 // Each public URL maps directly to a small EJS page. Placeholder data is kept
 // here until the site has approved content and data sources.
-// Public information pages render their matching EJS templates in views/public.
-router.get("/", (req, res) => res.render("public/home", { title: "Home" }));
-router.get("/about", (req, res) => res.render("public/about", { title: "About SR&C" }));
-router.get("/our-work", (req, res) => res.render("public/work-index", { title: "Our Work", pillars }));
+router.get("/", renderPublic("home"));
+router.get("/about", renderPublic("about"));
+router.get("/our-work", renderPublic("work-index", { pillars }));
 router.get("/our-work/:pillar", (req, res) => {
   const { pillar } = req.params;
   // Reject unlisted slugs so links cannot invent a focus area that the site lacks.
@@ -23,7 +23,7 @@ router.get("/our-work/:pillar", (req, res) => {
   res.render("public/work-pillar", { title: pillar.replaceAll("-", " "), pillar });
 });
 router.get("/impact-map", (req, res) => res.render("public/impact-map", { title: "Impact Map" }));
-router.get("/our-businesses", (req, res) => res.render("public/businesses-index", { title: "Our Businesses" }));
+router.get("/our-businesses", renderPublic("businesses-index"));
 router.get("/our-businesses/:slug", (req, res) => res.render("public/business-detail", { title: req.params.slug.replaceAll("-", " "), slug: req.params.slug }));
 router.get("/impact", (req, res) => res.render("public/accountability", { title: "Impact & Accountability" }));
 router.get("/accountability", (_req, res) => res.redirect(301, "/impact"));
