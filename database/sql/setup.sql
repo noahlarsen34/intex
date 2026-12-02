@@ -114,8 +114,26 @@ CREATE TABLE projects_businesses (
     project_is_published BOOLEAN NOT NULL DEFAULT FALSE
 );
 
+-- Field workers can be assigned to several projects over time. Preserve the
+-- assignment history while allowing only one active assignment per pair.
+CREATE TABLE field_project_assignments (
+    assignment_id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL REFERENCES users(user_id) ON DELETE RESTRICT,
+    project_id INT NOT NULL REFERENCES projects_businesses(project_id) ON DELETE RESTRICT,
+    assigned_by_user_id INT REFERENCES users(user_id) ON DELETE SET NULL,
+    assigned_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    unassigned_at TIMESTAMPTZ,
+    CHECK (unassigned_at IS NULL OR unassigned_at >= assigned_at)
+);
+
+CREATE UNIQUE INDEX uq_field_project_assignment_active
+    ON field_project_assignments (user_id, project_id)
+    WHERE unassigned_at IS NULL;
+
 CREATE TABLE field_entries (
     entry_id SERIAL PRIMARY KEY,
+    -- Device-generated ID makes retries safe when an offline entry is uploaded.
+    client_submission_id UUID,
     project_id INT NOT NULL REFERENCES projects_businesses(project_id) ON DELETE RESTRICT,
     recorded_by_user_id INT NOT NULL REFERENCES users(user_id) ON DELETE RESTRICT,
     reviewed_by_user_id INT REFERENCES users(user_id) ON DELETE SET NULL,
@@ -135,6 +153,10 @@ CREATE TABLE field_entries (
     ),
     submitted_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE UNIQUE INDEX uq_field_entries_client_submission_id
+    ON field_entries (client_submission_id)
+    WHERE client_submission_id IS NOT NULL;
 
 CREATE TABLE media_consent (
     media_id SERIAL PRIMARY KEY,
