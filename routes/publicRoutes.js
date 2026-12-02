@@ -44,10 +44,10 @@ router.get("/contact", (req, res) => {
     const referrer = new URL(req.get("referer"));
     if (sourcePage === "/contact" && referrer.host === req.get("host")) sourcePage = referrer.pathname;
   } catch {}
-  res.render("public/contact", {
-    title: "Contact", inquiryTypes, selectedType, showForm, sourcePage,
+  return renderPublic("contact", {
+    inquiryTypes, selectedType, showForm, sourcePage,
     submitted: req.query.submitted === "1", formError: ""
-  });
+  })(req, res);
 });
 router.post("/contact", async (req, res) => {
   const inquiryTypes = {
@@ -104,10 +104,12 @@ router.post("/contact", async (req, res) => {
               ? "Please enter your university and program." : "";
   const sourcePages = ["/", "/get-involved", "/impact", "/our-work", "/university-projects", "/our-businesses", "/about"];
   const sourcePage = sourcePages.includes(text(body.source_page, 255)) ? text(body.source_page, 255) : "/contact";
-  const renderError = (status, message) => res.status(status).render("public/contact", {
-    title: "Contact", inquiryTypes: Object.keys(inquiryTypes), selectedType, showForm: true,
-    sourcePage, submitted: false, formError: message
-  });
+  const renderError = (status, message) => {
+    res.status(status);
+    return renderPublic("contact", {
+      selectedType, showForm: true, sourcePage, submitted: false, formError: message
+    })(req, res);
+  };
 
   if (formError) return renderError(400, formError);
   const db = req.app.locals.db;
