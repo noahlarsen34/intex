@@ -17,9 +17,11 @@
 .login-card h1 { margin: 1.75rem 0 .5rem; font: 500 2.35rem/1.1 Georgia, serif; }
 .login-card p { line-height: 1.55; }
 .login-status { padding: .75rem; border-left: 3px solid var(--yellow); background: var(--shell); }
-.login-card fieldset { display: grid; gap: .55rem; min-width: 0; margin: 1.25rem 0; padding: 0; border: 0; }
-.login-card label { font-weight: 700; }
-.login-card input { min-height: 46px; width: 100%; margin-bottom: .5rem; border: 1px solid var(--line); border-radius: .35rem; background: var(--shell); }
-.login-card .button { background: var(--blue); color: white; }
-.login-card .button:disabled { opacity: .8; cursor: default; }
+.login-card .login-continue {
+  display: flex;
+  justify-content: center;
+  margin-block: 1.25rem;
+  background: var(--blue);
+  color: white;
+}
 .login-back { color: var(--blue); text-decoration: underline; text-underline-offset: .2em; }

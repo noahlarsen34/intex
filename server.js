@@ -1,21 +1,20 @@
 let express = require("express");
 let app = express();
 let path = require('path');
-let bodyParser = require('body-parser');
 require("dotenv").config({
     path: [path.join(__dirname, ".env.local"), path.join(__dirname, ".env")],
     quiet: true
 });
 const fs = require("fs");
 // Route modules provide pages outside the direct preview handlers defined below.
-const bcrypt = require("bcrypt");
+const configureStaffAuth = require("./routes/staffAuth");
 const configureSession = require("./session");
 const publicRoutes = require("./routes/publicRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const fieldRoutes = require("./routes/fieldRoutes");
 
-app.use(bodyParser.urlencoded({ extended: true }));
-app.use(bodyParser.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
 
 // EJS templates share the views directory; browser-facing assets come from public/.
 app.set("view engine", "ejs");
@@ -85,71 +84,7 @@ app.get("/health/ready", async (req, res) => {
 // cookie. PostgreSQL storage is shared across app instances and restarts.
 const { cookieName: sessionCookieName } = configureSession(app, knex);
 
-const staffWorkspaces = new Map([
-    ["Admin", "/admin"], ["Editor", "/admin"], ["Viewer", "/admin"],
-    ["Field Worker", "/field"]
-]);
-const localStaffLogin = !isProduction && process.env.ENABLE_LOCAL_STAFF_LOGIN === "true"
-    && Boolean(process.env.SESSION_SECRET || process.env.SECRET);
-
-function requireWorkspace(workspace) {
-    return (req, res, next) => {
-        if (!localStaffLogin || !req.session.staff) return res.redirect("/login");
-        if (staffWorkspaces.get(req.session.staff.role) !== workspace) {
-            return res.status(403).send("Your staff role does not have access to this workspace.");
-        }
-        next();
-    };
-}
-
-// Front-end previews use clearly identified mock data until the shared schema is ready.
-app.get("/login", (_req, res) => res.render("admin/login", { enabled: localStaffLogin, error: null }));
-app.get("/admin/login", (_req, res) => res.redirect("/login"));
-app.post("/login", async (req, res, next) => {
-    const renderError = (status, error) =>
-        res.status(status).render("admin/login", { enabled: localStaffLogin, error });
-    if (!localStaffLogin) return renderError(503, "Staff sign-in is unavailable.");
-
-    const { email, password } = req.body ?? {};
-    const invalid = () => renderError(401, "Sign-in failed. Check your staff credentials.");
-    if (typeof email !== "string" || typeof password !== "string" ||
-        !email.trim() || email.length > 255 || !password || Buffer.byteLength(password) > 72) return invalid();
-
-    let user;
-    try {
-        user = await knex("users")
-            .join("roles", "users.role_id", "roles.role_id")
-            .where({ "users.email": email.trim().toLowerCase(), "users.is_active": true })
-            .first("users.user_id", "users.password_hash", "users.mfa_enabled", "roles.role_name");
-        if (!user || user.mfa_enabled || !staffWorkspaces.has(user.role_name) ||
-            !(await bcrypt.compare(password, user.password_hash))) return invalid();
-    } catch (error) {
-        console.error("Staff sign-in failed:", error.code || error.name);
-        return renderError(503, "Staff sign-in is temporarily unavailable.");
-    }
-
-    req.session.regenerate(error => {
-        if (error) return next(error);
-        req.session.staff = { id: user.user_id, role: user.role_name };
-        req.session.save(error => {
-            if (error) return next(error);
-            res.redirect(303, staffWorkspaces.get(user.role_name));
-        });
-    });
-});
-app.post("/logout", (req, res, next) => {
-    req.session.destroy(error => {
-        if (error) return next(error);
-        res.clearCookie(sessionCookieName, {
-            httpOnly: true,
-            secure: isProduction,
-            sameSite: "lax",
-            path: "/"
-        });
-        res.redirect(303, "/login");
-    });
-});
-
+const requireWorkspace = configureStaffAuth(app, knex, sessionCookieName);
 app.use("/admin", requireWorkspace("/admin"));
 app.use("/field", requireWorkspace("/field"));
 app.get("/admin", (_req, res) => res.render("admin"));
