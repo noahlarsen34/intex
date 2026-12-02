@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Staff sign-in | SRCA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/site.css">
   <link rel="stylesheet" href="/css/login.css">
 </head>
@@ -14,7 +17,7 @@
       <span><b>Solomon Rise &amp; Care</b><small>Association</small></span>
     </a>
     <h1>Staff sign-in</h1>
-    <p>Use your SRCA staff account to access your workspace.</p>
+    <p>Use your SR&amp;C staff account to access your workspace.</p>
     <% if (error || !enabled) { %><p class="login-status" role="status"><%= error || "Local staff sign-in is disabled." %></p><% } %>
     <form action="/login" method="post">
     <fieldset<% if (!enabled) { %> disabled<% } %>>

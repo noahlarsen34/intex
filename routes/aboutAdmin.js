@@ -1,6 +1,7 @@
 const router = require("express").Router();
 const { randomBytes } = require("node:crypto");
 const { pages, versions, latest, pageLocals, publishedContent } = require("./aboutContent");
+const { contentPreviewLocals } = require("./publicRoutes");
 
 router.use((req, res, next) => {
     res.set("Cache-Control", "no-store");
@@ -46,7 +47,7 @@ async function preview(req, res) {
     const db = req.app.locals.db;
     const content = key === "navigation" ? await publishedContent(db, "home") : draft;
     const chrome = key === "navigation" ? draft : await publishedContent(db, "navigation");
-    res.render(page.view, { ...pageLocals, title: page.title, content, chrome, preview: true, editorUrl });
+    res.render(page.view, { ...pageLocals, ...contentPreviewLocals[key], title: page.title, content, chrome, preview: true, editorUrl });
 }
 
 router.get("/:pageKey/preview", preview);

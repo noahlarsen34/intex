@@ -1,20 +1,24 @@
 <%# Business directory: separate active SR&C pilots from a possible partner collaboration. %>
-<%- include('../partials/public-header') %>
+<%- include('../partials/public-header', { businessLanding: true, photoLanding: true, workPage: true }) %>
 <%- include('../partials/content-preview') %>
 <div class="businesses-page">
-  <section class="businesses-hero">
-    <div class="businesses-hero-copy">
-      <a class="businesses-back-link" href="/our-work/job-creation">Explore job creation</a>
-      <span class="eyebrow">Job creation</span>
+  <header class="work-page work-intro">
+    <img class="work-hero-image landing-hero-image" src="/images/home/business.webp" width="1472" height="1104" alt="A market vendor with fresh produce" fetchpriority="high">
+    <div class="work-wrap">
+      <p class="eyebrow">Job creation</p>
       <h1><%= content.heading %></h1>
-      <p><%= content.intro %></p>
+      <p class="work-lead"><%= content.intro %></p>
+      <div class="work-jump">
+        <a href="/our-work#job-creation">Explore job creation</a>
+      </div>
     </div>
-    <aside class="businesses-purpose-card">
-      <span class="businesses-purpose-mark" aria-hidden="true">01</span>
+  </header>
+  <section class="business-purpose-band" aria-labelledby="business-purpose-heading">
+    <div>
       <p class="businesses-purpose-label">The purpose</p>
-      <h2>Work that opens a next step.</h2>
-      <p>Each pilot is designed to create jobs and hands-on learning before business ownership, so members can build experience and choose their own path forward.</p>
-    </aside>
+      <h2 id="business-purpose-heading">Work that opens a next step.</h2>
+    </div>
+    <p>Each pilot is designed to create jobs and hands-on learning before business ownership, so members can build experience and choose their own path forward.</p>
   </section>
 
   <section class="business-list-section" aria-labelledby="pilot-businesses-heading">

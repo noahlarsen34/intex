@@ -10,6 +10,84 @@ PGSSL=true
 ```
 
 Use `PGSSL=false` only for a local PostgreSQL server without TLS. Keep `.env.local`
-private and do not commit database credentials. The connection is available in
-Express handlers as `req.app.locals.db`; database tables and data-backed routes
-still need to be added for specific features.
+private and do not commit database credentials. Express handlers can use the
+connection through `req.app.locals.db`.
+
+## Run the app locally
+
+These steps use PostgreSQL on your computer. In the examples, replace the database
+username and password with your own local PostgreSQL credentials. Do not put real
+credentials in this README or commit `.env.local`.
+
+1. Install the project dependencies from the repository folder:
+
+   ```powershell
+   npm install
+   ```
+
+2. Start PostgreSQL and create a local database named `intex` (in pgAdmin, use
+   **Databases > Create > Database**).
+
+3. Create `.env.local` in the repository folder with these settings:
+
+   ```env
+   DATABASE_URL=postgresql://POSTGRES_USER:POSTGRES_PASSWORD@localhost:5432/intex
+   PGSSL=false
+   SESSION_SECRET=replace-with-a-long-random-secret
+   ```
+
+   Generate a secret with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
+   and paste the result after `SESSION_SECRET=`. If your PostgreSQL password contains
+   URL-reserved characters, URL-encode the password in `DATABASE_URL`. `PGSSL=false`
+   is for local PostgreSQL only.
+
+4. Apply the database schema and migrations, in this order, using pgAdmin's Query
+   Tool or `psql`:
+
+   - `database/sql/setup.sql`
+   - `database/sql/add-about-content.sql`
+   - `database/sql/extend-page-content.sql`
+   - `database/sql/add-field-worker.sql`
+
+   For pgAdmin, open the `intex` database, open **Query Tool**, then open and run
+   each file in order. The session table, `app_sessions`, is created automatically
+   the first time the app saves a session.
+
+5. If you need to try the local Admin or Field Worker sign-in, add this setting to
+   `.env.local`:
+
+   ```env
+   ENABLE_LOCAL_STAFF_LOGIN=true
+   ```
+
+   Then run `database/sql/local-test-accounts.sql` against your local `intex`
+   database. This script is only for local development; never run it against a
+   shared or production database. Local staff sign-in is disabled unless this flag
+   is set, so the fields on `/login` will otherwise be unavailable. The Admin and
+   Field Worker entry points use this same sign-in page. The script stores password
+   hashes; get the test passwords from the project maintainer.
+
+6. Start the server:
+
+   ```powershell
+   npm start
+   ```
+
+   In PowerShell, if `npm` is blocked by the script execution policy, use
+   `npm.cmd start` instead.
+
+   Open `http://localhost:3000`. If the server starts but database-backed pages or
+   sign-in fail, check that PostgreSQL is running, the database exists, and
+   `DATABASE_URL` has the correct local host, port, database, username, and password.
+
+## Staff sessions
+
+The app signs an HTTP-only `connect.sid` cookie that contains only a session ID;
+staff session data is stored in PostgreSQL in the `app_sessions` table. The app
+creates that table when it first needs to save a session. Set `SESSION_SECRET`
+to a long, random value in each environment. The existing `SECRET` variable is
+still accepted for compatibility. Production cookies are marked `Secure` and
+assume the app is behind one trusted TLS-terminating proxy. Sessions expire
+after eight hours. The main `server.js` entry point uses its configured
+PostgreSQL connection for sessions. The importable `index.js` entry point uses
+an in-memory store in development only when `DATABASE_URL` is not set.

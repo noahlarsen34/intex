@@ -18,10 +18,56 @@ if (projectFilters) {
     select.addEventListener('change', () => projectFilters.requestSubmit());
   }
 }
-const syncButton = document.querySelector('.sync-button');
+const connectionCard = document.querySelector('.field-connection-card');
+const syncButton = document.querySelector('.field-connection-card .sync-button');
+const pendingDraftCount = document.querySelector('[data-pending-draft-count]');
+const lastSyncCheck = document.querySelector('[data-last-sync-check]');
+const LAST_SYNC_CHECK_KEY = 'srca-field-last-sync-check-v1';
+const refreshSyncDetails = () => {
+  if (pendingDraftCount) {
+    const drafts = window.fieldEntryDrafts?.readDrafts?.() || [];
+    pendingDraftCount.textContent = String(drafts.length);
+  }
+  if (lastSyncCheck) {
+    let checkedAt = null;
+    try { checkedAt = localStorage.getItem(LAST_SYNC_CHECK_KEY); } catch (_error) { /* Storage may be unavailable. */ }
+    const date = checkedAt ? new Date(checkedAt) : null;
+    lastSyncCheck.textContent = date && !Number.isNaN(date.getTime())
+      ? date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+      : 'Not checked yet';
+  }
+};
+if (connectionCard) {
+  const connectionLabel = connectionCard.querySelector('.connection-label');
+  const connectionDetail = connectionCard.querySelector('.connection-detail');
+  const updateConnection = () => {
+    const online = navigator.onLine;
+    connectionCard.classList.toggle('offline', !online);
+    connectionLabel.textContent = online ? 'Online' : 'Offline';
+    connectionDetail.textContent = online ? 'Connection available' : 'No network connection';
+    syncButton.disabled = !online;
+  };
+  updateConnection();
+  refreshSyncDetails();
+  window.addEventListener('online', updateConnection);
+  window.addEventListener('offline', updateConnection);
+}
 if (syncButton) syncButton.addEventListener('click', () => {
+  if (!navigator.onLine) return;
   syncButton.classList.add('syncing'); syncButton.innerHTML = '<span>↻</span> Syncing';
-  window.setTimeout(() => { syncButton.classList.remove('syncing'); syncButton.innerHTML = '<span>✓</span> Synced'; const toast = document.querySelector('.toast'); toast.classList.add('show'); window.setTimeout(() => toast.classList.remove('show'), 2400); }, 800);
+  window.setTimeout(() => {
+    syncButton.classList.remove('syncing');
+    syncButton.innerHTML = '<span>↻</span> Sync now';
+    if (lastSyncCheck) {
+      try { localStorage.setItem(LAST_SYNC_CHECK_KEY, new Date().toISOString()); } catch (_error) { /* Storage may be unavailable. */ }
+      refreshSyncDetails();
+    }
+    const toast = document.querySelector('.toast');
+    if (toast) {
+      toast.classList.add('show');
+      window.setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+  }, 800);
 });
 
 const mapProjects = {

@@ -5,6 +5,7 @@ const router = express.Router();
 const businessProfiles = {
   "cafe-and-shave-ice": {
     slug: "cafe-and-shave-ice", name: "Café and shave ice shop", category: "SR&C pilot business",
+    heroImage: "/images/business-class.jpg",
     status: "In development", location: "Site under consideration",
     summary: "A women-led café and shave ice shop intended to create local jobs and practical experience in food service and business operations.",
     description: "SR&C’s women’s team is exploring a café and shave ice shop as a pilot business. The concept is being developed to provide meaningful work and hands-on experience that can help employees build skills for future self-employment or business ownership if they choose.",
@@ -14,6 +15,7 @@ const businessProfiles = {
   },
   "farming-and-gardens": {
     slug: "farming-and-gardens", name: "Farming and gardens", category: "SR&C pilot business",
+    heroImage: "/images/home/business.webp",
     status: "In development", location: "Location not yet published",
     summary: "A potential local enterprise producing poultry, pigs, and crops for nearby markets while building practical agricultural and business skills.",
     description: "SR&C is developing a farming and gardens pilot that could produce chickens, pigs, and crops for local markets. The project notes identify strong poultry demand; the business model and implementation plans are still being worked through.",
@@ -35,6 +37,7 @@ const businessProfiles = {
 router.use((req, res, next) => {
   res.locals.currentPath = req.path;
   res.locals.navigationDefaults = pages.navigation.defaults;
+  res.locals.footerContent = pages.home.defaults;
   next();
 });
 // Keep these public URL slugs aligned with the homepage cards and the pillar
@@ -52,7 +55,8 @@ router.get("/our-work/:pillar", (req, res) => {
   return renderPublic("work-pillar", { title: pillar.replaceAll("-", " "), pillar })(req, res);
 });
 router.get("/impact-map", (_req, res) => res.redirect(301, "/impact#impact-map"));
-router.get("/our-businesses", renderPublic("businesses-index", { businesses: Object.values(businessProfiles) }));
+const businessLandingLocals = { businesses: Object.values(businessProfiles) };
+router.get("/our-businesses", renderPublic("businesses-index", businessLandingLocals));
 router.get("/our-businesses/:slug", (req, res) => {
   const business = businessProfiles[req.params.slug];
   if (!business) return res.status(404).render("public/not-found", { title: "Business not found" });
@@ -67,12 +71,10 @@ const projectBriefs = [
   { id: "SRCA-UNI-03", title: "Micro-Enterprise Supply Chain & Coconut Oil Cost-Accounting Model", pillars: ["Job Creation"], status: "Open", disciplines: "Supply Chain, Accounting, Business Analytics", timeline: "1 Semester", problem: "Small producers need clearer visibility into sourcing, production costs, inventory, and pricing to make sound operating decisions.", deliverables: ["Map a representative coconut oil supply chain with local partner input", "Build a simple cost-accounting and inventory model", "Prepare a user guide and practical recommendations"] },
   { id: "SRCA-UNI-04", title: "Bilingual Solomon Islands Pijin & English Digital Literacy Curriculum", pillars: ["Education"], status: "In Progress", disciplines: "Education, Instructional Design, Linguistics", timeline: "1 Semester", problem: "Learners benefit from accessible digital literacy materials that reflect local language, context, and available devices.", deliverables: ["Review learner needs and relevant digital skills", "Develop a bilingual lesson sequence and accessible learning materials", "Create an educator guide and evaluation approach"] }
 ];
-router.get("/university-projects", (req, res, next) => {
-  renderPublic("universities", {
-    pageTitle: "University Project Board: Applied Student Capstone & Research Briefs",
-    pillars: ["Education", "Basic Human Needs", "Job Creation"], projectBriefs
-  })(req, res).catch(next);
-});
+const universityLandingLocals = {
+  pillars: ["Education", "Basic Human Needs", "Job Creation"], projectBriefs
+};
+router.get("/university-projects", renderPublic("universities", universityLandingLocals));
 router.get("/contact", (req, res) => {
   // Calls to action can preselect an inquiry type through ?type=...
   const requestedType = String(req.query.type || "").toLowerCase();
@@ -192,3 +194,8 @@ router.post("/contact", async (req, res) => {
 router.get("/privacy", renderPublic("privacy"));
 
 module.exports = router;
+module.exports.contentPreviewLocals = {
+  "businesses-index": businessLandingLocals,
+  "business-detail": { business: businessProfiles["cafe-and-shave-ice"] },
+  universities: universityLandingLocals
+};

@@ -1,2 +1,143 @@
-<%# Field report form routed from /field/new-entry; future submissions will populate field_entries. %>
-<%- include('../partials/field-header') %><h1>New Field Entry</h1><p>[Field report form placeholder; submission is not implemented.]</p><form><label>Project <input name="project"></label><label>Location <input name="location"></label><label>Notes <input name="notes"></label><button type="submit">Save entry</button></form></main></body></html>
+<%# Entry fields follow the field_entries schema; drafts are saved in this browser until submission is implemented. %>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08617d">
+  <title>Field Entry | SR&amp;C Field</title>
+  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/field-home.css">
+  <link rel="stylesheet" href="/css/field-report.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+</head>
+<body class="field-page">
+  <main class="field-app field-home-app field-report-app">
+    <header class="field-header field-home-header field-report-header">
+      <div class="field-logo" aria-hidden="true">SR</div>
+      <div class="field-heading-copy">
+        <h1>Field Entry</h1>
+        <small>Save a draft and come back anytime</small>
+      </div>
+    </header>
+
+    <section class="field-report-content">
+      <a class="field-back-link" href="/field">← Back to Home</a>
+
+      <form class="field-report-form" data-field-report-form novalidate>
+        <fieldset class="report-form-section">
+          <legend>About this entry</legend>
+          <label class="report-field" for="report-project">
+            <span class="report-field-label">Project <span class="required-star" aria-hidden="true">*</span></span>
+            <select id="report-project" name="project" required>
+              <option value="">Choose a project</option>
+              <% projects.forEach(project => { %>
+                <option value="<%= project.slug %>"><%= project.name %></option>
+              <% }); %>
+            </select>
+          </label>
+
+          <label class="report-field" for="report-pillar">
+            <span class="report-field-label">Pillar <span class="required-star" aria-hidden="true">*</span></span>
+            <select id="report-pillar" name="pillar" required>
+              <option value="">Choose a pillar</option>
+              <option>Education</option>
+              <option>Jobs</option>
+              <option>Clean water &amp; shelter</option>
+            </select>
+          </label>
+
+          <label class="report-field" for="report-type">
+            <span class="report-field-label">Entry type <span class="required-star" aria-hidden="true">*</span></span>
+            <select id="report-type" name="entryType" required>
+              <option value="">Choose an entry type</option>
+              <option value="visit">Project visit</option>
+              <option value="people served">People served</option>
+              <option value="business metrics">Business update</option>
+              <option value="story">Community story</option>
+            </select>
+          </label>
+
+          <label class="report-field" for="report-date">
+            <span class="report-field-label">Date of activity <span class="required-star" aria-hidden="true">*</span></span>
+            <input id="report-date" name="entryDate" type="date" required>
+          </label>
+
+          <label class="report-field" for="review-status">
+            <span class="report-field-label">Review status <span class="required-star" aria-hidden="true">*</span></span>
+            <select id="review-status" name="reviewStatus" required>
+              <option value="">Choose a review status</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </label>
+
+          <div class="report-field">
+            <span class="report-field-label">Photo</span>
+            <input id="entry-photo" class="entry-photo-input" name="photo" type="file" accept="image/*" data-entry-photo>
+            <label class="entry-photo-add" for="entry-photo" aria-label="Add a photo">
+              <span aria-hidden="true">+</span>
+              <span data-photo-upload-text>Add photo</span>
+            </label>
+          </div>
+          <div class="entry-photo-preview" data-entry-photo-preview hidden>
+            <img data-entry-photo-image alt="Selected photo preview">
+            <div>
+              <span data-entry-photo-name></span>
+              <button type="button" data-remove-entry-photo>Remove photo</button>
+            </div>
+          </div>
+
+          <fieldset class="entry-consent-field" data-entry-consent hidden>
+            <legend>Consent <span class="required-star" aria-hidden="true">*</span></legend>
+            <label>
+              <input type="checkbox" name="consent" data-entry-consent-input>
+              <span>I have consent to share this photo or story.</span>
+            </label>
+          </fieldset>
+        </fieldset>
+
+        <fieldset class="report-form-section" data-report-details hidden>
+          <legend>Entry information</legend>
+
+          <label class="report-field" for="people-served" data-report-field="people-served" hidden>
+            <span class="report-field-label">People served <span class="required-star" aria-hidden="true">*</span></span>
+            <input id="people-served" name="peopleServed" type="number" min="0" step="1" inputmode="numeric" placeholder="For example, 12">
+          </label>
+
+          <label class="report-field" for="employees-count" data-report-field="business-metrics" hidden>
+            <span class="report-field-label">Number of employees <span class="required-star" aria-hidden="true">*</span></span>
+            <input id="employees-count" name="employeesCount" type="number" min="0" step="1" inputmode="numeric" placeholder="For example, 3">
+          </label>
+
+          <label class="report-field" for="hours-worked" data-report-field="business-metrics" hidden>
+            <span class="report-field-label">Hours worked <span class="required-star" aria-hidden="true">*</span></span>
+            <input id="hours-worked" name="hoursWorked" type="number" min="0" step="0.25" inputmode="decimal" placeholder="For example, 4">
+          </label>
+
+          <label class="report-field" for="monthly-revenue" data-report-field="business-metrics" hidden>
+            <span class="report-field-label">Monthly revenue <span class="required-star" aria-hidden="true">*</span></span>
+            <input id="monthly-revenue" name="monthlyRevenue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Enter an amount">
+          </label>
+
+          <label class="report-field" for="report-note">
+            <span class="report-field-label">Notes</span>
+            <textarea id="report-note" name="fieldNote" rows="4" placeholder="Share any details that would help someone understand this update."></textarea>
+          </label>
+        </fieldset>
+
+        <p class="report-form-message" data-report-message role="status" aria-live="polite"></p>
+        <div class="report-form-actions">
+          <button class="report-save-button" type="submit">Save draft</button>
+          <a class="report-cancel-link" href="/field">Cancel</a>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <%- include('project-nav', { active: '' }) %>
+  <script src="/js/field-drafts.js" defer></script>
+  <script src="/js/field-report.js" defer></script>
+</body>
+</html>
