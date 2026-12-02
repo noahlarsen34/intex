@@ -12,7 +12,9 @@
   <link rel="stylesheet" href="/css/site.css">
   <link rel="stylesheet" href="/css/public-navigation.css">
   <% if (typeof currentPath === 'string' && currentPath.startsWith('/our-businesses')) { %><link rel="stylesheet" href="/css/businesses.css"><% } %>
+  <% if (typeof currentPath === 'string' && currentPath === '/impact') { %><link rel="stylesheet" href="/css/impact.css"><% } %>
   <% if (isAboutPage) { %><link rel="stylesheet" href="/css/about.css"><% } %>
+  <link rel="stylesheet" href="/css/site-footer.css">
   <script src="/js/public-navigation.js" defer></script>
 </head>
 <body class="public-page has-site-navigation<%= isAboutPage ? ' about-page' : '' %>">

@@ -1,19 +1,19 @@
-<% const footerCopy = typeof chrome === 'undefined' ? navigationDefaults : chrome; %>
-<% if (typeof aboutPage !== 'undefined' && aboutPage) { %>
-  </main>
-  <footer>
-    <div class="about-footer-brand">
-      <a class="brand brand-light" href="/"><span class="brand-mark" aria-hidden="true"><%= footerCopy.footerMark %></span><span><b><%= footerCopy.brand %></b><small><%= footerCopy.association %></small></span></a>
-      <p><%= footerCopy.location %></p>
-    </div>
-    <nav aria-label="Public footer">
-      <a href="/contact"><%= footerCopy.contact %></a>
-      <a href="/impact"><%= footerCopy.impact %></a>
-      <a href="/privacy"><%= footerCopy.privacy %></a>
-    </nav>
-  </footer>
-  <script src="/js/site.js" defer></script>
-  </body></html>
-<% } else { %>
-</main><footer><nav aria-label="Public footer"><a href="/contact"><%= footerCopy.contact %></a><a href="/impact"><%= footerCopy.impact %></a><a href="/privacy"><%= footerCopy.privacy %></a></nav><p><%= footerCopy.legalName %></p></footer></body></html>
-<% } %>
+<% const footerChrome = typeof chrome === 'undefined' ? navigationDefaults : chrome; %>
+<% const footerData = typeof footerContent === 'undefined' ? {
+  transparency: 'Transparency', whereEveryDollarGoes: 'Where every dollar goes',
+  wePublishHowFundsAre: 'We publish how funds are used so you can give with confidence.',
+  readOurAccountabilityInformation: 'Read our accountability information →',
+  programsInTheField: 'Programs in the field', programsPercent: '82',
+  operations: 'Operations', operationsPercent: '11', fundraising: 'Fundraising', fundraisingPercent: '7',
+  solomonRiseCare: 'Solomon Rise & Care',
+  supportingLastingCommunityWellbeingAnd: 'Supporting lasting community wellbeing and opportunity across the Solomon Islands.',
+  organizationEmail: 'solomonriseandcare@gmail.com', officePhoneOne: '+677 715 0132', officePhoneTwo: '+677 756 6868',
+  contact: 'Contact', sendUsAMessage: 'Send us a message →',
+  about: 'About', ourWork: 'Our Work', businesses: 'Businesses', getInvolved2: 'Get Involved',
+  universityProjects: 'University Projects', privacyPolicy: 'Privacy Policy', staffSignIn: 'Staff sign in',
+  fieldApp: 'Field app', solomonRiseCareAssociation: 'Solomon Rise & Care Association'
+} : footerContent; %>
+</main>
+<%- include('site-footer', { footerContent: footerData, chrome: footerChrome, showFooterTransparency: false }) %>
+<script src="/js/site.js" defer></script>
+</body></html>

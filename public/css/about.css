@@ -67,10 +67,25 @@
 .about-grid > * { padding: 1.25rem; background: white; border-top: 4px solid var(--green); }
 .about-grid h3 { margin-top: 0; }
 .about-grid p { margin-bottom: 0; }
+.about-vision { margin-top: 1.5rem; padding: 1.25rem 1.5rem; border-left: 4px solid var(--yellow); background: #fff; }
+.about-vision .eyebrow { margin-bottom: .5rem; }
+.about-vision p { margin: 0; font-family: "Fraunces", Georgia, serif; font-size: clamp(1.25rem, 2vw, 1.6rem); line-height: 1.45; }
+.about-registration { margin-top: 1rem; color: var(--muted); font-size: .8rem; }
+.about-values-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .8rem; }
+.about-values-grid article,.about-beneficiary-grid article { padding: 1.25rem; border-top: 4px solid var(--green); background: #fff; }
+.about-values-grid h3 { margin: 0 0 .6rem; font: 600 1.05rem/1.25 "Fraunces", Georgia, serif; }
+.about-values-grid p,.about-beneficiary-grid p { margin: 0; color: var(--muted); }
+.about-beneficiary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.about-beneficiary-grid .eyebrow { margin-bottom: .75rem; }
+.about-beneficiaries { padding: clamp(1.5rem, 4vw, 3rem); background: #ece8df; }
 .about-stats > div { display: flex; flex-direction: column; gap: .5rem; }
 .about-stats dd { order: -1; margin: 0; font: 500 2.6rem Georgia, serif; color: var(--blue); }
 .about-contact { padding: clamp(1.25rem, 4vw, 3rem); background: var(--blue); color: white; }
 
+@media (max-width: 900px) {
+  .about-values-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 700px) {
-  .about-intro, .about-grid { grid-template-columns: 1fr; }
+  .about-intro, .about-grid,.about-beneficiary-grid { grid-template-columns: 1fr; }
+  .about-values-grid { grid-template-columns: 1fr; }
 }

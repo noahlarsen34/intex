@@ -1,0 +1,58 @@
+<% const footerData = footerContent || content; %>
+<% const footerEmail = typeof footerData.organizationEmail === 'string' && footerData.organizationEmail ? footerData.organizationEmail : 'solomonriseandcare@gmail.com'; %>
+<% const footerPhoneOne = typeof footerData.officePhoneOne === 'string' ? footerData.officePhoneOne : ''; %>
+<% const footerPhoneTwo = typeof footerData.officePhoneTwo === 'string' ? footerData.officePhoneTwo : ''; %>
+<footer class="site-footer">
+  <% if (showFooterTransparency) { %>
+  <div class="site-footer-image">
+    <section class="site-footer-accountability" aria-labelledby="site-footer-accountability-title">
+      <div class="site-footer-accountability-copy">
+        <p class="eyebrow green"><%= footerData.transparency %></p>
+        <h2 id="site-footer-accountability-title"><%= footerData.whereEveryDollarGoes %></h2>
+        <p class="lead muted"><%= footerData.wePublishHowFundsAre %></p>
+        <a href="/impact" class="arrow-link"><%= footerData.readOurAccountabilityInformation %></a>
+      </div>
+      <div class="site-footer-fund-list" aria-label="Illustrative allocation of funds">
+        <div class="site-footer-fund">
+          <div class="site-footer-fund-label"><span><%= footerData.programsInTheField %></span><span><%= Number(footerData.programsPercent) %>%</span></div>
+          <div class="site-footer-bar" role="img" aria-label="<%= Number(footerData.programsPercent) %> percent"><span class="site-footer-bar-programs" style="width:<%= Number(footerData.programsPercent) %>%"></span></div>
+        </div>
+        <div class="site-footer-fund">
+          <div class="site-footer-fund-label"><span><%= footerData.operations %></span><span><%= Number(footerData.operationsPercent) %>%</span></div>
+          <div class="site-footer-bar" role="img" aria-label="<%= Number(footerData.operationsPercent) %> percent"><span class="site-footer-bar-operations" style="width:<%= Number(footerData.operationsPercent) %>%"></span></div>
+        </div>
+        <div class="site-footer-fund">
+          <div class="site-footer-fund-label"><span><%= footerData.fundraising %></span><span><%= Number(footerData.fundraisingPercent) %>%</span></div>
+          <div class="site-footer-bar" role="img" aria-label="<%= Number(footerData.fundraisingPercent) %> percent"><span class="site-footer-bar-fundraising" style="width:<%= Number(footerData.fundraisingPercent) %>%"></span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <% } %>
+  <div class="site-footer-base">
+    <div class="site-footer-grid">
+      <section class="site-footer-contact" aria-labelledby="site-footer-contact-title">
+        <p class="site-footer-title" id="site-footer-contact-title"><%= footerData.solomonRiseCare %></p>
+        <p class="site-footer-description"><%= footerData.supportingLastingCommunityWellbeingAnd %></p>
+        <p class="site-footer-contact-label"><%= footerData.contact %></p>
+        <a href="mailto:<%= footerEmail %>"><%= footerEmail %></a>
+        <% if (footerPhoneOne) { %><a href="tel:<%= footerPhoneOne.replace(/[^+\d]/g, '') %>"><%= footerPhoneOne %></a><% } %>
+        <% if (footerPhoneTwo) { %><a href="tel:<%= footerPhoneTwo.replace(/[^+\d]/g, '') %>"><%= footerPhoneTwo %></a><% } %>
+        <a href="/contact"><%= footerData.sendUsAMessage %></a>
+      </section>
+      <nav class="site-footer-nav" aria-label="Footer navigation">
+        <a href="/about"><%= footerData.about %></a>
+        <a href="/our-work"><%= footerData.ourWork %></a>
+        <a href="/impact"><%= chrome.impact %></a>
+        <a href="/our-businesses"><%= footerData.businesses %></a>
+        <a href="/get-involved"><%= footerData.getInvolved2 %></a>
+        <a href="/university-projects"><%= footerData.universityProjects %></a>
+        <a href="/contact"><%= footerData.contact %></a>
+        <a href="/privacy"><%= footerData.privacyPolicy %></a>
+        <a href="/admin"><%= footerData.staffSignIn %></a>
+        <a href="/field"><%= footerData.fieldApp %></a>
+      </nav>
+    </div>
+    <p class="site-footer-legal"><%= footerData.solomonRiseCareAssociation %></p>
+  </div>
+</footer>

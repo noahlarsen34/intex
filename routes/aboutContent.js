@@ -1,18 +1,31 @@
 const fields = {
     heading: ["Page heading", "About Solomon Rise & Care", 120],
-    mission: ["Mission", "Solomon Rise & Care Association is a nonprofit charitable association that helps families access education, meet basic needs, and build a livelihood in the Solomon Islands.", 1500],
-    history: ["History", "A couple serving a mission in the Solomon Islands founded SRCA in 2025. Today, a local team based in Honiara carries out its work, with about 115 employees.", 1500],
-    education: ["Education", "We help children stay in school by supporting families with school fees.", 1000],
-    needs: ["Basic human needs", "We improve access to clean water and sanitation and help families repair or build safe shelter.", 1000],
-    jobs: ["Job creation", "We start small businesses and hire community members so they can gain experience holding a job before running a business of their own.", 1000],
-    invitation: ["Get involved", "Interested in supporting a project or partnering with SRCA?", 500],
+    mission: ["Mission", "Solomon Rise & Care Association serves vulnerable families and communities through education, safe housing, clean water, and humanitarian aid. During emergencies, it works with local Church leaders and charitable donors to identify urgent needs. Its work is guided by humility and a commitment to sustainable change, one family at a time.", 1500],
+    visionHeading: ["Vision heading", "Our vision", 120],
+    vision: ["Vision", "To uplift families in the Solomon Islands by bridging the gap between need and opportunity, empowering lives of dignity, faith, and self-reliance.", 500],
+    valuesHeading: ["Core values heading", "The values behind the work", 160],
+    valueFaith: ["Core value: faith in action", "Service grounded in gospel principles.", 300],
+    valueCompassion: ["Core value: compassion", "Listen with empathy and act with respect.", 300],
+    valueIntegrity: ["Core value: integrity", "Honesty and accountability guide decisions.", 300],
+    valueSelfReliance: ["Core value: self-reliance", "Build capacity for families to sustain their own progress.", 300],
+    valueFamily: ["Core value: family-centered support", "Strong families are the foundation of strong communities.", 300],
+    beneficiariesHeading: ["Who we serve heading", "Who we serve and how support is guided", 160],
+    primaryBeneficiaries: ["Primary beneficiaries", "The profile identifies members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands as SR&C's primary beneficiaries.", 700],
+    widerCommunity: ["Wider community support", "Support may also reach others in the wider community when directed by Church leadership.", 500],
+    localNeedsAndDecisions: ["Local needs and decisions", "Needs are identified through local Church leaders, Relief Society sisters, and ministering assignments. A committee guides decisions in consultation with donors and partners.", 700],
+    history: ["History", "A couple serving a mission in the Solomon Islands founded SR&C in 2025. Today, a local team based in Honiara carries out its work, with about 115 employees.", 1500],
+    registrationReference: ["Charitable registration reference", "Company profile reference: CT 134 of 2026 under the Charitable Trust Act.", 300],
+    education: ["Education", "Tuition support helps children from nursery through Form 7 stay in school. Uniforms, books, and other essentials are directed to families in genuine need. The program also includes student mentoring and access to higher or vocational training where possible.", 1000],
+    needs: ["Basic human needs", "We provide water tanks and washing sinks, promote hygiene and sanitation, and help vulnerable families repair or reinforce homes against natural disasters.", 1000],
+    jobs: ["Job creation", "We start small businesses and engage active Church members in project work, building livelihood and practical job skills before members choose whether to start a business of their own.", 1000],
+    invitation: ["Get involved", "Interested in supporting a project or partnering with SR&C?", 500],
     eyebrow: ["About location and founding", "Solomon Islands · Founded in 2025", 160],
     pillarsHeading: ["Pillars section heading", "What we do", 160],
     educationHeading: ["Education card heading", "Education", 160],
     needsHeading: ["Basic human needs card heading", "Basic human needs", 160],
     jobsHeading: ["Job creation card heading", "Job creation", 160],
-    snapshotHeading: ["At a glance heading", "SRCA at a glance", 160],
-    snapshotSource: ["At a glance reporting note", "Figures reported by SRCA in November 2026.", 160],
+    snapshotHeading: ["At a glance heading", "SR&C at a glance", 160],
+    snapshotSource: ["At a glance reporting note", "Figures reported by SR&C in November 2026.", 160],
     waterLabel: ["First metric label", "Water and sanitation stations built", 160],
     waterValue: ["First metric value", "105", 24],
     educationLabel: ["Second metric label", "Children supported with school fees", 160],
@@ -20,7 +33,7 @@ const fields = {
     microloanLabel: ["Third metric label", "Microloans provided to start small businesses", 160],
     microloanValue: ["Third metric value", "600+", 24],
     invitationHeading: ["Get involved heading", "Get involved", 160],
-    contactLabel: ["Contact button label", "Contact SRCA", 160],
+    contactLabel: ["Contact button label", "Contact SR&C", 160],
     photoAlt: ["Photo description", "A home under construction in the Solomon Islands", 160]
 };
 
@@ -78,7 +91,7 @@ const pages = {
         seeEveryProject: ["See every project →","See every project →",160],
         threePillars: ["Three pillars","Three pillars",160],
         whatWeBuildTogether: ["What we build together","What we build together",160],
-        pillarsIntro: ["Explore SRCA’s three focus areas.","Explore SRCA’s three focus areas.",160],
+        pillarsIntro: ["Explore SR&C’s three focus areas.","Explore SR&C’s three focus areas.",160],
         cleanWaterShelter: ["Clean water & shelter","Clean water & shelter",160],
         needs: ["Supporting essential needs and community wellbeing.","Supporting essential needs and community wellbeing.",160],
         exploreThisFocusArea: ["Explore this focus area →","Explore this focus area →",160],
@@ -96,7 +109,7 @@ const pages = {
         learnAboutUniversityProjectsAnd: ["Learn about university projects and collaboration.","Learn about university projects and collaboration.",160],
         exploreProjects: ["Explore projects →","Explore projects →",160],
         localBusinesses: ["Local businesses","Local businesses",160],
-        meetTheBusinessesConnectedWith: ["Meet the businesses connected with SRCA’s work.","Meet the businesses connected with SRCA’s work.",160],
+        meetTheBusinessesConnectedWith: ["Meet the businesses connected with SR&C’s work.","Meet the businesses connected with SR&C’s work.",160],
         exploreBusinesses: ["Explore businesses →","Explore businesses →",160],
         stayConnected: ["Stay connected","Stay connected",160],
         reachOutToTheSolomon: ["Reach out to the Solomon Rise & Care Association team.","Reach out to the Solomon Rise & Care Association team.",160],
@@ -113,7 +126,9 @@ const pages = {
         fundraisingPercent: ["Fundraising allocation (0–100)", "7", 6],
         supportingLastingCommunityWellbeingAnd: ["Supporting lasting community wellbeing and opportunity across the S…","Supporting lasting community wellbeing and opportunity across the Solomon Islands.",160],
         contact: ["Contact","Contact",160],
-        infoSolomonriseOrg: ["info@solomonrise.org","info@solomonrise.org",160],
+        organizationEmail: ["Organization email","solomonriseandcare@gmail.com",160],
+        officePhoneOne: ["Office phone 1","+677 715 0132",40],
+        officePhoneTwo: ["Office phone 2","+677 756 6868",40],
         sendUsAMessage: ["Send us a message →","Send us a message →",160],
         about: ["About","About",160],
         ourWork: ["Our Work","Our Work",160],
@@ -129,7 +144,7 @@ const pages = {
     }),
     "work-index": definePage("Our Work", "/our-work", "public/work-index", {
         heading: ["Page heading", "Our Work", 120],
-        intro: ["Introduction", "Explore SRCA's work across three focus areas.", 1500]
+        intro: ["Introduction", "Explore SR&C's work across three focus areas.", 1500]
     }),
     "businesses-index": definePage("Our Businesses", "/our-businesses", "public/businesses-index", {
         heading: ["Page heading", "Work that builds skills and self-reliance", 120],
@@ -141,7 +156,7 @@ const pages = {
         donors: ["Donor section heading", "Donors", 120],
         universities: ["University section heading", "Universities", 120],
         businesses: ["Business section heading", "Businesses", 120],
-        contactSrcaAboutGiving: ["Contact SRCA about giving","Contact SRCA about giving",160],
+        contactSrcaAboutGiving: ["Contact SR&C about giving","Contact SR&C about giving",160],
         discussAUniversityPartnership: ["Discuss a university partnership","Discuss a university partnership",160],
         discussABusinessPartnership: ["Discuss a business partnership","Discuss a business partnership",160]
     }),
@@ -222,10 +237,12 @@ const pages = {
         reportCountNotYetAvailable: ["Report count not yet available","Report count not yet available",160],
         leadershipGovernance: ["Leadership & governance","Leadership & governance",160],
         responsibleStewardshipGroundedLocally: ["Responsible stewardship, grounded locally.","Responsible stewardship, grounded locally.",160],
-        srCDescribesALocal: ["SR&C describes a local team based in Honiara, with community needs …","SR&C describes a local team based in Honiara, with community needs identified through local Church leaders, Relief Society sisters, and ministering visits.",1500],
+        srCDescribesALocal: ["Local needs assessment and decision process","The company profile says needs are identified through local Church leaders, Relief Society sisters, and ministering assignments. A committee guides decisions in consultation with donors and partners.",1500],
         publicDocumentsNotYetProvided: ["Public documents not yet provided","Public documents not yet provided",160],
-        oversightInformation: ["Oversight information","Oversight information",160],
-        leadershipNamesBoardStructureAudits: ["Leadership names, board structure, audits, and approved governance …","Leadership names, board structure, audits, and approved governance policies will be added here when available for publication.",1500],
+        oversightInformation: ["Financial oversight heading","Financial reporting & oversight",160],
+        financialOversightHeading: ["Financial oversight heading","Financial reporting & oversight",160],
+        financialOversightSummary: ["Financial oversight summary","SR&C's company profile reports cash-based accounting, monthly reports to donors and authorities, and review and approval of all expenditures. It identifies charitable contributions as the primary funding source, with other donors and potential Church grants also noted.",1500],
+        leadershipNamesBoardStructureAudits: ["Public documentation status","Annual reports, audits, leadership records, and approved governance policies have not been provided here for public download.",1500],
         requestDocumentation: ["Request documentation","Request documentation",160],
         impactFiguresSourceSrC: ["Impact figures source: SR&C program data, November 2026. Sample pro…","Impact figures source: SR&C program data, November 2026. Sample project locations and details are illustrative pending approved, location-specific field reports.",1500],
         needMoreDetail: ["Need more detail?","Need more detail?",160],
@@ -259,7 +276,11 @@ const pages = {
     }),
     "contact": definePage("Contact", "/contact", "public/contact", {
         contactSrC: ["Contact SR&C","Contact SR&C",160],
-        namedContactPeopleContactPerson: ["Named contact people: [Contact person and details.]","Named contact people: [Contact person and details.]",160],
+        namedContactPeopleContactPerson: ["Named contact people","No named contact person has been provided; visitors can reach the SR&C office using the contact details below.",300],
+        officeAddress: ["Office address","Unit F, Ace Compound, Kukum Highway, Honiara, Solomon Islands",200],
+        officePhoneOne: ["Office phone 1","+677 715 0132",40],
+        officePhoneTwo: ["Office phone 2","+677 756 6868",40],
+        organizationEmail: ["Organization email","solomonriseandcare@gmail.com",160],
         inquiryType: ["Inquiry type","Inquiry type",160],
         chooseOne: ["Choose one","Choose one",160],
         name: ["Name","Name",160],
@@ -306,7 +327,7 @@ const versions = (db, key) => db("about_content_versions").where("page_key", key
 const latest = (db, key) => versions(db, key).orderBy("version_id", "desc").first();
 const pillars = ["education", "basic-human-needs", "job-creation"];
 const inquiryTypes = ["donor", "funder", "university", "business", "volunteer", "other"];
-const pageLocals = { pillars, inquiryTypes, selectedType: "" };
+const pageLocals = { pillars, inquiryTypes, selectedType: "", footerContent: pages.home.defaults };
 
 async function publishedContent(db, key) {
         const page = pages[key];

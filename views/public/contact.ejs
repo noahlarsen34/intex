@@ -1,24 +1,17 @@
 <%# /contact route: inquiry form shell; route data preselects the type from ?type=... links. %>
 <%- include('../partials/public-header') %>
 <%- include('../partials/content-preview') %>
-<h1><%= content.contactSrC %></h1><p><%= content.namedContactPeopleContactPerson %></p>
-<form action="#" method="get">
-  <label><%= content.inquiryType %> <select name="inquiry_type"><option value=""><%= content.chooseOne %></option><% inquiryTypes.forEach((type) => { %><option value="<%= type %>" <%= selectedType === type ? 'selected' : '' %>><%= type %></option><% }) %></select></label>
-  <label><%= content.name %> <input name="name" type="text"></label><label><%= content.email %> <input name="email" type="email"></label><label><%= content.phone %> <input name="phone" type="tel"></label>
-  <label><%= content.organization %> <input name="organization" type="text"></label><label><%= content.countryState %> <input name="country_state" type="text"></label>
-  <fieldset><legend><%= content.pillarsOfInterest %></legend><label><input type="checkbox" name="pillars_of_interest" value="education"><%= content.education %></label><label><input type="checkbox" name="pillars_of_interest" value="basic-human-needs"><%= content.basicHumanNeeds %></label><label><input type="checkbox" name="pillars_of_interest" value="job-creation"><%= content.jobCreation %></label></fieldset>
-  <label><%= content.supportTypes %> <input name="support_types" type="text"></label><label><%= content.givingRange %> <input name="giving_range" type="text"></label><label><%= content.universityProgram %> <input name="university_program" type="text" value="<%= project ? 'Interested in University Project Brief: ' + project : '' %>"></label>
-  <label><%= content.message %> <textarea name="message"><%= project ? 'Interested in University Project Brief: ' + project : '' %></textarea></label><label><input name="newsletter_opt_in" type="checkbox"> <%= content.signMeUpForUpdates %></label>
-  <label><input name="consent_to_contact" type="checkbox"> <%= content.srCMayContactMe %></label><input name="source_page" type="hidden" value="contact">
-  <button type="submit"><%= content.sendInquiry %></button>
-</form>
+<% const officeEmail = typeof content.organizationEmail === 'string' && content.organizationEmail ? content.organizationEmail : 'solomonriseandcare@gmail.com'; %>
+<% const officePhoneOne = typeof content.officePhoneOne === 'string' ? content.officePhoneOne : ''; %>
+<% const officePhoneTwo = typeof content.officePhoneTwo === 'string' ? content.officePhoneTwo : ''; %>
+<% const officeAddress = typeof content.officeAddress === 'string' ? content.officeAddress : 'Unit F, Ace Compound, Kukum Highway, Honiara, Solomon Islands'; %>
 <div class="inquiry-page">
   <% if (submitted) { %><p class="inquiry-notice inquiry-success" role="status">Thank you. Your inquiry has been submitted to SR&amp;C for review.</p><% } %>
   <% if (formError) { %><p class="inquiry-notice inquiry-error" role="alert"><%= formError %></p><% } %>
   <% if (!showForm) { %>
   <section class="contact-intro">
     <div><span class="eyebrow">Contact SR&amp;C</span><h1>Let’s find a useful way to work together.</h1><p>Choose the option that best describes you. We’ll use it to show the most relevant inquiry form.</p></div>
-    <aside class="contact-aside"><span class="contact-aside-mark" aria-hidden="true">SR</span><h2>Solomon Rise &amp; Care Association</h2><p>Community-led work across the Solomon Islands.</p><a href="mailto:info@solomonrise.org">info@solomonrise.org</a></aside>
+    <aside class="contact-aside"><span class="contact-aside-mark" aria-hidden="true">SR</span><span class="contact-aside-label">General office contact</span><h2>Solomon Rise &amp; Care Association</h2><address><a href="mailto:<%= officeEmail %>"><%= officeEmail %></a><% if (officePhoneOne) { %><a href="tel:<%= officePhoneOne.replace(/[^+\d]/g, '') %>"><%= officePhoneOne %></a><% } %><% if (officePhoneTwo) { %><a href="tel:<%= officePhoneTwo.replace(/[^+\d]/g, '') %>"><%= officePhoneTwo %></a><% } %><p><%= officeAddress %></p></address></aside>
   </section>
   <section class="persona-choice-section" aria-labelledby="persona-choice-title">
     <span class="eyebrow">Start your inquiry</span><h2 id="persona-choice-title">How would you like to connect?</h2>
@@ -36,7 +29,7 @@
   <% } else { %>
   <section class="contact-intro contact-intro-form">
     <div><span class="eyebrow">Your inquiry</span><h1><%= selectedType === 'volunteer' ? 'Volunteer / mentor inquiry' : selectedType.charAt(0).toUpperCase() + selectedType.slice(1) + ' inquiry' %></h1><p>This form is tailored to your selected inquiry type. Required fields are marked with an asterisk.</p><a class="change-persona-link" href="/contact?source_page=<%= encodeURIComponent(sourcePage) %>">Change inquiry type</a></div>
-    <aside class="contact-aside"><span class="contact-aside-mark" aria-hidden="true">SR</span><h2>Solomon Rise &amp; Care Association</h2><p>Community-led work across the Solomon Islands.</p><a href="mailto:info@solomonrise.org">info@solomonrise.org</a></aside>
+    <aside class="contact-aside"><span class="contact-aside-mark" aria-hidden="true">SR</span><span class="contact-aside-label">General office contact</span><h2>Solomon Rise &amp; Care Association</h2><address><a href="mailto:<%= officeEmail %>"><%= officeEmail %></a><% if (officePhoneOne) { %><a href="tel:<%= officePhoneOne.replace(/[^+\d]/g, '') %>"><%= officePhoneOne %></a><% } %><% if (officePhoneTwo) { %><a href="tel:<%= officePhoneTwo.replace(/[^+\d]/g, '') %>"><%= officePhoneTwo %></a><% } %><p><%= officeAddress %></p></address></aside>
   </section>
   <section class="inquiry-form-section" aria-labelledby="inquiry-form-title">
     <div class="form-section-heading"><span class="eyebrow">Inquiry details</span><h2 id="inquiry-form-title">Tell us what you have in mind.</h2><p>Fields marked with an asterisk are required.</p></div>
