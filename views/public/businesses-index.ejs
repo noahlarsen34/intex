@@ -1,6 +1,53 @@
-<%# /our-businesses route: directory entry point linking to individual business detail routes. %>
+<%# Business directory: separate active SR&C pilots from a possible partner collaboration. %>
 <%- include('../partials/public-header') %>
 <%- include('../partials/content-preview') %>
-<h1><%= content.heading %></h1><p><%= content.intro %></p>
-<ul><li><a href="/our-businesses/sample-business"><%= content.businessProfilePlaceholder %></a></li></ul>
+<div class="businesses-page">
+  <section class="businesses-hero">
+    <div class="businesses-hero-copy">
+      <a class="businesses-back-link" href="/our-work/job-creation">Explore job creation</a>
+      <span class="eyebrow">Job creation</span>
+      <h1><%= content.heading %></h1>
+      <p><%= content.intro %></p>
+    </div>
+    <aside class="businesses-purpose-card">
+      <span class="businesses-purpose-mark" aria-hidden="true">01</span>
+      <p class="businesses-purpose-label">The purpose</p>
+      <h2>Work that opens a next step.</h2>
+      <p>Each pilot is designed to create jobs and hands-on learning before business ownership, so members can build experience and choose their own path forward.</p>
+    </aside>
+  </section>
+
+  <section class="business-list-section" aria-labelledby="pilot-businesses-heading">
+    <div class="business-list-heading">
+      <div><span class="eyebrow">SR&amp;C pilots</span><h2 id="pilot-businesses-heading">Businesses in development</h2></div>
+      <p>Two pilot concepts are being planned. Project-level hiring and operating results will be added as they are confirmed.</p>
+    </div>
+    <div class="business-card-grid">
+      <% businesses.filter((business) => business.category === 'SR&C pilot business').forEach((business, index) => { %>
+      <a class="business-card" href="/our-businesses/<%= business.slug %>">
+        <div class="business-card-media" aria-label="Images for <%= business.name %> will be added when approved photos are available" role="img">
+          <span class="business-card-number"><%= String(index + 1).padStart(2, '0') %></span>
+          <span class="business-card-media-label">Project photos coming soon</span>
+          <span class="business-card-motif" aria-hidden="true"><%= index === 0 ? 'C' : 'F' %></span>
+        </div>
+        <div class="business-card-content">
+          <div class="business-card-labels"><span class="business-category"><%= business.category %></span><span class="business-status"><%= business.status %></span></div>
+          <h3><%= business.name %></h3>
+          <p><%= business.summary %></p>
+          <div class="business-card-metric"><span>Jobs created</span><strong><%= business.jobsCreated %></strong></div>
+          <span class="business-card-link">View business profile <span aria-hidden="true">→</span></span>
+        </div>
+      </a>
+      <% }) %>
+    </div>
+  </section>
+
+  <section class="business-collaboration-section" aria-labelledby="collaboration-heading">
+    <% const collaboration = businesses.find((business) => business.category === 'Potential partner collaboration'); %>
+    <div class="collaboration-copy"><span class="eyebrow">Potential collaboration</span><h2 id="collaboration-heading">A project still being explored</h2><p>The HER Project concept with World Vision is a possible partnership, separate from SR&amp;C’s two pilot businesses. It is not confirmed as an active project.</p></div>
+    <% if (collaboration) { %>
+    <a class="collaboration-card" href="/our-businesses/<%= collaboration.slug %>"><span class="business-status"><%= collaboration.status %></span><h3><%= collaboration.name %></h3><p><%= collaboration.summary %></p><span class="business-card-link">View project concept <span aria-hidden="true">→</span></span></a>
+    <% } %>
+  </section>
+</div>
 <%- include('../partials/public-footer') %>

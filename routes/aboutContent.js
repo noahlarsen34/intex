@@ -132,8 +132,8 @@ const pages = {
         intro: ["Introduction", "Explore SRCA's work across three focus areas.", 1500]
     }),
     "businesses-index": definePage("Our Businesses", "/our-businesses", "public/businesses-index", {
-        heading: ["Page heading", "Our Businesses", 120],
-        intro: ["Introduction", "Explore community businesses supported by SRCA.", 1500],
+        heading: ["Page heading", "Work that builds skills and self-reliance", 120],
+        intro: ["Introduction", "SR&C’s job-creation pillar develops local businesses that provide meaningful work and practical experience. Employees can build skills to become self-reliant and, if they choose, start businesses of their own.", 1500],
         businessProfilePlaceholder: ["[Business profile placeholder]","[Business profile placeholder]",160]
     }),
     "get-involved": definePage("Get Involved", "/get-involved", "public/get-involved", {
