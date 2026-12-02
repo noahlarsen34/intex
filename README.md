@@ -26,10 +26,8 @@ credentials in this README or commit `.env.local`.
    ```powershell
    npm install
    ```
-
 2. Start PostgreSQL and create a local database named `intex` (in pgAdmin, use
    **Databases > Create > Database**).
-
 3. Create `.env.local` in the repository folder with these settings:
 
    ```env
@@ -80,7 +78,7 @@ credentials in this README or commit `.env.local`.
    not been withdrawn. Use the admin review process before publishing project
    details or approving a report for public display.
 
-6. If you need to try the local Admin or Field Worker sign-in, add this setting to
+5. If you need to try the local Admin or Field Worker sign-in, add this setting to
    `.env.local`:
 
    ```env
@@ -97,7 +95,12 @@ credentials in this README or commit `.env.local`.
    active and linked to their Cognito subject in `users.cognito_sub`; the Admin
    staff-account workflow creates that link. Configure MFA in the Cognito user pool.
 
-7. To test the impact map, make sure `database/sql/local-test-accounts.sql` has
+   For local test accounts, run `database/sql/local-test-accounts.sql` against your
+   local `intex` database. Never run it against a shared or production database.
+   Local staff sign-in is disabled unless Cognito is configured. The script stores
+   password hashes; get the test passwords from the project maintainer.
+
+6. To test the impact map, make sure `database/sql/local-test-accounts.sql` has
    been run, then run `database/sql/local-impact-map-demo.sql` against your local
    database. It creates three clearly labeled synthetic map projects and approved
    sample metrics. This seed marks those demo projects as published so they appear
@@ -106,7 +109,7 @@ credentials in this README or commit `.env.local`.
    to add and populate the new Area filter field. Never run the demo seed against
    a shared or production database. Refresh `/impact` after seeding.
 
-8. Start the server:
+7. Start the server:
 
    ```powershell
    npm start

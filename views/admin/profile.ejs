@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>My profile | SR&amp;C</title><link rel="stylesheet" href="/css/site.css"></head>
+<body class="admin-page">
+  <%- include('../partials/admin-sidebar', { staffRole: profile.role_name }) %>
+  <div class="admin-shell"><main class="admin-main">
+    <div class="admin-title"><div><span class="eyebrow">Staff profile</span><h1><%= profile.first_name %> <%= profile.last_name %></h1><p>Your account information.</p></div></div>
+    <section class="panel" style="padding:1.5rem;line-height:1.8">
+      <p><strong>Name:</strong> <%= profile.first_name %> <%= profile.last_name %></p>
+      <p><strong>Email:</strong> <%= profile.email %></p>
+      <p><strong>Role:</strong> <%= profile.role_name %></p>
+      <p><strong>Staff since:</strong> <%= new Date(profile.created_at).toLocaleDateString() %></p>
+      <% if (profile.last_login_at) { %><p><strong>Last sign-in:</strong> <%= new Date(profile.last_login_at).toLocaleString() %></p><% } %>
+    </section>
+  </main></div>
+</body>
+</html>
