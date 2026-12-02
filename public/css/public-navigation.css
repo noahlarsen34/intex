@@ -20,16 +20,15 @@
 }
 .site-topbar .brand { color: var(--charcoal); }
 .site-topbar .logo {
-  display: grid;
+  display: block;
   width: 2.75rem;
   height: 2.75rem;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--blue);
-  color: #fff;
-  font: 700 11px Fraunces, Georgia, serif;
+  flex: 0 0 auto;
+  border-radius: 0;
+  background: none;
+  object-fit: contain;
 }
-.site-topbar .brand-name { font: 700 1.125rem Fraunces, Georgia, serif; }
+.site-topbar .brand-name { font: 700 1.125rem "Lora", "Merriweather", Georgia, serif; }
 .site-topbar .mainnav { display: flex; gap: 1.5rem; font-weight: 600; font-size: .9rem; }
 .site-topbar .mainnav a:hover,
 .site-topbar .mainnav a[aria-current="page"] { color: var(--blue); }
@@ -51,7 +50,7 @@
   padding: .65rem 1rem;
   background: var(--white);
   color: var(--charcoal);
-  font: 600 .9rem "Nunito Sans", system-ui, sans-serif;
+  font: 600 .9rem "Segoe UI", system-ui, sans-serif;
   cursor: pointer;
 }
 .site-topbar a:focus-visible,
