@@ -1,5 +1,5 @@
-let express = require("express");
-let app = express();
+const express = require("express");
+const app = express();
 let path = require('path');
 require("dotenv").config({
     path: [path.join(__dirname, ".env.local"), path.join(__dirname, ".env")],
@@ -68,11 +68,15 @@ app.use("/admin", adminRoutes);
 app.use("/field", fieldRoutes);
 app.use((_req, res) => res.status(404).render("public/not-found", { title: "Page not found" }));
 
-const server = app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Server listening on port ${PORT}`);
-});
+if (require.main === module) {
+  const server = app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server listening on port ${PORT}`);
+  });
 
-server.on("error", (error) => {
-  console.error("Server failed to start:", error);
-  process.exit(1);
-});
+  server.on("error", (error) => {
+    console.error("Server failed to start:", error);
+    process.exit(1);
+  });
+}
+
+module.exports = app;

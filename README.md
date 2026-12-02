@@ -1,8 +1,10 @@
 # Shared PostgreSQL database
 
-The app uses Knex with PostgreSQL. Configure `DATABASE_URL` in `.env.local` for local
-development, or set it as an environment variable in the hosting service. Use the
-same database URL for each deployed app instance so everyone shares the same data.
+The app uses one Knex connection shared by sessions and route handlers. Prefer
+`DATABASE_URL` in `.env.local` or the hosting environment. Existing deployments
+can continue using `DATABASE_HOST`, `DATABASE_USER`, `DATABASE_PASSWORD`,
+`DATABASE_NAME`, and `DATABASE_PORT`. If both forms are set, `DATABASE_URL` takes
+precedence. Configure every app instance to use the same PostgreSQL database.
 
 ```env
 DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
@@ -47,19 +49,28 @@ credentials in this README or commit `.env.local`.
    daily quotas; a standard production key requires billing. `DEMO_MAP_ID` is for
    development; configure a map ID in Google Cloud for a deployed site.
 
-4. Apply the database schema and migrations, in this order, using pgAdmin's Query
-   Tool or `psql`:
+4. For a new database, apply the schema and migrations in this order using
+   pgAdmin's Query Tool or `psql`:
 
    - `database/sql/setup.sql`
+   - `database/sql/migrations/001_field_offline_foundation.sql`
    - `database/sql/add-about-content.sql`
    - `database/sql/extend-page-content.sql`
+   - `database/sql/add-cognito-staff-identity.sql`
    - `database/sql/add-field-worker.sql`
    - `database/sql/add-public-impact-map.sql`
+
+   `setup.sql` already includes the Cognito, Field Worker, and field sync schema
+   for a fresh database; the additive scripts are safe to run afterward. For an
+   existing database, do not rerun `setup.sql`; apply only the additive scripts it
+   still needs. In particular, run `add-cognito-staff-identity.sql` before using
+   Cognito sign-in on a database created before those columns were added.
 
    For pgAdmin, open the `intex` database, open **Query Tool**, then open and run
    each file in order. The session table, `app_sessions`, is created automatically
    the first time the app saves a session.
 
+5. Configure Cognito staff sign-in in `.env.local`:
    To add a project to the public map, set `project_public_description`,
    `project_location_name`, `project_area`, `project_public_status`, `project_lat`,
    and `project_lng` in `projects_businesses`, then set `project_is_published` to
@@ -69,21 +80,24 @@ credentials in this README or commit `.env.local`.
    not been withdrawn. Use the admin review process before publishing project
    details or approving a report for public display.
 
-5. If you need to try the local Admin or Field Worker sign-in, add this setting to
+6. If you need to try the local Admin or Field Worker sign-in, add this setting to
    `.env.local`:
 
    ```env
-   ENABLE_LOCAL_STAFF_LOGIN=true
+   COGNITO_USER_POOL_ID=region_pool-id
+   COGNITO_CLIENT_ID=app-client-id
+   COGNITO_CLIENT_SECRET=app-client-secret
+   COGNITO_DOMAIN=https://your-prefix.auth.region.amazoncognito.com
+   COGNITO_REDIRECT_URI=http://localhost:3000/auth/callback
+   COGNITO_LOGOUT_URI=http://localhost:3000/login
    ```
 
-   Then run `database/sql/local-test-accounts.sql` against your local `intex`
-   database. This script is only for local development; never run it against a
-   shared or production database. Local staff sign-in is disabled unless this flag
-   is set, so the fields on `/login` will otherwise be unavailable. The Admin and
-   Field Worker entry points use this same sign-in page. The script stores password
-   hashes; get the test passwords from the project maintainer.
+   Add the callback and logout URLs to the Cognito app client's allowed URLs. Use
+   matching HTTPS URLs in hosted environments. Staff records in PostgreSQL must be
+   active and linked to their Cognito subject in `users.cognito_sub`; the Admin
+   staff-account workflow creates that link. Configure MFA in the Cognito user pool.
 
-6. To test the impact map, make sure `database/sql/local-test-accounts.sql` has
+7. To test the impact map, make sure `database/sql/local-test-accounts.sql` has
    been run, then run `database/sql/local-impact-map-demo.sql` against your local
    database. It creates three clearly labeled synthetic map projects and approved
    sample metrics. This seed marks those demo projects as published so they appear
@@ -92,7 +106,7 @@ credentials in this README or commit `.env.local`.
    to add and populate the new Area filter field. Never run the demo seed against
    a shared or production database. Refresh `/impact` after seeding.
 
-7. Start the server:
+8. Start the server:
 
    ```powershell
    npm start
@@ -113,6 +127,7 @@ creates that table when it first needs to save a session. Set `SESSION_SECRET`
 to a long, random value in each environment. The existing `SECRET` variable is
 still accepted for compatibility. Production cookies are marked `Secure` and
 assume the app is behind one trusted TLS-terminating proxy. Sessions expire
-after eight hours. The main `server.js` entry point uses its configured
-PostgreSQL connection for sessions. The importable `index.js` entry point uses
-an in-memory store in development only when `DATABASE_URL` is not set.
+after eight hours. `server.js` owns the Express app, Cognito staff sign-in, and
+PostgreSQL-backed production sessions. `npm start` and package imports resolve to
+that app without starting an HTTP listener. `index.js` remains a small compatibility
+export for code that imports that file directly.
