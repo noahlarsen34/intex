@@ -1,11 +1,11 @@
-let express = require("express");
-let app = express();
+const express = require("express");
+const app = express();
 let path = require('path');
 require("dotenv").config({
     path: [path.join(__dirname, ".env.local"), path.join(__dirname, ".env")],
     quiet: true
 });
-const fs = require("fs");
+const db = require("./db");
 // Route modules provide pages outside the direct preview handlers defined below.
 const configureStaffAuth = require("./routes/staffAuth");
 const configureSession = require("./session");
@@ -23,37 +23,7 @@ app.use(express.static(path.join(__dirname, "public")));
 
 const PORT = Number(process.env.PORT) || 3000;
 
-// This entry point builds the PostgreSQL client directly and loads the RDS CA
-// certificate in production; index.js uses the optional connection in db.js.
 const isProduction = process.env.NODE_ENV === "production";
-
-const knex = require("knex")({
-    client: "pg",
-    connection: {
-        host: process.env.DATABASE_HOST || "localhost",
-        user: process.env.DATABASE_USER,
-        password: process.env.DATABASE_PASSWORD,
-        database: process.env.DATABASE_NAME || "intex",
-        port: Number(process.env.DATABASE_PORT) || 5432,
-
-        ssl: isProduction
-            ? {
-                rejectUnauthorized: true,
-                ca: fs.readFileSync(
-                    path.join(__dirname, "database/certs/global-bundle.pem"),
-                    "utf8"
-                )
-            }
-            : false,
-
-        connectionTimeoutMillis: 5000
-    },
-    pool: {
-        min: 0,
-        max: 5
-    },
-    acquireConnectionTimeout: 10000
-});
 
 // Liveness confirms the process is running; readiness below separately checks
 // that this server can reach PostgreSQL.
@@ -62,8 +32,9 @@ app.get("/health/live", (_req, res) => {
 });
 
 app.get("/health/ready", async (req, res) => {
+    if (!db) return res.status(503).json({ status: "database not configured" });
     try {
-        await knex.raw("SELECT 1");
+        await db.raw("SELECT 1");
 
         res.status(200).json({
             status: "ready"
@@ -82,26 +53,52 @@ app.get("/health/ready", async (req, res) => {
 
 // Keep authentication state server-side and issue only a signed session ID
 // cookie. PostgreSQL storage is shared across app instances and restarts.
-const { cookieName: sessionCookieName } = configureSession(app, knex);
+const { cookieName: sessionCookieName } = configureSession(app, db);
 
-const requireWorkspace = configureStaffAuth(app, knex, sessionCookieName);
+const requireWorkspace = configureStaffAuth(app, db, sessionCookieName);
 app.use("/admin", requireWorkspace("/admin"));
 app.use("/field", requireWorkspace("/field"));
-app.get("/admin", (_req, res) => res.render("admin"));
+app.get("/admin", async (req, res) => {
+  const staffId = req.session.staff.id;
+  const [profile, projects] = await Promise.all([
+    db("users").join("roles", "users.role_id", "roles.role_id")
+      .where({ "users.user_id": staffId, "users.is_active": true })
+      .first("users.first_name", "users.last_name", "users.email", "roles.role_name"),
+    db("field_project_assignments as a")
+      .join("projects_businesses as p", "p.project_id", "a.project_id")
+      .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
+      .where({ "a.user_id": staffId }).whereNull("a.unassigned_at")
+      .select("p.project_id", "p.project_name", "p.project_start_date", "p.self_sustaining_progress", "pil.pillar_name")
+      .orderBy("p.project_name")
+  ]);
+  if (!profile) return res.redirect(303, "/login");
+  res.render("admin", { profile, projects });
+});
+app.get("/admin/profile", async (req, res) => {
+  const profile = await db("users").join("roles", "users.role_id", "roles.role_id")
+    .where({ "users.user_id": req.session.staff.id, "users.is_active": true })
+    .first("users.first_name", "users.last_name", "users.email", "roles.role_name", "users.created_at", "users.last_login_at");
+  if (!profile) return res.redirect(303, "/login");
+  res.render("admin/profile", { profile });
+});
 
 // Share the configured database client with mounted handlers, then route all
 // URLs not consumed by the preview handlers through their feature modules.
-app.locals.db = knex;
+app.locals.db = db;
 app.use("/", publicRoutes);
 app.use("/admin", adminRoutes);
 app.use("/field", fieldRoutes);
 app.use((_req, res) => res.status(404).render("public/not-found", { title: "Page not found" }));
 
-const server = app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Server listening on port ${PORT}`);
-});
+if (require.main === module) {
+  const server = app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server listening on port ${PORT}`);
+  });
 
-server.on("error", (error) => {
-  console.error("Server failed to start:", error);
-  process.exit(1);
-});
+  server.on("error", (error) => {
+    console.error("Server failed to start:", error);
+    process.exit(1);
+  });
+}
+
+module.exports = app;

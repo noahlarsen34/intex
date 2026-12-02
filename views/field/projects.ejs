@@ -2,41 +2,51 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#195C78">
   <title><%= title %> | SR&amp;C Field</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="stylesheet" href="/css/site.css">
   <link rel="stylesheet" href="/css/field-home.css">
-  <link rel="stylesheet" href="/css/field-projects.css">
+  <link rel="apple-touch-icon" href="/images/brand/app-icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
 </head>
 <body class="field-page">
-  <main class="field-app field-project-screen">
-    <header class="field-project-heading">
-      <a href="<%= projects ? '/field' : '/field/projects' %>"><%= projects ? 'Field home' : 'All projects' %></a>
-      <h1><%= title %></h1>
-      <% if (projects) { %>
-        <p><%= projects.length %> assigned projects</p>
-      <% } else if (project) { %>
-        <p><%= project.pillar %></p>
-      <% } %>
+  <main class="field-app field-home-app field-project-app">
+    <header class="field-header field-home-header">
+      <img class="field-logo" src="/images/brand/logo-full@2x.png" alt="Solomon Rise &amp; Care Association">
+      <div class="field-heading-copy">
+        <h1><%= projects ? 'My Projects' : title %></h1>
+        <small><%= projects ? 'Projects assigned to you' : (project ? project.pillar : 'Project details') %></small>
+      </div>
+      <a class="field-settings" href="/field/account" aria-label="Account settings" title="Account settings"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1.08 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1.08z"/></svg></a>
     </header>
+
     <% if (projects) { %>
-      <section class="field-section" aria-label="Assigned projects">
+      <section class="field-section field-all-projects-section" aria-labelledby="projects-heading">
+        <div class="field-section-heading">
+          <h2 id="projects-heading">Assigned projects</h2>
+          <span><%= projects.length %></span>
+        </div>
         <%- include('project-list', { projects }) %>
       </section>
     <% } else if (project) { %>
-      <section class="field-section" aria-labelledby="summary">
-        <h2 id="summary">Project summary</h2>
-        <p class="field-project-card"><%= project.summary %></p>
+      <a class="field-project-back" href="/field/projects">← All projects</a>
+      <section class="field-section field-project-detail-section" aria-labelledby="summary">
+        <div class="field-section-heading"><h2 id="summary">Project overview</h2></div>
+        <div class="field-project-summary-card">
+          <span class="project-icon <%= project.color %>-icon" aria-hidden="true"><%= project.icon %></span>
+          <p><%= project.summary %></p>
+        </div>
       </section>
-      <section class="field-section" aria-labelledby="entries">
-        <h2 id="entries">Your entries</h2>
+      <section class="field-section field-project-detail-section" aria-labelledby="entries">
+        <div class="field-section-heading"><h2 id="entries">Your entries</h2><span><%= project.reports.length %></span></div>
         <% if (project.reports.length) { %>
           <ul class="field-report-list">
             <% project.reports.forEach(report => { %>
               <li>
                 <div><strong><%= report.title %></strong><time datetime="<%= report.date %>"><%= report.label %></time></div>
-                <span class="report-status"><%= report.status %></span>
+                <span class="report-status"><%= report.status === 'Waiting to upload' ? 'Not sent' : 'Submitted' %></span>
               </li>
             <% }); %>
           </ul>
@@ -44,12 +54,11 @@
           <p class="field-project-card">You have no entries for this project yet.</p>
         <% } %>
       </section>
+      <a class="field-fab" href="/field/new-entry"><span aria-hidden="true">＋</span> New entry</a>
     <% } else { %>
-      <p class="field-section">This project could not be found. Return to All projects to choose another.</p>
+      <p class="field-project-error">This project could not be found. <a href="/field/projects">Return to all projects</a>.</p>
     <% } %>
-    <% if (projects || project) { %>
-      <p class="field-mock-note">Sample project and entry data</p>
-    <% } %>
+    <% if (projects || project) { %><p class="field-mock-note">Sample project and entry data</p><% } %>
   </main>
   <%- include('project-nav', { active: 'projects' }) %>
 </body>

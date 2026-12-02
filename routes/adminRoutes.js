@@ -43,7 +43,7 @@ router.get("/reports", async (req, res) => {
   } catch (e) { error = "Report data is currently unavailable. Please try again later."; console.error("Report query failed:", e.code || e.name); }
   const sum = key => rows.reduce((n, row) => n + Number(row[key] || 0), 0);
   const totals = { revenue: sum("monthly_revenue"), employees: sum("employees_count"), hours: sum("hours_worked"), people: sum("people_served") };
-  res.render("admin/project-reports", { title: "Project Performance & Impact Reports", filters, rows, entries, projects, totals, error, userRole: req.session.staff.role });
+  res.render("admin/project-reports", { title: "Projects Dashboard", filters, rows, entries, projects, totals, error, userRole: req.session.staff.role });
 });
 router.get("/reports/export", async (req, res) => {
   const db = req.app.locals.db, filters = reportFilters(req.query), user = req.session.staff;
@@ -87,6 +87,10 @@ const pages = [
 ];
 // Each route/view pair maps beneath the /admin prefix to one staff workspace page.
 pages.forEach(([route, view, title]) => router.get(route, (req, res) => res.render(`admin/${view}`, { title, id: req.params.id || "placeholder" })));
+
+router.get("/field-review", (_req, res) => res.render("admin/field-review", {
+  title: "Field Entry Review"
+}));
 
 router.get("/login", (_req, res) => res.redirect("/login"));
 

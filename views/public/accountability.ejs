@@ -1,6 +1,10 @@
 <%# /accountability route: publish financial and governance information within the shared public shell. %>
 <%- include('../partials/public-header', { impactPage: true }) %>
 <%- include('../partials/content-preview') %>
+<% const publicMapProjects = typeof mapProjects === 'undefined' ? [] : mapProjects; %>
+<% const projectMapState = typeof mapDataState === 'string' ? mapDataState : 'no-published-projects'; %>
+<% const mapAreas = [...new Set(publicMapProjects.map(project => String(project.area || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)); %>
+<% const mapPillars = [...new Set(publicMapProjects.map(project => String(project.pillar_name || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)); %>
 <div class="impact-page-content">
 <header class="impact-hero">
   <img class="impact-hero-image" src="/images/home/well.webp" alt="" fetchpriority="high">
@@ -20,24 +24,38 @@
   </div>
 </section>
 <section id="impact-map" class="impact-map-section section-pad">
-  <div class="section-heading"><span class="eyebrow"><%= content.exploreTheWork %></span><h2><%= content.impactAcrossTheSolomonIslands %></h2><p><%= content.selectAnIllustrativeMarkerTo %></p></div>
-  <div class="map-trust-note"><span aria-hidden="true">✓</span><p><%= content.projectUpdatesOriginateFromField %></p></div>
+  <div class="section-heading"><span class="eyebrow"><%= content.exploreTheWork %></span><h2><%= content.impactAcrossTheSolomonIslands %></h2><p>Select a project marker to view its public details. Locations appear after an administrator publishes the project profile and its reviewed coordinates.</p></div>
+  <div class="map-trust-note"><span aria-hidden="true">✓</span><p>Project profiles and locations are published after administrative review. Impact figures use approved field reports, and photos appear only when the associated media consent is current.</p></div>
   <div class="impact-map-layout">
-    <div class="islands-map" role="group" aria-label="Illustrative Solomon Islands project map">
-      <div class="map-ocean-label"><%= content.solomonIslands %> <span><%= content.southPacific %></span></div>
-      <svg class="island-shapes" viewBox="0 0 760 440" role="img" aria-label="Stylized Solomon Islands archipelago map with project locations">
-        <path class="island" d="M120 123l25-9 29 6 17 15-17 11-32-3-24-8zM214 159l17-8 35 4 18 9-23 10-34-3zM310 195l24-7 28 12 21 19-10 13-26-6-20-16zM400 227l33-12 34 10 18 19-8 20-26 2-31-15zM491 271l22-14 30 4 21 13-17 15-33-2zM581 311l21-12 25 4 10 14-18 13-26-4zM665 353l16-9 18 8-4 12-19 3z" />
-        <path class="map-route" d="M139 130C240 169 324 202 435 240S584 298 675 358" />
-      </svg>
-      <button class="map-marker marker-honiara" type="button" data-map-project="honiara" aria-label="Show Honiara education project"><span></span><b><%= content.honiara %></b></button>
-      <button class="map-marker marker-malaita" type="button" data-map-project="malaita" aria-label="Show Malaita water project"><span></span><b><%= content.malaita %></b></button>
-      <button class="map-marker marker-makira" type="button" data-map-project="makira" aria-label="Show Makira livelihoods project"><span></span><b><%= content.makira %></b></button>
-      <div class="map-legend"><span><i></i> <%= content.illustrativeProjectLocation %></span><small><%= content.locationsShownForPreviewOnly %></small></div>
+    <div class="impact-map-column">
+      <div class="islands-map" id="impact-google-map" role="region" aria-label="Interactive map of published SR&amp;C project locations" data-api-key="<%= typeof googleMapsApiKey === 'string' ? googleMapsApiKey : '' %>" data-map-id="<%= typeof googleMapsMapId === 'string' ? googleMapsMapId : 'DEMO_MAP_ID' %>" data-data-state="<%= projectMapState %>">
+        <p class="map-status" id="impact-map-status" role="status" aria-live="polite"></p>
+      </div>
     </div>
-    <aside id="map-project-detail" class="map-project-detail" aria-live="polite" aria-label="Selected project details">
-      <span class="eyebrow"><%= content.selectedProject %></span><h3><%= content.chooseAMapMarker %></h3><p><%= content.projectNameLocationImageStatus %></p><div class="map-detail-placeholder"><%= content.selectHoniaraMalaitaOrMakira %></div>
+    <aside class="map-project-detail" aria-label="Browse and filter map projects">
+      <div class="map-project-browser-heading"><span class="eyebrow">Browse projects</span><h3>Projects on the map</h3><p id="map-project-count" role="status" aria-live="polite"><%= publicMapProjects.length ? `Showing all ${publicMapProjects.length} projects` : 'No published projects yet' %></p></div>
+      <div class="map-project-filters">
+        <label for="map-area-filter">Area<select id="map-area-filter"><option value="">All areas</option><% mapAreas.forEach(area => { %><option value="<%= area %>"><%= area %></option><% }); %></select></label>
+        <label for="map-pillar-filter">Pillar<select id="map-pillar-filter"><option value="">All pillars</option><% mapPillars.forEach(pillar => { %><option value="<%= pillar %>"><%= pillar %></option><% }); %></select></label>
+      </div>
+      <div class="map-project-results" id="map-project-results" aria-label="Projects matching the selected filters">
+        <% publicMapProjects.forEach((project) => { %>
+          <button class="map-project-card" type="button" data-project-id="<%= project.project_id %>" data-area="<%= project.area || '' %>" data-pillar="<%= project.pillar_name || '' %>" aria-pressed="false">
+            <span class="map-project-card-heading"><span class="project-category"><%= project.pillar_name %></span><span class="map-project-card-status"><%= project.status %></span></span>
+            <% if (project.image_url) { %><img class="map-project-card-image" src="<%= project.image_url %>" alt="" loading="lazy" decoding="async"><% } %>
+            <strong class="map-project-card-title"><%= project.project_name %></strong>
+            <span class="map-project-card-description"><%= project.description %></span>
+            <span class="map-project-card-location"><%= project.area ? `${project.location} · ${project.area}` : project.location %></span>
+            <span class="map-project-card-metrics"><% if (project.people_served !== null && project.people_served !== undefined) { %><span><strong><%= project.people_served %></strong> people served</span><% } %><% if (project.employees_count !== null && project.employees_count !== undefined) { %><span><strong><%= project.employees_count %></strong> local employees</span><% } %><% if (project.last_updated) { %><span>Updated <%= new Date(project.last_updated).toLocaleDateString('en-US', { timeZone: 'UTC' }) %></span><% } %></span>
+            <span class="map-project-card-action">View on map <span aria-hidden="true">→</span></span>
+          </button>
+        <% }); %>
+        <p class="map-project-empty" id="map-project-empty"<%= publicMapProjects.length ? ' hidden' : '' %>><%= projectMapState === 'database-migration-needed' ? 'Run the impact map migration to load projects.' : projectMapState === 'database-unavailable' ? 'The project database is currently unavailable.' : 'No projects match these filters.' %></p>
+      </div>
     </aside>
   </div>
+  <script type="application/json" id="impact-map-project-data"><%- JSON.stringify(publicMapProjects).replace(/</g, '\\u003c') %></script>
+  <script src="/js/impact-map.js" defer></script>
 </section>
 <section class="featured-impact section-pad">
   <div class="section-heading row-heading"><div><span class="eyebrow"><%= content.fromTheField %></span><h2><%= content.featuredProjectsStories %></h2></div><a class="text-link" href="/our-work"><%= content.exploreAllFocusAreas %></a></div>

@@ -1,31 +1,85 @@
-<%# Reports overview across all assigned projects, including submitted and unsent samples. %>
-<% const reports = projects.flatMap(project => project.reports.map(report => ({ project, report }))).sort((a, b) => b.report.date.localeCompare(a.report.date)); %>
-<% const pendingCount = reports.filter(({ report }) => report.status === 'Waiting to upload').length; %>
-<%- include('../partials/field-header') %>
-<section class="field-reports-page" aria-labelledby="reports-title">
-  <header class="field-reports-heading">
-    <h2 id="reports-title">My Entries</h2>
-    <p>Entries from all your assigned projects.</p>
-    <div class="field-reports-summary"><strong><%= reports.length %></strong> total <span>·</span> <strong><%= pendingCount %></strong> waiting to send</div>
-  </header>
-  <% if (reports.length) { %>
-    <div class="reports-feed">
-      <% reports.forEach(({ project, report }) => { %>
-        <article class="report-feed-card">
-          <span class="report-feed-icon <%= project.color %>-icon" aria-hidden="true"><%= project.icon %></span>
-          <div class="report-feed-copy">
-            <strong><%= report.title %></strong>
-            <span><%= project.name %> · <%= project.pillar %></span>
-            <time datetime="<%= report.date %>"><%= report.label %></time>
-          </div>
-          <span class="report-feed-status<% if (report.status === 'Waiting to upload') { %> pending<% } %>"><%= report.status === 'Waiting to upload' ? 'Not sent' : 'Submitted' %></span>
-        </article>
-      <% }); %>
-    </div>
-  <% } else { %>
-    <p class="field-reports-empty">No entries yet. Your saved entries will appear here.</p>
-  <% } %>
-</section>
-</main>
-<%- include('project-nav', { active: 'entries' }) %>
-</div></body></html>
+<%# Local drafts and submitted history for the signed-in field worker. %>
+<% const draftEntries = entries.filter(entry => entry.status === 'Waiting to upload'); %>
+<% const submittedEntries = entries.filter(entry => entry.status !== 'Waiting to upload'); %>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#195C78">
+  <title><%= title %> | SR&amp;C Field</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/field-home.css">
+  <link rel="apple-touch-icon" href="/images/brand/app-icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+</head>
+<body class="field-page">
+  <main class="field-app field-home-app field-entries-app">
+    <header class="field-header field-home-header">
+      <img class="field-logo" src="/images/brand/logo-full@2x.png" alt="Solomon Rise &amp; Care Association">
+      <div class="field-heading-copy">
+        <h1>My Entries</h1>
+        <small>Your field updates</small>
+      </div>
+      <a class="field-settings" href="/field/account" aria-label="Account settings" title="Account settings"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1.08 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1.08z"/></svg></a>
+    </header>
+
+    <section class="field-section field-entries-section" aria-labelledby="drafts-heading">
+      <div class="field-section-heading field-entries-title">
+        <h2 id="drafts-heading">Drafts</h2>
+        <span data-draft-entry-count><%= draftEntries.length %></span>
+      </div>
+      <div class="reports-feed" data-draft-entries>
+        <% draftEntries.forEach(entry => { %>
+          <article class="report-feed-card" data-entry-date="<%= entry.date %>">
+            <span class="report-feed-icon <%= entry.project.color %>-icon" aria-hidden="true"><%= entry.project.icon %></span>
+            <div class="report-feed-copy">
+              <strong><%= entry.title %></strong>
+              <span><%= entry.project.name %> · <%= entry.project.pillar %></span>
+            </div>
+            <span class="report-feed-meta">
+              <span class="report-feed-status<% if (entry.status === 'Waiting to upload' || entry.status === 'Pending review') { %> pending<% } else if (entry.status === 'Needs changes') { %> needs-changes<% } %>"><%= entry.status === 'Waiting to upload' ? 'Not sent' : entry.status %></span>
+              <time datetime="<%= entry.date %>"><%= entry.label %></time>
+            </span>
+          </article>
+        <% }); %>
+        <% if (!draftEntries.length) { %><p class="field-reports-empty" data-draft-empty>No saved drafts yet.</p><% } %>
+      </div>
+    </section>
+
+    <section class="field-section field-entries-section field-submitted-entries-section" aria-labelledby="all-entries-heading">
+      <div class="field-section-heading field-entries-title">
+        <h2 id="all-entries-heading">All Submitted Entries</h2>
+        <span data-all-entry-count><%= submittedEntries.length %></span>
+      </div>
+      <div class="reports-feed" data-all-entries>
+        <% submittedEntries.forEach(entry => { %>
+          <article class="report-feed-card" data-entry-date="<%= entry.date %>">
+            <span class="report-feed-icon <%= entry.project.color %>-icon" aria-hidden="true"><%= entry.project.icon %></span>
+            <div class="report-feed-copy">
+              <strong><%= entry.title %></strong>
+              <span><%= entry.project.name %> · <%= entry.project.pillar %></span>
+            </div>
+            <span class="report-feed-meta">
+              <span class="report-feed-status<% if (entry.status === 'Waiting to upload' || entry.status === 'Pending review') { %> pending<% } else if (entry.status === 'Needs changes') { %> needs-changes<% } %>"><%= entry.status === 'Waiting to upload' ? 'Not sent' : entry.status %></span>
+              <time datetime="<%= entry.date %>"><%= entry.label %></time>
+            </span>
+          </article>
+        <% }); %>
+        <% if (!submittedEntries.length) { %>
+          <p class="field-reports-empty" data-all-empty><%= entryHistoryUnavailable ? 'Entry history is temporarily unavailable.' : 'You haven’t made any entries yet.' %></p>
+        <% } %>
+      </div>
+      <p class="field-offline-entry-note" data-offline-entry-note hidden>Offline: showing up to 10 recent items in each list.</p>
+      <% if (entryDataIsPreview) { %><p class="field-mock-note">Showing sample entry data</p><% } %>
+    </section>
+
+    <a class="field-fab" href="/field/new-entry"><span aria-hidden="true">＋</span> New entry</a>
+  </main>
+  <%- include('project-nav', { active: 'entries' }) %>
+  <div class="toast" role="status">Sync preview complete. Entries have not been uploaded.</div>
+  <script src="/js/site.js" defer></script>
+  <script src="/js/field-drafts.js" defer></script>
+</body>
+</html>

@@ -62,7 +62,107 @@ router.get("/our-businesses/:slug", (req, res) => {
   if (!business) return res.status(404).render("public/not-found", { title: "Business not found" });
   return renderPublic("business-detail", { title: business.name, business })(req, res);
 });
-router.get("/impact", renderPublic("impact"));
+async function getPublicImpactProjects(db) {
+  const result = await db.raw(`
+    SELECT
+      p.project_id,
+      p.project_name,
+      p.project_public_description AS description,
+      p.project_location_name AS location,
+      p.project_area AS area,
+      p.project_public_status AS status,
+      pil.pillar_name,
+      p.project_lat AS latitude,
+      p.project_lng AS longitude,
+      recent.entry_date AS last_updated,
+      people.people_served,
+      employees.employees_count,
+      photo.file_url AS image_url
+    FROM projects_businesses AS p
+    JOIN pillars AS pil ON pil.pillar_id = p.pillar_id
+    LEFT JOIN LATERAL (
+      SELECT e.entry_date
+      FROM field_entries AS e
+      WHERE e.project_id = p.project_id
+        AND e.review_status = 'approved'
+      ORDER BY e.entry_date DESC, e.submitted_at DESC
+      LIMIT 1
+    ) AS recent ON TRUE
+    LEFT JOIN LATERAL (
+      SELECT e.people_served
+      FROM field_entries AS e
+      WHERE e.project_id = p.project_id
+        AND e.review_status = 'approved'
+        AND e.people_served IS NOT NULL
+      ORDER BY e.entry_date DESC, e.submitted_at DESC
+      LIMIT 1
+    ) AS people ON TRUE
+    LEFT JOIN LATERAL (
+      SELECT e.employees_count
+      FROM field_entries AS e
+      WHERE e.project_id = p.project_id
+        AND e.review_status = 'approved'
+        AND e.employees_count IS NOT NULL
+      ORDER BY e.entry_date DESC, e.submitted_at DESC
+      LIMIT 1
+    ) AS employees ON TRUE
+    LEFT JOIN LATERAL (
+      SELECT m.file_url
+      FROM media_consent AS m
+      JOIN field_entries AS e ON e.entry_id = m.entry_id
+      WHERE e.project_id = p.project_id
+        AND e.review_status = 'approved'
+        AND m.withdrawn_at IS NULL
+      ORDER BY e.entry_date DESC, e.submitted_at DESC, m.media_num
+      LIMIT 1
+    ) AS photo ON TRUE
+    WHERE p.project_is_published = TRUE
+      AND NULLIF(BTRIM(p.project_public_description), '') IS NOT NULL
+      AND NULLIF(BTRIM(p.project_location_name), '') IS NOT NULL
+      AND p.project_lat BETWEEN -13 AND -4
+      AND p.project_lng BETWEEN 154 AND 171
+    ORDER BY p.project_name
+  `);
+
+  return result.rows.map(project => ({
+    ...project,
+    project_id: Number(project.project_id),
+    latitude: Number(project.latitude),
+    longitude: Number(project.longitude),
+    people_served: project.people_served === null ? null : Number(project.people_served),
+    employees_count: project.employees_count === null ? null : Number(project.employees_count)
+  }));
+}
+
+router.get("/impact", async (req, res, next) => {
+  let mapProjects = [];
+  let mapDataState = "ready";
+  const db = req.app.locals.db;
+
+  if (!db) {
+    mapDataState = "database-unavailable";
+  } else {
+    try {
+      mapProjects = await getPublicImpactProjects(db);
+      if (!mapProjects.length) mapDataState = "no-published-projects";
+    } catch (error) {
+      if (["42P01", "42703"].includes(error.code)) {
+        mapDataState = "database-migration-needed";
+      } else if (["ECONNREFUSED", "ECONNRESET", "ENOTFOUND", "EAI_AGAIN", "ETIMEDOUT", "28P01"].includes(error.code)) {
+        mapDataState = "database-unavailable";
+      } else {
+        return next(error);
+      }
+    }
+  }
+
+  return renderPublic("impact", {
+    mapProjects,
+    mapDataState,
+    googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || "",
+    googleMapsMapId: process.env.GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID"
+  })(req, res);
+});
 router.get("/accountability", (_req, res) => res.redirect(301, "/impact"));
 router.get("/get-involved", renderPublic("get-involved"));
 const projectBriefs = [

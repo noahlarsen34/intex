@@ -1,8 +1,10 @@
 # Shared PostgreSQL database
 
-The app uses Knex with PostgreSQL. Configure `DATABASE_URL` in `.env.local` for local
-development, or set it as an environment variable in the hosting service. Use the
-same database URL for each deployed app instance so everyone shares the same data.
+The app uses one Knex connection shared by sessions and route handlers. Prefer
+`DATABASE_URL` in `.env.local` or the hosting environment. Existing deployments
+can continue using `DATABASE_HOST`, `DATABASE_USER`, `DATABASE_PASSWORD`,
+`DATABASE_NAME`, and `DATABASE_PORT`. If both forms are set, `DATABASE_URL` takes
+precedence. Configure every app instance to use the same PostgreSQL database.
 
 ```env
 DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
@@ -10,9 +12,115 @@ PGSSL=true
 ```
 
 Use `PGSSL=false` only for a local PostgreSQL server without TLS. Keep `.env.local`
-private and do not commit database credentials. The connection is available in
-Express handlers as `req.app.locals.db`; database tables and data-backed routes
-still need to be added for specific features.
+private and do not commit database credentials. Express handlers can use the
+connection through `req.app.locals.db`.
+
+## Run the app locally
+
+These steps use PostgreSQL on your computer. In the examples, replace the database
+username and password with your own local PostgreSQL credentials. Do not put real
+credentials in this README or commit `.env.local`.
+
+1. Install the project dependencies from the repository folder:
+
+   ```powershell
+   npm install
+   ```
+2. Start PostgreSQL and create a local database named `intex` (in pgAdmin, use
+   **Databases > Create > Database**).
+3. Create `.env.local` in the repository folder with these settings:
+
+   ```env
+   DATABASE_URL=postgresql://POSTGRES_USER:POSTGRES_PASSWORD@localhost:5432/intex
+   PGSSL=false
+   SESSION_SECRET=replace-with-a-long-random-secret
+   GOOGLE_MAPS_API_KEY=your-browser-restricted-google-maps-key
+   GOOGLE_MAPS_MAP_ID=DEMO_MAP_ID
+   ```
+
+   Generate a secret with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
+   and paste the result after `SESSION_SECRET=`. If your PostgreSQL password contains
+   URL-reserved characters, URL-encode the password in `DATABASE_URL`. `PGSSL=false`
+   is for local PostgreSQL only. The map key is used in the browser. Restrict a
+   standard key to the Maps JavaScript API and your website referrers. Google's
+   no-cost Maps Demo Key supports limited prototyping without billing and has
+   daily quotas; a standard production key requires billing. `DEMO_MAP_ID` is for
+   development; configure a map ID in Google Cloud for a deployed site.
+
+4. For a new database, apply the schema and migrations in this order using
+   pgAdmin's Query Tool or `psql`:
+
+   - `database/sql/setup.sql`
+   - `database/sql/migrations/001_field_offline_foundation.sql`
+   - `database/sql/add-about-content.sql`
+   - `database/sql/extend-page-content.sql`
+   - `database/sql/add-cognito-staff-identity.sql`
+   - `database/sql/add-field-worker.sql`
+   - `database/sql/add-public-impact-map.sql`
+
+   `setup.sql` already includes the Cognito, Field Worker, and field sync schema
+   for a fresh database; the additive scripts are safe to run afterward. For an
+   existing database, do not rerun `setup.sql`; apply only the additive scripts it
+   still needs. In particular, run `add-cognito-staff-identity.sql` before using
+   Cognito sign-in on a database created before those columns were added.
+
+   For pgAdmin, open the `intex` database, open **Query Tool**, then open and run
+   each file in order. The session table, `app_sessions`, is created automatically
+   the first time the app saves a session.
+
+5. Configure Cognito staff sign-in in `.env.local`:
+   To add a project to the public map, set `project_public_description`,
+   `project_location_name`, `project_area`, `project_public_status`, `project_lat`,
+   and `project_lng` in `projects_businesses`, then set `project_is_published` to
+   `TRUE` after review. `project_area` supplies the Area filter. The map uses these
+   project-level coordinates and displays recent impact figures from approved
+   `field_entries`. It shows a photo only when the associated media consent has
+   not been withdrawn. Use the admin review process before publishing project
+   details or approving a report for public display.
+
+5. If you need to try the local Admin or Field Worker sign-in, add this setting to
+   `.env.local`:
+
+   ```env
+   COGNITO_USER_POOL_ID=region_pool-id
+   COGNITO_CLIENT_ID=app-client-id
+   COGNITO_CLIENT_SECRET=app-client-secret
+   COGNITO_DOMAIN=https://your-prefix.auth.region.amazoncognito.com
+   COGNITO_REDIRECT_URI=http://localhost:3000/auth/callback
+   COGNITO_LOGOUT_URI=http://localhost:3000/login
+   ```
+
+   Add the callback and logout URLs to the Cognito app client's allowed URLs. Use
+   matching HTTPS URLs in hosted environments. Staff records in PostgreSQL must be
+   active and linked to their Cognito subject in `users.cognito_sub`; the Admin
+   staff-account workflow creates that link. Configure MFA in the Cognito user pool.
+
+   For local test accounts, run `database/sql/local-test-accounts.sql` against your
+   local `intex` database. Never run it against a shared or production database.
+   Local staff sign-in is disabled unless Cognito is configured. The script stores
+   password hashes; get the test passwords from the project maintainer.
+
+6. To test the impact map, make sure `database/sql/local-test-accounts.sql` has
+   been run, then run `database/sql/local-impact-map-demo.sql` against your local
+   database. It creates three clearly labeled synthetic map projects and approved
+   sample metrics. This seed marks those demo projects as published so they appear
+   on the map. If you already ran the map migration and demo seed, rerun
+   `database/sql/add-public-impact-map.sql` and `database/sql/local-impact-map-demo.sql`
+   to add and populate the new Area filter field. Never run the demo seed against
+   a shared or production database. Refresh `/impact` after seeding.
+
+7. Start the server:
+
+   ```powershell
+   npm start
+   ```
+
+   In PowerShell, if `npm` is blocked by the script execution policy, use
+   `npm.cmd start` instead.
+
+   Open `http://localhost:3000`. If the server starts but database-backed pages or
+   sign-in fail, check that PostgreSQL is running, the database exists, and
+   `DATABASE_URL` has the correct local host, port, database, username, and password.
 
 ## Staff sessions
 
