@@ -18,16 +18,12 @@
     </a>
     <h1>Staff sign-in</h1>
     <p>Use your SR&amp;C staff account to access your workspace.</p>
-    <% if (error || !enabled) { %><p class="login-status" role="status"><%= error || "Local staff sign-in is disabled." %></p><% } %>
-    <form action="/login" method="post">
-    <fieldset<% if (!enabled) { %> disabled<% } %>>
-      <label for="email">Work email</label>
-      <input id="email" name="email" type="email" autocomplete="username" required maxlength="255">
-      <label for="password">Password</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" required>
-      <button class="button" type="submit">Sign in</button>
-    </fieldset>
-    </form>
+    <% if (error || !enabled) { %>
+      <p class="login-status" role="status"><%= error || "Staff sign-in is unavailable." %></p>
+    <% } %>
+    <% if (enabled) { %>
+      <a class="button login-continue" href="/auth/start">Continue to staff sign-in</a>
+    <% } %>
     <a class="login-back" href="/">Back to the public website</a>
   </main>
 </body>

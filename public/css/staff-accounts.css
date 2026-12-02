@@ -1,0 +1,19 @@
+.staff-accounts .about-editor-fields h2,
+.staff-accounts .about-editor-fields p { margin: 0 0 .5rem; }
+.staff-name-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .75rem; }
+.staff-accounts input:not([type="checkbox"]):not([type="hidden"]),
+.staff-accounts select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: .45rem;
+  padding: .55rem;
+  font: inherit;
+  border: 1px solid var(--muted);
+  border-radius: .3rem;
+  background: var(--white);
+}
+.staff-name-fields input { margin-top: .4rem; }
+.staff-message { border-left: 3px solid var(--ocean, #195c78); padding: .6rem 1rem; background: var(--white); }
+.staff-actions { display: flex; align-items: start; flex-wrap: wrap; gap: .75rem; }
+.staff-actions summary { padding: .55rem 0; cursor: pointer; color: var(--blue); }
