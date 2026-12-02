@@ -1,0 +1,20 @@
+<% const activePath = typeof currentPath === 'string' ? currentPath : ''; %>
+<header class="topbar site-topbar">
+  <div class="wrap row between">
+    <a href="/" class="row gap brand" aria-label="Solomon Rise &amp; Care Association home">
+      <span class="logo" aria-hidden="true">SR&amp;C</span>
+      <span class="brand-name">Solomon Rise &amp; Care</span>
+    </a>
+    <nav class="mainnav" id="main-navigation" aria-label="Main navigation">
+      <a href="/about"<% if (activePath === '/about') { %> aria-current="page"<% } %>>About</a>
+      <a href="/our-work"<% if (activePath.startsWith('/our-work')) { %> aria-current="page"<% } %>>Our Work</a>
+      <a href="/impact-map"<% if (activePath === '/impact-map') { %> aria-current="page"<% } %>>Impact Map</a>
+      <a href="/our-businesses"<% if (activePath.startsWith('/our-businesses')) { %> aria-current="page"<% } %>>Businesses</a>
+      <a href="/university-projects"<% if (activePath === '/university-projects') { %> aria-current="page"<% } %>>Universities</a>
+    </nav>
+    <div class="header-actions">
+      <a href="/get-involved" class="btn btn-accent">Get involved</a>
+      <button class="menu-toggle" type="button" aria-controls="main-navigation" aria-expanded="false" aria-label="Open navigation">Menu</button>
+    </div>
+  </div>
+</header>
