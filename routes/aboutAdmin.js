@@ -1,6 +1,6 @@
 const router = require("express").Router();
 const { randomBytes } = require("node:crypto");
-const { pages, versions, latest } = require("./aboutContent");
+const { pages, versions, latest, pageLocals, publishedContent } = require("./aboutContent");
 
 router.use((req, res, next) => {
     res.set("Cache-Control", "no-store");
@@ -42,8 +42,11 @@ async function preview(req, res) {
     const page = pages[key];
     const current = await latest(req.app.locals.db, key);
     const editorUrl = key === "about" ? "/admin/content" : "/admin/content/" + key;
-    res.render(page.view, { title: page.title, content: { ...page.defaults, ...current?.content },
-        preview: true, editorUrl, pillars: ["education", "basic-human-needs", "job-creation"] });
+    const draft = { ...page.defaults, ...current?.content };
+    const db = req.app.locals.db;
+    const content = key === "navigation" ? await publishedContent(db, "home") : draft;
+    const chrome = key === "navigation" ? draft : await publishedContent(db, "navigation");
+    res.render(page.view, { ...pageLocals, title: page.title, content, chrome, preview: true, editorUrl });
 }
 
 router.get("/:pageKey/preview", preview);
@@ -65,6 +68,9 @@ router.post(["/", "/:pageKey"], async (req, res) => {
                 return res.status(400).send(label + " is required and must fit within " + limit + " characters.");
             }
             content[key] = value.trim();
+            if (key.endsWith("Percent") && (!/^\d{1,3}(?:\.\d{1,2})?$/.test(content[key]) || Number(content[key]) > 100)) {
+                return res.status(400).send(label + " must be a number between 0 and 100.");
+            }
         }
     }
 
