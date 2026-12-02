@@ -1,2 +1,90 @@
-<%# Admin permissions page routed from /admin/users-roles; role choices align with the roles lookup table. %>
-<%- include('../partials/admin-header') %><h1>Users and Roles</h1><p>[Staff accounts and role assignments placeholder.]</p><table><thead><tr><th>User</th><th>Role</th></tr></thead><tbody><tr><td>[User]</td><td>[Role]</td></tr></tbody></table></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> | SR&amp;C Admin</title>
+  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/about-editor.css">
+  <link rel="stylesheet" href="/css/staff-accounts.css">
+</head>
+<body class="admin-page">
+  <%- include('../partials/admin-sidebar', { staffAccountsActive: true }) %>
+  <div class="admin-shell">
+    <header class="admin-header">
+      <button class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="admin-sidebar">Menu</button>
+      <strong>Staff accounts</strong>
+    </header>
+    <main class="admin-main about-editor staff-accounts">
+      <div class="admin-title">
+        <div><h1>Staff accounts</h1><p>Invite staff and manage access to the SR&amp;C workspaces.</p></div>
+      </div>
+      <% if (message) { %><p class="staff-message" role="status"><%= message %></p><% } %>
+      <form class="panel about-editor-fields" action="/admin/users-roles/invite" method="post">
+        <h2>Invite a staff member</h2>
+        <input type="hidden" name="token" value="<%= token %>">
+        <div class="staff-name-fields">
+          <label for="first-name">First name<input id="first-name" name="first_name" autocomplete="given-name" maxlength="50" required></label>
+          <label for="last-name">Last name<input id="last-name" name="last_name" autocomplete="family-name" maxlength="50" required></label>
+        </div>
+        <label for="staff-email">Work email</label>
+        <input id="staff-email" name="email" type="email" autocomplete="email" maxlength="255" required>
+        <label for="staff-role">Role</label>
+        <select id="staff-role" name="role">
+          <% for (const role of roles) { %><option><%= role %></option><% } %>
+        </select>
+        <label id="admin-confirmation"><input type="checkbox" name="confirm_admin" value="yes"> Confirm full administrator access if assigning the Admin role</label>
+        <p>Cognito emails a temporary password. The staff member sets a new password and connects their authenticator on first sign-in.</p>
+        <button class="button" type="submit">Send invitation</button>
+      </form>
+      <section class="panel about-editor-history" aria-labelledby="staff-list-heading">
+        <h2 id="staff-list-heading">Staff list</h2>
+        <% if (!staff.length) { %><p>No staff accounts yet.</p><% } %>
+        <ul>
+          <% for (const person of staff) { %>
+            <li>
+              <div>
+                <strong><%= person.first_name %> <%= person.last_name %></strong>
+                <small><%= person.email %> · <%= person.role_name %></small>
+                <small><%= !person.is_active ? 'Access disabled' : !person.linked ? 'Cognito account unlinked' : person.last_login_at ? 'Signed in previously' : 'First app sign-in pending' %></small>
+              </div>
+              <div class="staff-actions">
+                <% if (person.is_active && person.linked && !person.last_login_at) { %>
+                  <form action="/admin/users-roles/<%= person.user_id %>/resend" method="post">
+                    <input type="hidden" name="token" value="<%= token %>">
+                    <button class="button" type="submit">Resend invitation</button>
+                  </form>
+                <% } %>
+                <% if (person.is_active && Number(person.user_id) !== Number(actor)) { %>
+                  <details>
+                    <summary>Disable access</summary>
+                    <form action="/admin/users-roles/<%= person.user_id %>/disable" method="post">
+                      <input type="hidden" name="token" value="<%= token %>">
+                      <input type="hidden" name="confirm_disable" value="yes">
+                      <button class="button" type="submit">Confirm disable</button>
+                    </form>
+                  </details>
+                <% } %>
+              </div>
+            </li>
+          <% } %>
+        </ul>
+      </section>
+    </main>
+  </div>
+  <script src="/js/site.js" defer></script>
+  <script>
+    const roleSelect = document.getElementById("staff-role");
+    const confirmation = document.getElementById("admin-confirmation");
+    const confirmInput = confirmation.querySelector("input");
+    function updateAdminConfirmation() {
+      const adminSelected = roleSelect.value === "Admin";
+      confirmation.hidden = !adminSelected;
+      confirmInput.required = adminSelected;
+      if (!adminSelected) confirmInput.checked = false;
+    }
+    roleSelect.addEventListener("change", updateAdminConfirmation);
+    updateAdminConfirmation();
+  </script>
+</body>
+</html>

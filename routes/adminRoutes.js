@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 router.use("/content", require("./aboutAdmin"));
+router.use("/users-roles", require("./staffAccounts"));
 const fieldProjects = require("./fieldProjectPreview");
 
 const assignments = {
@@ -110,9 +111,8 @@ router.get("/projects/:slug", (req, res) => {
 const pages = [
   ["/", "dashboard", "Admin Dashboard"],
   ["/mfa", "mfa", "Multi-factor Verification"], ["/crm", "crm-list", "CRM Contacts"],
-  ["/crm/:id", "crm-detail", "CRM Contact Details"],
-  ["/media-consent", "media-consent", "Media Consent"],
-  ["/users-roles", "users-roles", "Users and Roles"]
+  ["/crm/:id", "crm-detail", "CRM Contact Details"], ["/field-review", "field-review", "Field Entry Review"],
+  ["/media-consent", "media-consent", "Media Consent"]
 ];
 // Each route/view pair maps beneath the /admin prefix to one staff workspace page.
 pages.forEach(([route, view, title]) => router.get(route, (req, res) => res.render(`admin/${view}`, { title, id: req.params.id || "placeholder" })));
