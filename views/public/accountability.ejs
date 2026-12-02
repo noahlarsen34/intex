@@ -1,4 +1,5 @@
 <%- include('../partials/public-header') %>
+<div class="impact-page-content">
 <section class="impact-hero">
   <div class="impact-hero-copy"><a class="accountability-back" href="/">← Back to home</a><span class="eyebrow eyebrow-light">Impact &amp; accountability</span><h1>Clear work. Accountable results.</h1><p>Public project information is published from field reports after administrative review and approval.</p><span class="approval-note"><span aria-hidden="true">✓</span> Public updates are reviewed before publication</span></div>
   <div class="impact-hero-stats" aria-label="Reported program impact">
@@ -44,4 +45,5 @@
 <section class="impact-request section-pad"><div><span class="eyebrow">Need more detail?</span><h2>Request reports or documentation.</h2><p>Tell us what information would help your research, partnership, or review. Submitting opens a prepared email in your mail app.</p></div><form class="impact-request-form" id="impact-request-form">
   <label>Name<input name="name" autocomplete="name" required></label><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Organization<input name="organization" autocomplete="organization"></label><label>Information requested<select name="requested" required><option value="">Choose a document type</option><option>Annual reports</option><option>Financial summaries</option><option>Governance policies</option><option>Impact reports</option><option>Project information</option><option>Other</option></select></label><label class="request-message">Message<textarea name="message" rows="4" required></textarea></label><button class="button button-dark" type="submit">Prepare request email</button><small>SR&amp;C will not receive this form until you send the email from your mail app.</small>
 </form></section>
+</div>
 <%- include('../partials/public-footer') %>

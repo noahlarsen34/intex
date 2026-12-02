@@ -1,9 +1,0 @@
-<div class="project-list">
-  <% projects.forEach(project => { %>
-    <a class="project-row" href="/field/projects/<%= project.slug %>">
-      <span class="project-icon <%= project.color %>-icon" aria-hidden="true"><%= project.icon %></span>
-      <span><strong><%= project.name %></strong><small><%= project.pillar %></small></span>
-      <span aria-hidden="true">›</span>
-    </a>
-  <% }); %>
-</div>
