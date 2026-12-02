@@ -17,70 +17,71 @@
   <script src="/js/public-navigation.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main-content">Skip to content</a>
+<a class="skip-link" href="#main-content"><%= content.skipToContent %></a>
 <%- include('../partials/public-navigation') %>
 
 <main id="main-content">
+  <%- include("../partials/content-preview") %>
   <!-- Hero links guide visitors to existing work pages and the mission section. -->
   <section class="hero">
     <img src="/images/home/HERO-srec.JPG" alt="A waterfront village with homes, a wooden pier, and lagoon water" fetchpriority="high">
     <div class="hero-shade"></div>
     <div class="wrap hero-text reveal">
-      <p class="eyebrow yellow">Solomon Rise & Care</p>
-      <h1>Rising Together, Caring Forever</h1>
+      <p class="eyebrow yellow"><%= content.solomonRiseCare %></p>
+      <h1><%= content.heroHeading %></h1>
     </div>
   </section>
 
   <!-- Mission copy introduces SRCA before the landing page routes into impact and focus areas. -->
   <section id="mission" class="wrap section two-col">
-    <div class="reveal"><p class="eyebrow green">Our vision & mission</p><h2 class="big">Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.</h2></div>
+    <div class="reveal"><p class="eyebrow green"><%= content.ourVisionMission %></p><h2 class="big"><%= content.missionHeading %></h2></div>
     <div class="reveal" data-delay="150">
-      <p class="lead muted">Solomon Rise and Care exists to serve vulnerable families and communities through:</p>
+      <p class="lead muted"><%= content.heroIntro %></p>
       <ul class="mission-services muted">
-        <li><strong>Educational support</strong> from nursery to Form 7, ensuring every child has the chance to learn and grow.</li>
-        <li><strong>Housing repair and improvement</strong>, transforming shelters into safe and dignified homes.</li>
-        <li><strong>Clean water initiatives</strong>, providing tanks, sinks, and sanitation facilities for healthier living.</li>
-        <li><strong>Humanitarian aid</strong>, extending assistance in partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors.</li>
+        <li><strong><%= content.educationalSupport %></strong> <%= content.fromNurseryToForm7 %></li>
+        <li><strong><%= content.housingRepairAndImprovement %></strong><%= content.transformingSheltersIntoSafeAnd %></li>
+        <li><strong><%= content.cleanWaterInitiatives %></strong><%= content.providingTanksSinksAndSanitation %></li>
+        <li><strong><%= content.humanitarianAid %></strong><%= content.extendingAssistanceInPartnershipWith %></li>
       </ul>
-      <p class="muted">Our mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.</p>
-      <a href="/about" class="arrow-link">Our story and leadership →</a>
+      <p class="muted"><%= content.mission %></p>
+      <a href="/about" class="arrow-link"><%= content.ourStoryAndLeadership %></a>
     </div>
   </section>
 
   <!-- Current impact cards use the updated figures supplied for the public site. -->
   <section class="impact-metrics" aria-labelledby="impact-title">
     <div class="wrap section-sm">
-      <h2 class="mid reveal" id="impact-title">Our impact so far</h2>
+      <h2 class="mid reveal" id="impact-title"><%= content.ourImpactSoFar %></h2>
       <div class="impact-grid">
-        <article class="impact-card reveal"><p class="stat">105</p><p class="stat-label">WASH stations built: water, toilets, showers and sinks for 450+ people</p></article>
-        <article class="impact-card reveal" data-delay="100"><p class="stat">977</p><p class="stat-label">Children kept in school through school fees</p></article>
-        <article class="impact-card reveal" data-delay="200"><p class="stat">65</p><p class="stat-label">Widows and single mothers receiving food support</p></article>
-        <article class="impact-card reveal" data-delay="300"><p class="stat">600+</p><p class="stat-label">Microloans provided to start small businesses</p></article>
+        <article class="impact-card reveal"><p class="stat"><%= content.metric105 %></p><p class="stat-label"><%= content.washStationsBuiltWaterToilets %></p></article>
+        <article class="impact-card reveal" data-delay="100"><p class="stat"><%= content.metric977 %></p><p class="stat-label"><%= content.childrenKeptInSchoolThrough %></p></article>
+        <article class="impact-card reveal" data-delay="200"><p class="stat"><%= content.metric65 %></p><p class="stat-label"><%= content.widowsAndSingleMothersReceiving %></p></article>
+        <article class="impact-card reveal" data-delay="300"><p class="stat"><%= content.metric600 %></p><p class="stat-label"><%= content.microloansProvidedToStartSmall %></p></article>
       </div>
-      <a href="/our-work" class="arrow-link reveal impact-link">See every project →</a>
+      <a href="/our-work" class="arrow-link reveal impact-link"><%= content.seeEveryProject %></a>
     </div>
   </section>
 
   <!-- Each focus-area card uses the same approved slug handled by /our-work/:pillar. -->
   <section class="wrap section">
-    <div class="reveal"><p class="eyebrow green">Three pillars</p><h2 class="big">What we build together</h2><p class="lead muted section-lead">Explore SRCA’s three focus areas.</p></div>
+    <div class="reveal"><p class="eyebrow green"><%= content.threePillars %></p><h2 class="big"><%= content.whatWeBuildTogether %></h2><p class="lead muted section-lead"><%= content.pillarsIntro %></p></div>
     <div class="grid3">
       <article class="card pillar reveal">
         <a href="/our-work/basic-human-needs" aria-label="Learn about basic human needs">
           <div class="pillar-img"><img src="/images/home/well.webp" alt="Community water well" loading="lazy"></div>
-          <div class="pad"><h3>Clean water & shelter</h3><p class="muted">Supporting essential needs and community wellbeing.</p><span class="arrow-link">Explore this focus area →</span></div>
+          <div class="pad"><h3><%= content.cleanWaterShelter %></h3><p class="muted"><%= content.needs %></p><span class="arrow-link"><%= content.exploreThisFocusArea %></span></div>
         </a>
       </article>
       <article class="card pillar reveal" data-delay="150">
         <a href="/our-work/education" aria-label="Learn about education">
           <div class="pillar-img"><img src="/images/home/school.webp" alt="School and learning" loading="lazy"></div>
-          <div class="pad"><h3>Education</h3><p class="muted">Supporting learning and opportunity for communities.</p><span class="arrow-link">Explore this focus area →</span></div>
+          <div class="pad"><h3><%= content.education %></h3><p class="muted"><%= content.education2 %></p><span class="arrow-link"><%= content.exploreThisFocusArea %></span></div>
         </a>
       </article>
       <article class="card pillar reveal" data-delay="300">
         <a href="/our-work/job-creation" aria-label="Learn about job creation">
           <div class="pillar-img"><img src="/images/home/business.webp" alt="Local small business" loading="lazy"></div>
-          <div class="pad"><h3>Job creation</h3><p class="muted">Encouraging local enterprise and economic opportunity.</p><span class="arrow-link">Explore this focus area →</span></div>
+          <div class="pad"><h3><%= content.jobCreation %></h3><p class="muted"><%= content.livelihoods %></p><span class="arrow-link"><%= content.exploreThisFocusArea %></span></div>
         </a>
       </article>
     </div>
@@ -89,24 +90,24 @@
   <!-- A visual transition carries the same call to action into the live Our Work route. -->
   <section class="parallax" style="background-image:url('/images/home/canoe.webp')" aria-label="A canoe on the water in the Solomon Islands">
     <div class="parallax-shade"></div>
-    <div class="parallax-text reveal"><p class="quote">Working together for community wellbeing and opportunity.</p><a class="btn btn-accent" href="/our-work">See our work</a></div>
+    <div class="parallax-text reveal"><p class="quote"><%= content.workingTogetherForCommunityWellbeing %></p><a class="btn btn-accent" href="/our-work"><%= content.seeOurWork %></a></div>
   </section>
 
   <!-- These audience cards connect visitors to involvement, university, business, and contact pages. -->
   <section class="wrap section">
-    <h2 class="big reveal">Find your place in the story</h2>
+    <h2 class="big reveal"><%= content.findYourPlaceInThe %></h2>
     <div class="grid4">
       <a href="/get-involved" class="card path reveal">
-        <span class="icon-box" aria-hidden="true">🤝</span><h3>Get involved</h3><p class="muted grow">Find ways to support community-led work.</p><span class="arrow-link">Ways to participate →</span>
+        <span class="icon-box" aria-hidden="true">🤝</span><h3><%= content.getInvolved %></h3><p class="muted grow"><%= content.findWaysToSupportCommunity %></p><span class="arrow-link"><%= content.waysToParticipate %></span>
       </a>
       <a href="/university-projects" class="card path reveal" data-delay="100">
-        <span class="icon-box" aria-hidden="true">🎓</span><h3>Universities</h3><p class="muted grow">Learn about university projects and collaboration.</p><span class="arrow-link">Explore projects →</span>
+        <span class="icon-box" aria-hidden="true">🎓</span><h3><%= content.universities %></h3><p class="muted grow"><%= content.learnAboutUniversityProjectsAnd %></p><span class="arrow-link"><%= content.exploreProjects %></span>
       </a>
       <a href="/our-businesses" class="card path reveal" data-delay="200">
-        <span class="icon-box" aria-hidden="true">🏪</span><h3>Local businesses</h3><p class="muted grow">Meet the businesses connected with SRCA’s work.</p><span class="arrow-link">Explore businesses →</span>
+        <span class="icon-box" aria-hidden="true">🏪</span><h3><%= content.localBusinesses %></h3><p class="muted grow"><%= content.meetTheBusinessesConnectedWith %></p><span class="arrow-link"><%= content.exploreBusinesses %></span>
       </a>
       <a href="/contact" class="card path reveal" data-delay="300">
-        <span class="icon-box" aria-hidden="true">✉️</span><h3>Stay connected</h3><p class="muted grow">Reach out to the Solomon Rise &amp; Care Association team.</p><span class="arrow-link">Contact us →</span>
+        <span class="icon-box" aria-hidden="true">✉️</span><h3><%= content.stayConnected %></h3><p class="muted grow"><%= content.reachOutToTheSolomon %></p><span class="arrow-link"><%= content.contactUs %></span>
       </a>
     </div>
   </section>
@@ -118,23 +119,23 @@
   <div class="footer-image">
     <section class="footer-accountability" aria-labelledby="footer-accountability-title">
       <div class="footer-accountability-copy">
-        <p class="eyebrow green">Transparency</p>
-        <h2 class="mid" id="footer-accountability-title">Where every dollar goes</h2>
-        <p class="lead muted transparency-copy">We publish how funds are used so you can give with confidence.</p>
-        <a href="/accountability" class="arrow-link">Read our accountability information →</a>
+        <p class="eyebrow green"><%= content.transparency %></p>
+        <h2 class="mid" id="footer-accountability-title"><%= content.whereEveryDollarGoes %></h2>
+        <p class="lead muted transparency-copy"><%= content.wePublishHowFundsAre %></p>
+        <a href="/accountability" class="arrow-link"><%= content.readOurAccountabilityInformation %></a>
       </div>
       <div class="fund-list" aria-label="Illustrative allocation of funds">
         <div class="fund">
-          <div class="row between strong"><span>Programs in the field</span><span>82%</span></div>
-          <div class="bar" role="img" aria-label="82 percent"><div class="bar-fill bg-primary" style="width:82%"></div></div>
+          <div class="row between strong"><span><%= content.programsInTheField %></span><span><%= Number(content.programsPercent) %>%</span></div>
+          <div class="bar" role="img" aria-label="<%= Number(content.programsPercent) %> percent"><div class="bar-fill bg-primary" style="width:<%= Number(content.programsPercent) %>%"></div></div>
         </div>
         <div class="fund">
-          <div class="row between strong"><span>Operations</span><span>11%</span></div>
-          <div class="bar" role="img" aria-label="11 percent"><div class="bar-fill bg-secondary" style="width:11%"></div></div>
+          <div class="row between strong"><span><%= content.operations %></span><span><%= Number(content.operationsPercent) %>%</span></div>
+          <div class="bar" role="img" aria-label="<%= Number(content.operationsPercent) %> percent"><div class="bar-fill bg-secondary" style="width:<%= Number(content.operationsPercent) %>%"></div></div>
         </div>
         <div class="fund">
-          <div class="row between strong"><span>Fundraising</span><span>7%</span></div>
-          <div class="bar" role="img" aria-label="7 percent"><div class="bar-fill bg-accent" style="width:7%"></div></div>
+          <div class="row between strong"><span><%= content.fundraising %></span><span><%= Number(content.fundraisingPercent) %>%</span></div>
+          <div class="bar" role="img" aria-label="<%= Number(content.fundraisingPercent) %> percent"><div class="bar-fill bg-accent" style="width:<%= Number(content.fundraisingPercent) %>%"></div></div>
         </div>
       </div>
     </section>
@@ -143,17 +144,17 @@
   <div class="footer-base">
     <div class="wrap footer-grid">
       <section class="footer-contact" aria-labelledby="footer-contact-title">
-        <p class="foot-title" id="footer-contact-title">Solomon Rise &amp; Care</p>
-        <p class="faded">Supporting lasting community wellbeing and opportunity across the Solomon Islands.</p>
-        <p class="footer-contact-label">Contact</p>
-        <a class="footer-email" href="mailto:info@solomonrise.org">info@solomonrise.org</a>
-        <a class="footer-contact-link" href="/contact">Send us a message →</a>
+        <p class="foot-title" id="footer-contact-title"><%= content.solomonRiseCare %></p>
+        <p class="faded"><%= content.supportingLastingCommunityWellbeingAnd %></p>
+        <p class="footer-contact-label"><%= content.contact %></p>
+        <a class="footer-email" href="mailto:info@solomonrise.org"><%= content.infoSolomonriseOrg %></a>
+        <a class="footer-contact-link" href="/contact"><%= content.sendUsAMessage %></a>
       </section>
       <nav class="footnav" aria-label="Footer navigation">
-        <a href="/about">About</a><a href="/our-work">Our Work</a><a href="/impact-map">Impact Map</a><a href="/our-businesses">Businesses</a><a href="/get-involved">Get Involved</a><a href="/university-projects">University Projects</a><a href="/accountability">Accountability</a><a href="/contact">Contact</a><a href="/privacy">Privacy Policy</a><a href="/admin">Staff sign in</a><a href="/field">Field app</a>
+        <a href="/about"><%= content.about %></a><a href="/our-work"><%= content.ourWork %></a><a href="/impact"><%= chrome.impact %></a><a href="/our-businesses"><%= content.businesses %></a><a href="/get-involved"><%= content.getInvolved2 %></a><a href="/university-projects"><%= content.universityProjects %></a><a href="/contact"><%= content.contact %></a><a href="/privacy"><%= content.privacyPolicy %></a><a href="/admin"><%= content.staffSignIn %></a><a href="/field"><%= content.fieldApp %></a>
       </nav>
     </div>
-    <p class="footer-legal">Solomon Rise &amp; Care Association</p>
+    <p class="footer-legal"><%= content.solomonRiseCareAssociation %></p>
   </div>
 </footer>
 </body>

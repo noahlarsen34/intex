@@ -19,6 +19,7 @@
     </nav>
   </header>
   <main id="main">
+    <%- include("partials/content-preview") %>
     <section class="hero">
       <div class="hero-copy"><span class="eyebrow">Community-led change in the Solomon Islands</span><h1>Stronger communities begin with local opportunity.</h1><p>SR&amp;C uplifts families by bridging the gap between need and opportunity, with dignity, faith, and self-reliance.</p><div class="hero-actions"><a class="button button-yellow" href="#work">Explore our work</a><a class="text-link" href="#connect">Work with SR&amp;C</a></div></div>
       <figure class="hero-image"><img src="/images/home-construction.jpg" alt="A local home under construction among tropical trees"><figcaption>Building secure homes with local teams</figcaption></figure>
@@ -26,7 +27,7 @@
     </section>
     <section id="about" class="intro-section section-pad"><div><span class="eyebrow">Why we are here</span><h2>Practical support. Lasting independence.</h2></div><p>Based in Honiara, Solomon Rise &amp; Care supports members of The Church of Jesus Christ of Latter-day Saints and others in the community when local Church leaders direct. Local leaders, Relief Society sisters, and ministering visits help identify families most in need.</p></section>
     <section id="work" class="pillars section-pad" aria-labelledby="pillars-title">
-      <div class="section-heading"><span class="eyebrow">Our three pillars</span><h2 id="pillars-title">A whole-community approach</h2><p>Each area strengthens the others, helping families build stability today and opportunity for the future.</p></div>
+      <div class="section-heading"><span class="eyebrow">Our three pillars</span><h2 id="pillars-title">A whole-community approach</h2><p><%= content.pillarsIntro %></p></div>
       <div class="pillar-grid">
         <article class="pillar pillar-blue"><span class="pillar-number">01</span><div class="pillar-icon" aria-hidden="true">âœ¦</div><h3>Education</h3><p>Supporting learning environments, supplies, and opportunities that help young people grow.</p><a href="#stories">See education work</a></article>
         <article class="pillar pillar-green"><span class="pillar-number">02</span><div class="pillar-icon" aria-hidden="true">âŒ‚</div><h3>Essential needs</h3><p>Improving access to safe water, sanitation, and shelter through practical community projects.</p><a href="#stories">See community projects</a></article>
@@ -39,7 +40,7 @@
       <article class="story-card"><img src="/images/water-tank.jpg" alt="A water tank project in the Solomon Islands"><div><span>Essential needs</span><h3>Water access close to home</h3></div></article>
       <article class="story-card"><img src="/images/business-class.jpg" alt="Adults taking part in a small business class"><div><span>Local livelihoods</span><h3>Skills for local enterprise</h3></div></article>
     </div></section>
-    <section id="connect" class="connect-section section-pad"><div><span class="eyebrow">Build with us</span><h2>Your organization can help local ideas go further.</h2></div><div><p>We welcome conversations with donors, universities, businesses, and community partners who value respectful, measurable collaboration.</p><a class="button button-dark" href="mailto:info@solomonrise.org">Start a conversation</a></div></section>
+    <section id="connect" class="connect-section section-pad"><div><span class="eyebrow">Build with us</span><h2>Your organization can help local ideas go further.</h2></div><div><p>We welcome conversations with donors, universities, and businesses who value respectful, measurable collaboration.</p><div class="connect-inquiry-links" aria-label="Choose an inquiry type"><a class="button button-dark" href="/contact?type=business&amp;step=form&amp;source_page=%2F">Business</a><a class="button button-dark" href="/contact?type=donor&amp;step=form&amp;source_page=%2F">Donor</a><a class="button button-dark" href="/contact?type=university&amp;step=form&amp;source_page=%2F">University</a></div></div></section>
   </main>
   <footer><a class="brand brand-light" href="/"><span class="brand-mark">SR</span><span><b>Solomon Rise & Care</b><small>Association</small></span></a><p>Serving communities across the Solomon Islands.</p><div><a href="/login">Admin sign-in</a><a href="/login">Field app sign-in</a></div></footer>
   <script src="/js/site.js" defer></script>
