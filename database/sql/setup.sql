@@ -19,6 +19,7 @@ CREATE TABLE users (
     last_name VARCHAR(50) NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
     cognito_sub TEXT,
+    additional_field_access BOOLEAN NOT NULL DEFAULT FALSE,
     password_hash TEXT,
     mfa_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     mfa_secret TEXT,

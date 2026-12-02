@@ -363,7 +363,7 @@ async function publishedContent(db, key) {
             } catch (error) {
                 if (error.code === "42703" && key === "about") {
                     published = await db("about_content_versions").where("action", "published").orderBy("version_id", "desc").first();
-                } else if (!["42P01", "42703", "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "28P01"].includes(error.code) &&
+                } else if (!["42P01", "42703", "ECONNREFUSED", "ECONNRESET", "ENOTFOUND", "EAI_AGAIN", "ETIMEDOUT", "28P01"].includes(error.code) &&
                     !/client password must be a string/i.test(error.message || "")) {
                     throw error;
                 }

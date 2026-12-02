@@ -36,13 +36,13 @@ h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.1}
 .vm-tabs button[aria-selected="true"]{border-color:var(--blue);background:var(--blue);color:#fff}
 .vm-tabs button:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 .vm-stage{position:relative;height:35rem;overflow:hidden}
-.vm-copy{position:absolute;top:50%;left:0;width:35%;transform:translateY(-50%);z-index:2;display:grid;transition:left 1.05s cubic-bezier(.2,.75,.25,1),width 1.05s cubic-bezier(.2,.75,.25,1)}
+.vm-copy{position:absolute;top:50%;left:0;width:35%;min-width:0;transform:translateY(-50%);z-index:2;display:grid;grid-template-columns:minmax(0,1fr);transition:left 1.05s cubic-bezier(.2,.75,.25,1),width 1.05s cubic-bezier(.2,.75,.25,1)}
 .vm-stage[data-active="mission"] .vm-copy{left:30%;width:40%}
 .vm-stage[data-active="values"] .vm-copy{left:64%;width:36%}
 .vm-stage[data-active="values"] .vm-copy-content{text-align:right}
-.vm-copy-content{grid-area:1/1;align-self:center;opacity:0;transition:opacity .92s ease}
+.vm-copy-content{grid-area:1/1;align-self:center;width:100%;min-width:0;opacity:0;transition:opacity .92s ease}
 .vm-copy-content.is-active{opacity:1}
-.vm-copy h2{font-size:clamp(1.7rem,2.7vw,2.5rem)}
+.vm-copy h2{max-width:100%;font-size:clamp(1.7rem,2.7vw,2.5rem);overflow-wrap:anywhere;text-wrap:balance}
 .vm-mission-intro,.vm-mission-close{font-size:1rem;line-height:1.55}
 .vm-mission-intro{margin-bottom:.8rem}
 .vm-mission-close{margin-top:.9rem}
