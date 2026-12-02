@@ -24,10 +24,8 @@ credentials in this README or commit `.env.local`.
    ```powershell
    npm install
    ```
-
 2. Start PostgreSQL and create a local database named `intex` (in pgAdmin, use
    **Databases > Create > Database**).
-
 3. Create `.env.local` in the repository folder with these settings:
 
    ```env
@@ -41,12 +39,10 @@ credentials in this README or commit `.env.local`.
    Generate a secret with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
    and paste the result after `SESSION_SECRET=`. If your PostgreSQL password contains
    URL-reserved characters, URL-encode the password in `DATABASE_URL`. `PGSSL=false`
-   is for local PostgreSQL only. The map key is used in the browser. Restrict a
-   standard key to the Maps JavaScript API and your website referrers. Google's
-   no-cost Maps Demo Key supports limited prototyping without billing and has
-   daily quotas; a standard production key requires billing. `DEMO_MAP_ID` is for
-   development; configure a map ID in Google Cloud for a deployed site.
-
+   is for local PostgreSQL only. The map key is used in the browser, so restrict it
+   to the Maps JavaScript API and your website referrers. Google Maps requires an
+   enabled Cloud project with billing. `DEMO_MAP_ID` is for development; configure
+   a map ID in Google Cloud for a deployed site.
 4. Apply the database schema and migrations, in this order, using pgAdmin's Query
    Tool or `psql`:
 
@@ -61,14 +57,13 @@ credentials in this README or commit `.env.local`.
    the first time the app saves a session.
 
    To add a project to the public map, set `project_public_description`,
-   `project_location_name`, `project_area`, `project_public_status`, `project_lat`,
-   and `project_lng` in `projects_businesses`, then set `project_is_published` to
-   `TRUE` after review. `project_area` supplies the Area filter. The map uses these
-   project-level coordinates and displays recent impact figures from approved
-   `field_entries`. It shows a photo only when the associated media consent has
-   not been withdrawn. Use the admin review process before publishing project
-   details or approving a report for public display.
-
+   `project_location_name`, `project_public_status`, `project_lat`, and
+   `project_lng` in `projects_businesses`, then set `project_is_published` to
+   `TRUE` after review. The map uses these project-level coordinates and displays
+   recent impact figures from approved `field_entries`. It shows a photo only when
+   the associated media consent has not been withdrawn. Use the admin review
+   process before publishing project details or approving a report for public
+   display.
 5. If you need to try the local Admin or Field Worker sign-in, add this setting to
    `.env.local`:
 
@@ -82,17 +77,7 @@ credentials in this README or commit `.env.local`.
    is set, so the fields on `/login` will otherwise be unavailable. The Admin and
    Field Worker entry points use this same sign-in page. The script stores password
    hashes; get the test passwords from the project maintainer.
-
-6. To test the impact map, make sure `database/sql/local-test-accounts.sql` has
-   been run, then run `database/sql/local-impact-map-demo.sql` against your local
-   database. It creates three clearly labeled synthetic map projects and approved
-   sample metrics. This seed marks those demo projects as published so they appear
-   on the map. If you already ran the map migration and demo seed, rerun
-   `database/sql/add-public-impact-map.sql` and `database/sql/local-impact-map-demo.sql`
-   to add and populate the new Area filter field. Never run the demo seed against
-   a shared or production database. Refresh `/impact` after seeding.
-
-7. Start the server:
+6. Start the server:
 
    ```powershell
    npm start

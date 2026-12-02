@@ -112,8 +112,9 @@ function configureStaffAuth(app, db, cookieName) {
         }
 
         const user = await activeStaff().where("users.cognito_sub", claims.sub);
-        const workspace = workspaces.get(user?.role_name);
-        if (!workspace) return renderLogin(res, 403, "This account has no staff workspace access. Contact your administrator.");
+        if (!user) return renderLogin(res, 403, "You signed in successfully, but this account is not linked to an active staff profile. Contact your administrator or sign in with another account.");
+        const workspace = workspaces.get(user.role_name);
+        if (!workspace) return renderLogin(res, 403, "Your staff profile does not have a workspace assigned. Contact your administrator.");
 
         await db("users").where({ user_id: user.user_id }).update({ last_login_at: db.fn.now() });
         await sessionAction(req.session, "regenerate");
@@ -123,6 +124,15 @@ function configureStaffAuth(app, db, cookieName) {
     });
 
     app.post("/logout", async (req, res) => {
+        await sessionAction(req.session, "destroy");
+        clearCookie(res);
+        if (!config) return res.redirect(303, "/login");
+        const url = new URL("/logout", config.origin);
+        url.search = new URLSearchParams({ client_id: config.clientId, logout_uri: config.logoutUri }).toString();
+        res.redirect(303, url.href);
+    });
+
+    app.get("/auth/retry", async (req, res) => {
         await sessionAction(req.session, "destroy");
         clearCookie(res);
         if (!config) return res.redirect(303, "/login");

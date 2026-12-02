@@ -23,6 +23,9 @@
     <% } %>
     <% if (enabled) { %>
       <a class="button login-continue" href="/auth/start">Continue to staff sign-in</a>
+      <% if (error) { %>
+        <a class="login-back" href="/auth/retry">Try another account</a>
+      <% } %>
     <% } %>
     <a class="login-back" href="/">Back to the public website</a>
   </main>
