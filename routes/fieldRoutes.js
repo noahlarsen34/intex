@@ -32,10 +32,13 @@ router.get("/projects/:slug", (req, res) => {
     title: project?.name ?? "Project not found", project, projects: null
   });
 });
-router.get("/reports", (_req, res) => res.render("field/reports", {
-  title: "My Reports", projects
+router.get("/entries", (_req, res) => res.render("field/reports", {
+  title: "My Entries", projects
 }));
-router.get("/sync-queue", (_req, res) => res.redirect("/field/reports"));
-router.get("/new-entry", (req, res) => res.render("field/new-entry", { title: "New Field Entry" }));
+router.get("/reports", (_req, res) => res.redirect("/field/entries"));
+router.get("/sync-queue", (_req, res) => res.redirect("/field/entries"));
+router.get("/new-entry", (req, res) => res.render("field/new-entry", {
+  title: "Field Entry", projects
+}));
 
 module.exports = router;
