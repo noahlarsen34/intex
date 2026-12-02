@@ -1,5 +1,7 @@
+<%# /contact route: inquiry form shell; route data preselects the type from ?type=... links. %>
 <%- include('../partials/public-header') %>
 <h1>Contact SRCA</h1><p>Named contact people: [Contact person and details.]</p>
+<!-- Form fields mirror inquiry categories in routes/publicRoutes.js and database/sql/setup.sql. -->
 <form action="#" method="get">
   <label>Inquiry type <select name="inquiry_type"><option value="">Choose one</option><% inquiryTypes.forEach((type) => { %><option value="<%= type %>" <%= selectedType === type ? 'selected' : '' %>><%= type %></option><% }) %></select></label>
   <label>Name <input name="name" type="text"></label><label>Email <input name="email" type="email"></label><label>Phone <input name="phone" type="tel"></label>

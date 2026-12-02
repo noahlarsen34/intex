@@ -10,6 +10,7 @@ const pages = [
   ["/content", "content-manager", "Content Manager"], ["/media-consent", "media-consent", "Media Consent"],
   ["/users-roles", "users-roles", "Users and Roles"]
 ];
+// Each route/view pair maps beneath the /admin prefix to one staff workspace page.
 pages.forEach(([route, view, title]) => router.get(route, (req, res) => res.render(`admin/${view}`, { title, id: req.params.id || "placeholder" })));
 
 module.exports = router;
