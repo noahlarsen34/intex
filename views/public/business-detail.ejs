@@ -1,5 +1,54 @@
-<%# /our-businesses/:slug route: show one business record selected by its URL slug. %>
+<%# Reusable profile for an SR&C pilot business or a clearly labeled possible collaboration. %>
 <%- include('../partials/public-header') %>
 <%- include('../partials/content-preview') %>
-<h1><%= title %></h1><p><%= content.businessDescriptionDescription %></p><p><%= content.localEmployeesNumber %></p><p><%= content.startedDate %></p><p><%= content.progressTowardSelfSustainingProgress %></p>
+<div class="business-detail-page">
+  <section class="business-detail-hero">
+    <div class="business-detail-copy">
+      <a class="businesses-back-link" href="/our-businesses">← All businesses and pilots</a>
+      <span class="eyebrow"><%= business.category %></span>
+      <span class="business-status"><%= business.status %></span>
+      <h1><%= business.name %></h1>
+      <p class="business-detail-summary"><%= business.summary %></p>
+    </div>
+    <figure class="business-detail-image" role="img" aria-label="<%= business.imageLabel %>">
+      <span class="business-detail-image-mark" aria-hidden="true">SR&amp;C</span>
+      <figcaption>Approved project images will appear here as they become available.</figcaption>
+    </figure>
+  </section>
+
+  <section class="business-metrics" aria-label="Business metrics">
+    <article><span>Jobs created</span><strong><%= business.jobsCreated %></strong></article>
+    <article><span>Employees</span><strong><%= business.employees %></strong></article>
+    <article><span>Operating status</span><strong><%= business.launched %></strong></article>
+  </section>
+
+  <section class="business-detail-content">
+    <div class="business-description">
+      <span class="eyebrow">About this <%= business.category === 'Potential partner collaboration' ? 'concept' : 'pilot' %></span>
+      <h2>Building work experience and opportunity.</h2>
+      <p><%= business.description %></p>
+      <h3>Progress so far</h3>
+      <ul><% business.progress.forEach((item) => { %><li><%= item %></li><% }) %></ul>
+    </div>
+    <aside class="business-facts">
+      <span class="eyebrow">At a glance</span>
+      <dl>
+        <div><dt>Type</dt><dd><%= business.category %></dd></div>
+        <div><dt>Status</dt><dd><%= business.status %></dd></div>
+        <div><dt>Location</dt><dd><%= business.location %></dd></div>
+        <div><dt>Jobs created</dt><dd><%= business.jobsCreated %></dd></div>
+      </dl>
+      <p>Project-specific figures will be published when they are confirmed.</p>
+    </aside>
+  </section>
+
+  <section class="business-gallery" aria-labelledby="business-gallery-title">
+    <div class="business-gallery-heading"><span class="eyebrow">In pictures</span><h2 id="business-gallery-title">The work as it develops</h2><p><%= business.imageLabel %></p></div>
+    <div class="business-gallery-grid">
+      <div class="business-gallery-slot" role="img" aria-label="Approved project image slot one"><span>Photo 01</span></div>
+      <div class="business-gallery-slot" role="img" aria-label="Approved project image slot two"><span>Photo 02</span></div>
+      <div class="business-gallery-slot" role="img" aria-label="Approved project image slot three"><span>Photo 03</span></div>
+    </div>
+  </section>
+</div>
 <%- include('../partials/public-footer') %>
