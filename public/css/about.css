@@ -76,4 +76,6 @@
 
 @media (max-width: 700px) {
   .about-intro, .about-grid { grid-template-columns: 1fr; }
+  .about-page .public-nav { display: none; }
+  .about-page .public-nav.open { display: flex; }
 }
