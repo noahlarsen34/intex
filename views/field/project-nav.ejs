@@ -1,0 +1,6 @@
+<nav class="field-nav" aria-label="Field app navigation">
+  <a href="/field"<% if (active === 'home') { %> class="active" aria-current="page"<% } %>><span aria-hidden="true">⌂</span>Home</a>
+  <a href="/field/sync-queue"><span aria-hidden="true">▤</span>Entries</a>
+  <a href="/field/projects"<% if (active === 'projects') { %> class="active" aria-current="location"<% } %>><span aria-hidden="true">◉</span>Projects</a>
+  <span class="field-nav-unavailable" aria-disabled="true"><span aria-hidden="true">⚙</span>Settings</span>
+</nav>

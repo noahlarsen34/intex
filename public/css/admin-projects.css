@@ -1,0 +1,45 @@
+.admin-projects { max-width: 72rem; }
+.projects-header { height: 60px; }
+.project-preview-note { color: var(--muted); font-size: .875rem; }
+.project-table-wrap { overflow-x: auto; margin-top: 1rem; }
+.project-table { width: 100%; min-width: 36rem; background: white; border-collapse: collapse; }
+.project-table caption { text-align: left; padding: .75rem 0; color: var(--muted); font-size: .875rem; }
+.project-table th, .project-table td { padding: .9rem 1rem; text-align: left; border-bottom: 1px solid var(--line); }
+.project-table thead th { background: var(--shell); font-size: .875rem; }
+.project-table tbody tr:hover { background: #f8faf9; }
+.project-table th a { color: var(--blue); text-decoration: underline; text-underline-offset: .2em; }
+.project-table small { display: block; margin-top: .25rem; color: var(--muted); font-weight: 400; }
+.project-table .tag { white-space: nowrap; font-size: .78rem; }
+.project-breadcrumb { display: flex; flex-wrap: wrap; gap: .55rem; margin-bottom: 1.25rem; }
+.project-breadcrumb a, .admin-project-card h2 a {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.project-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .85rem; margin: 1.25rem 0 0; }
+.project-filters label { display: grid; gap: .35rem; font-weight: 700; }
+.project-filters select { min-height: 44px; padding: .45rem; border: 1px solid var(--line); border-radius: .3rem; background: white; }
+.project-clear-filters {
+  min-height: 44px;
+  padding: .5rem .9rem;
+  border: 1px solid var(--blue);
+  border-radius: .3rem;
+  background: white;
+  color: var(--blue);
+  font-size: .875rem;
+}
+.project-clear-filters:hover { background: var(--shell); }
+.project-clear-filters:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.admin-project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+  padding: 0;
+  margin: 1rem 0;
+  list-style: none;
+}
+.admin-project-card { padding: 1.25rem; border-radius: .5rem; }
+.admin-project-card h2 { font-size: 1.25rem; margin: .75rem 0 .5rem; }
+.admin-project-card p { line-height: 1.5; }
+.admin-project-card dt { font-weight: 700; }
+.admin-project-card dd { margin: 0 0 .65rem; }

@@ -9,6 +9,12 @@ if (sidebarToggle) sidebarToggle.addEventListener('click', () => {
   const open = document.body.classList.toggle('sidebar-open');
   sidebarToggle.setAttribute('aria-expanded', String(open));
 });
+const projectFilters = document.querySelector('.project-filters');
+if (projectFilters) {
+  for (const select of projectFilters.querySelectorAll('select')) {
+    select.addEventListener('change', () => projectFilters.requestSubmit());
+  }
+}
 const syncButton = document.querySelector('.sync-button');
 if (syncButton) syncButton.addEventListener('click', () => {
   syncButton.classList.add('syncing'); syncButton.innerHTML = '<span>↻</span> Syncing';
