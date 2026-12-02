@@ -5,6 +5,8 @@ const workspaces = new Map([
     ["Admin", "/admin"], ["Editor", "/admin"], ["Viewer", "/admin"],
     ["Field Worker", "/field"]
 ]);
+const hasBothWorkspaces = user => user.role_name === "Admin" && user.additional_field_access;
+
 const LOGIN_WINDOW_MS = 10 * 60 * 1000;
 
 function readConfig() {
@@ -45,12 +47,28 @@ function configureStaffAuth(app, db, cookieName) {
         userPoolId: config.poolId, clientId: config.clientId, tokenUse: "id"
     });
     const activeStaff = () => db("users").join("roles", "users.role_id", "roles.role_id")
-        .where("users.is_active", true).first("users.user_id", "roles.role_name");
+        .where("users.is_active", true).first("users.user_id", "roles.role_name", "users.additional_field_access");
     const renderLogin = (res, status = 200, error = null) =>
         res.status(status).render("admin/login", { enabled: Boolean(config), error });
     const clearCookie = res => res.clearCookie(cookieName, {
         httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/"
     });
+
+    async function requireStaff(req, res, next) {
+        const staff = req.session.staff;
+        if (!config || !staff?.cognitoSub) return res.redirect(303, "/login");
+        const user = await activeStaff().where({
+            "users.user_id": staff.id, "users.cognito_sub": staff.cognitoSub
+        });
+        if (!workspaces.has(user?.role_name)) {
+            await sessionAction(req.session, "destroy");
+            clearCookie(res);
+            return res.redirect(303, "/login");
+        }
+        req.staffAccount = user;
+        res.locals.dualWorkspace = hasBothWorkspaces(user);
+        next();
+    }
 
     app.use(["/login", "/auth", "/admin", "/field", "/logout"], (_req, res, next) => {
         res.set({ "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
@@ -120,7 +138,7 @@ function configureStaffAuth(app, db, cookieName) {
         await sessionAction(req.session, "regenerate");
         req.session.staff = { id: user.user_id, role: user.role_name, cognitoSub: claims.sub };
         await sessionAction(req.session, "save");
-        res.redirect(303, workspace);
+        res.redirect(303, hasBothWorkspaces(user) ? "/auth/workspace" : workspace);
     });
 
     app.post("/logout", async (req, res) => {
@@ -141,24 +159,22 @@ function configureStaffAuth(app, db, cookieName) {
         res.redirect(303, url.href);
     });
 
-    return workspace => async (req, res, next) => {
-        const staff = req.session.staff;
-        if (!config || !staff?.cognitoSub) return res.redirect(303, "/login");
-        const user = await activeStaff().where({
-            "users.user_id": staff.id, "users.cognito_sub": staff.cognitoSub
-        });
-        if (!user) {
-            await sessionAction(req.session, "destroy");
-            clearCookie(res);
-            return res.redirect(303, "/login");
-        }
-        if (workspaces.get(user.role_name) !== workspace) {
+    app.get("/auth/workspace", requireStaff, (req, res) => {
+        if (!res.locals.dualWorkspace) return res.redirect(303, workspaces.get(req.staffAccount.role_name));
+        res.render("admin/login", { chooseWorkspace: true, enabled: true, error: null });
+    });
+
+    return workspace => [requireStaff, (req, res, next) => {
+        const user = req.staffAccount;
+        const extraFieldAccess = workspace === "/field" && res.locals.dualWorkspace;
+        if (workspaces.get(user.role_name) !== workspace && !extraFieldAccess) {
             return res.status(403).send("Your staff role does not have access to this workspace.");
         }
-        staff.role = user.role_name;
-        res.locals.staffRole = user.role_name;
+        const role = extraFieldAccess ? "Field Worker" : user.role_name;
+        req.session.staff.role = role;
+        res.locals.staffRole = role;
         next();
-    };
+    }];
 }
 
 module.exports = configureStaffAuth;

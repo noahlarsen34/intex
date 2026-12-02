@@ -16,6 +16,11 @@
       <span class="brand-mark" aria-hidden="true">SR</span>
       <span><b>Solomon Rise &amp; Care</b><small>Association</small></span>
     </a>
+    <% if (typeof chooseWorkspace !== 'undefined' && chooseWorkspace) { %>
+      <h1>Choose your workspace</h1>
+      <a class="button login-continue" href="/admin">Admin portal</a>
+      <a class="button login-continue" href="/field">Field app</a>
+    <% } else { %>
     <h1>Staff sign-in</h1>
     <p>Use your SR&amp;C staff account to access your workspace.</p>
     <% if (error || !enabled) { %>
@@ -26,6 +31,7 @@
       <% if (error) { %>
         <a class="login-back" href="/auth/retry">Try another account</a>
       <% } %>
+    <% } %>
     <% } %>
     <a class="login-back" href="/">Back to the public website</a>
   </main>

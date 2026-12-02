@@ -63,6 +63,9 @@
           </div>
           <button class="sync-button" type="button"><span aria-hidden="true">↻</span> Sync now</button>
         </div>
+        <% if (typeof dualWorkspace !== 'undefined' && dualWorkspace) { %>
+          <a class="button" href="/auth/workspace">Switch workspace</a>
+        <% } %>
         <form action="/logout" method="post">
           <button class="field-account-logout" type="submit">Log out</button>
         </form>
