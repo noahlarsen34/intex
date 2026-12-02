@@ -1,0 +1,15 @@
+.about-editor { max-width: 58rem; }
+.about-editor-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin: 1.25rem 0; }
+.about-editor-toolbar a { color: var(--blue); text-decoration: underline; text-underline-offset: .2em; }
+.about-editor-toolbar a[aria-current="page"] { color: var(--charcoal); font-weight: 750; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; }
+.about-editor-fields, .about-editor-history { padding: clamp(1rem, 3vw, 2rem); border-radius: .45rem; }
+.about-editor-fields { display: grid; gap: .55rem; }
+.about-editor-fields label { font-weight: 700; }
+.about-editor-fields textarea { width: 100%; margin-bottom: .65rem; padding: .7rem; font: inherit; border: 1px solid var(--muted); border-radius: .3rem; resize: vertical; }
+.about-editor-fields button { justify-self: start; }
+.about-editor-history { margin-top: 1.25rem; }
+.about-editor-history h2 { margin-top: 0; }
+.about-editor-history ul { margin: 0; padding: 0; list-style: none; }
+.about-editor-history li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; padding: .75rem 0; border-top: 1px solid var(--line); }
+.about-editor-history small { display: block; margin-top: .2rem; color: var(--muted); }
+.about-editor-history button { background: var(--shell); color: var(--blue); }

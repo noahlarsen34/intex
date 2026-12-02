@@ -99,12 +99,6 @@ function requireWorkspace(workspace) {
     };
 }
 
-app.get("/", (req, res) => {
-    console.log(req.url);
-    console.log(req.hostname);
-    res.render("index", { loggedIn: req.session.loggedIn });
-});
-
 // Front-end previews use clearly identified mock data until the shared schema is ready.
 app.get("/login", (_req, res) => res.render("admin/login", { enabled: localStaffLogin, error: null }));
 app.get("/admin/login", (_req, res) => res.redirect("/login"));

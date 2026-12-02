@@ -1,6 +1,7 @@
 <%- include('../partials/public-header') %>
-<h1>Get Involved</h1>
-<section><h2>Donors</h2><p><a href="/contact?type=donor">Contact SRCA about giving</a></p></section>
-<section><h2>Universities</h2><p><a href="/contact?type=university">Discuss a university partnership</a></p></section>
-<section><h2>Businesses</h2><p><a href="/contact?type=business">Discuss a business partnership</a></p></section>
+<%- include('../partials/content-preview') %>
+<h1><%= content.heading %></h1>
+<section><h2><%= content.donors %></h2><p><a href="/contact?type=donor">Contact SRCA about giving</a></p></section>
+<section><h2><%= content.universities %></h2><p><a href="/contact?type=university">Discuss a university partnership</a></p></section>
+<section><h2><%= content.businesses %></h2><p><a href="/contact?type=business">Discuss a business partnership</a></p></section>
 <%- include('../partials/public-footer') %>

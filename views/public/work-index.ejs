@@ -1,4 +1,5 @@
 <%- include('../partials/public-header') %>
-<h1>Our Work</h1><p>Explore SRCA's work across three focus areas.</p>
+<%- include('../partials/content-preview') %>
+<h1><%= content.heading %></h1><p><%= content.intro %></p>
 <ul><% pillars.forEach((pillar) => { %><li><a href="/our-work/<%= pillar %>"><%= pillar.replaceAll('-', ' ') %></a></li><% }) %></ul>
 <%- include('../partials/public-footer') %>
