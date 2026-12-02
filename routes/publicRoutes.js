@@ -6,7 +6,7 @@ const pillars = ["education", "basic-human-needs", "job-creation"];
 // Each public URL maps directly to a small EJS page. Placeholder data is kept
 // here until the site has approved content and data sources.
 router.get("/", (req, res) => res.render("public/home", { title: "Home" }));
-router.get("/about", (req, res) => res.render("public/about", { title: "About SRCA" }));
+router.get("/about", (req, res) => res.render("public/about", { title: "About SR&C" }));
 router.get("/our-work", (req, res) => res.render("public/work-index", { title: "Our Work", pillars }));
 router.get("/our-work/:pillar", (req, res) => {
   const { pillar } = req.params;
@@ -16,7 +16,8 @@ router.get("/our-work/:pillar", (req, res) => {
 router.get("/impact-map", (req, res) => res.render("public/impact-map", { title: "Impact Map" }));
 router.get("/our-businesses", (req, res) => res.render("public/businesses-index", { title: "Our Businesses" }));
 router.get("/our-businesses/:slug", (req, res) => res.render("public/business-detail", { title: req.params.slug.replaceAll("-", " "), slug: req.params.slug }));
-router.get("/accountability", (req, res) => res.render("public/accountability", { title: "Accountability" }));
+router.get("/impact", (req, res) => res.render("public/accountability", { title: "Impact & Accountability" }));
+router.get("/accountability", (_req, res) => res.redirect(301, "/impact"));
 router.get("/get-involved", (req, res) => res.render("public/get-involved", { title: "Get Involved" }));
 router.get("/university-projects", (req, res) => res.render("public/university-projects", { title: "University Projects" }));
 router.get("/contact", (req, res) => {
