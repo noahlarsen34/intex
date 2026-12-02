@@ -1,0 +1,31 @@
+<%# Reports overview across all assigned projects, including submitted and unsent samples. %>
+<% const reports = projects.flatMap(project => project.reports.map(report => ({ project, report }))).sort((a, b) => b.report.date.localeCompare(a.report.date)); %>
+<% const pendingCount = reports.filter(({ report }) => report.status === 'Waiting to upload').length; %>
+<%- include('../partials/field-header') %>
+<section class="field-reports-page" aria-labelledby="reports-title">
+  <header class="field-reports-heading">
+    <h2 id="reports-title">My Reports</h2>
+    <p>Reports from all your assigned projects.</p>
+    <div class="field-reports-summary"><strong><%= reports.length %></strong> total <span>·</span> <strong><%= pendingCount %></strong> waiting to send</div>
+  </header>
+  <% if (reports.length) { %>
+    <div class="reports-feed">
+      <% reports.forEach(({ project, report }) => { %>
+        <article class="report-feed-card">
+          <span class="report-feed-icon <%= project.color %>-icon" aria-hidden="true"><%= project.icon %></span>
+          <div class="report-feed-copy">
+            <strong><%= report.title %></strong>
+            <span><%= project.name %> · <%= project.pillar %></span>
+            <time datetime="<%= report.date %>"><%= report.label %></time>
+          </div>
+          <span class="report-feed-status<% if (report.status === 'Waiting to upload') { %> pending<% } %>"><%= report.status === 'Waiting to upload' ? 'Not sent' : 'Submitted' %></span>
+        </article>
+      <% }); %>
+    </div>
+  <% } else { %>
+    <p class="field-reports-empty">No reports yet. Your saved reports will appear here.</p>
+  <% } %>
+</section>
+</main>
+<%- include('project-nav', { active: 'reports' }) %>
+</div></body></html>

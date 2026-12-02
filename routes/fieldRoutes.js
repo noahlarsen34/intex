@@ -1,11 +1,27 @@
 const express = require("express");
 const router = express.Router();
+const projects = require("./fieldProjectPreview");
 
 // Mobile field pages have their own router and header, separate from public
-// and staff workflows; synchronization is represented only by placeholder UI.
-// These routes use field-specific EJS views and are mounted beneath /field.
-router.get("/", (req, res) => res.render("field/home", { title: "Field App" }));
-const projects = require("./fieldProjectPreview");
+// and staff workflows; these routes are mounted beneath /field.
+router.get("/", async (req, res) => {
+  let userName = "Field Worker";
+  const staffId = req.session?.staff?.id;
+  const db = req.app.locals.db;
+
+  if (staffId && db) {
+    try {
+      const user = await db("users")
+        .where({ user_id: staffId })
+        .first("first_name", "last_name");
+      if (user) userName = [user.first_name, user.last_name].filter(Boolean).join(" ") || userName;
+    } catch (error) {
+      console.error("Field user name lookup failed:", error.code || error.name);
+    }
+  }
+
+  res.render("field", { projects, userName });
+});
 
 router.get("/projects", (_req, res) => res.render("field/projects", {
   title: "Your projects", projects, project: null
@@ -16,7 +32,10 @@ router.get("/projects/:slug", (req, res) => {
     title: project?.name ?? "Project not found", project, projects: null
   });
 });
+router.get("/reports", (_req, res) => res.render("field/reports", {
+  title: "My Reports", projects
+}));
+router.get("/sync-queue", (_req, res) => res.redirect("/field/reports"));
 router.get("/new-entry", (req, res) => res.render("field/new-entry", { title: "New Field Entry" }));
-router.get("/sync-queue", (req, res) => res.render("field/sync-queue", { title: "Sync Queue" }));
 
 module.exports = router;
