@@ -1,20 +1,19 @@
 <%# Reusable profile for an SR&C pilot business or a clearly labeled possible collaboration. %>
-<%- include('../partials/public-header') %>
+<%- include('../partials/public-header', { businessLanding: true, photoLanding: true, workPage: Boolean(business.heroImage) }) %>
 <%- include('../partials/content-preview') %>
 <div class="business-detail-page">
-  <section class="business-detail-hero">
-    <div class="business-detail-copy">
-      <a class="businesses-back-link" href="/our-businesses">← All businesses and pilots</a>
+  <header class="business-profile-hero <%= business.heroImage ? 'work-page work-intro' : 'public-photo-hero' %>">
+    <% if (business.heroImage) { %>
+      <img class="work-hero-image landing-hero-image" src="<%= business.heroImage %>" alt="" fetchpriority="high">
+    <% } %>
+    <div class="<%= business.heroImage ? 'work-wrap' : 'public-photo-copy' %>">
+      <a class="businesses-back-link" href="/our-businesses">All businesses and pilots</a>
       <span class="eyebrow"><%= business.category %></span>
       <span class="business-status"><%= business.status %></span>
       <h1><%= business.name %></h1>
-      <p class="business-detail-summary"><%= business.summary %></p>
+      <p class="work-lead"><%= business.summary %></p>
     </div>
-    <figure class="business-detail-image" role="img" aria-label="<%= business.imageLabel %>">
-      <span class="business-detail-image-mark" aria-hidden="true">SR&amp;C</span>
-      <figcaption>Approved project images will appear here as they become available.</figcaption>
-    </figure>
-  </section>
+  </header>
 
   <section class="business-metrics" aria-label="Business metrics">
     <article><span>Jobs created</span><strong><%= business.jobsCreated %></strong></article>

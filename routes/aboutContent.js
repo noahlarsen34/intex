@@ -34,7 +34,7 @@ const fields = {
     microloanValue: ["Third metric value", "600+", 24],
     invitationHeading: ["Get involved heading", "Get involved", 160],
     contactLabel: ["Contact button label", "Contact SR&C", 160],
-    photoAlt: ["Photo description", "A home under construction in the Solomon Islands", 160]
+    waterfrontPhotoAlt: ["Hero photo description", "A coastal village viewed from across the water in the Solomon Islands", 160]
 };
 
 function definePage(title, url, view, fields) {
@@ -144,7 +144,21 @@ const pages = {
     }),
     "work-index": definePage("Our Work", "/our-work", "public/work-index", {
         heading: ["Page heading", "Our Work", 120],
-        intro: ["Introduction", "Explore SR&C's work across three focus areas.", 1500]
+        intro: ["Introduction", "Explore SR&C's work across three focus areas.", 1500],
+        eyebrow: ["Intro label", "Solomon Islands", 80],
+        needsHeading: ["Water and shelter heading", "Clean water & shelter", 120],
+        needsIntro: ["Water and shelter overview", "SR&C helps families meet basic needs with clean water, sanitation, and safer homes.", 1500],
+        needsDetail: ["Water and shelter details", "Water tanks, sinks, toilets, and showers improve daily access to water and sanitation. Home repairs help families make their existing shelters safer.", 1500],
+        educationHeading: ["Education heading", "Education", 120],
+        educationIntro: ["Education overview", "School fees and supplies can make the difference between staying in class and leaving school early.", 1500],
+        educationDetail: ["Education details", "SR&C supports learners from nursery through Form 7. Help with fees, uniforms, books, and supplies gives families more room to keep their children in school.", 1500],
+        jobsHeading: ["Job creation heading", "Job creation", 120],
+        jobsIntro: ["Job creation overview", "SR&C starts small businesses that hire community members and help them build practical experience.", 1500],
+        jobsDetail: ["Job creation details", "Employees build skills through day-to-day work. That experience can help them earn a living and, if they choose, start businesses of their own.", 1500],
+        businessesLink: ["Business profiles link", "Explore local businesses", 80],
+        contactHeading: ["Closing heading", "Get involved", 120],
+        contactText: ["Closing message", "Find out how to support a project or partner with SR&C.", 500],
+        contactLink: ["Contact button", "Contact SR&C", 80]
     }),
     "businesses-index": definePage("Our Businesses", "/our-businesses", "public/businesses-index", {
         heading: ["Page heading", "Work that builds skills and self-reliance", 120],
@@ -270,6 +284,7 @@ const pages = {
         approvedListingWithGpsCoordinates: ["[Approved listing with GPS coordinates and photos.]","[Approved listing with GPS coordinates and photos.]",160]
     }),
     "universities": definePage("University Projects", "/university-projects", "public/university-projects", {
+        heroIntro: ["Hero introduction", "SR&C’s team in the Solomon Islands has identified practical challenges it needs more time or specialist support to tackle. A class or student team can help.", 1500],
         universityProjects: ["University Projects","University Projects",160],
         openProblemBriefsForUniversity: ["[Open problem briefs for university student teams.]","[Open problem briefs for university student teams.]",160],
         applyOrAskAboutA: ["Apply or ask about a project","Apply or ask about a project",160]
@@ -327,7 +342,13 @@ const versions = (db, key) => db("about_content_versions").where("page_key", key
 const latest = (db, key) => versions(db, key).orderBy("version_id", "desc").first();
 const pillars = ["education", "basic-human-needs", "job-creation"];
 const inquiryTypes = ["donor", "funder", "university", "business", "volunteer", "other"];
-const pageLocals = { pillars, inquiryTypes, selectedType: "", footerContent: pages.home.defaults };
+const pageLocals = {
+    pillars,
+    inquiryTypes,
+    selectedType: "",
+    footerContent: pages.home.defaults,
+    universityHeroIntro: pages.universities.defaults.heroIntro,
+};
 
 async function publishedContent(db, key) {
         const page = pages[key];

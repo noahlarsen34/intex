@@ -18,27 +18,38 @@
   padding:clamp(4.25rem,7vw,6.75rem) max(calc((100vw - 80rem)/2 + 1.5rem),1.5rem);
 }
 .impact-page-content .impact-hero{
-  max-width:80rem;
-  margin:0 auto;
-  padding:clamp(4rem,7vw,6.5rem) 1.5rem clamp(3rem,5vw,4.5rem);
-  background:var(--shell);
-  color:var(--charcoal);
+  position:relative;
+  isolation:isolate;
+  display:grid;
+  align-items:end;
+  min-height:clamp(24rem,43vw,34rem);
+  padding:clamp(3rem,7vw,5rem) 1.5rem;
+  background:var(--blue);
+  color:var(--white);
 }
-.impact-page-content .impact-hero-copy{max-width:unset;margin:0 0 2.5rem}
+.impact-hero-image,.impact-page-content .impact-hero::after{position:absolute;inset:0;z-index:-1}
+.impact-hero-image{width:100%;height:100%;object-fit:cover;object-position:center 52%}
+.impact-page-content .impact-hero::after{
+  content:"";
+  background:linear-gradient(90deg,rgb(22 37 44 / 94%),rgb(22 37 44 / 82%) 48%,rgb(22 37 44 / 26%));
+}
+.impact-page-content .impact-hero-copy{width:100%;max-width:77rem;margin:0 auto}
 .impact-page-content .impact-hero-copy h1{
-  max-width:54rem;
-  margin:.6rem 0 1.3rem;
-  font-size:clamp(3rem,6.5vw,5.25rem);
-  font-weight:500;
-  line-height:1.02;
+  max-width:18ch;
+  margin:.6rem 0 1rem;
+  font-size:clamp(2.65rem,6vw,4.5rem);
+  font-weight:700;
+  line-height:1.1;
+  text-wrap:balance;
   letter-spacing:-.035em;
 }
-.impact-page-content .impact-hero-copy>p{max-width:46rem;color:var(--muted);font-size:1.12rem;line-height:1.75}
-.impact-page-content .impact-hero-copy .eyebrow-light{color:var(--green)}
-.impact-page-content .accountability-back{display:inline-flex;margin-bottom:2rem;color:var(--blue);font-weight:700}
-.impact-page-content .approval-note{color:var(--green)}
+.impact-page-content .impact-hero-copy>p{max-width:50ch;color:var(--white);font-size:1.12rem;line-height:1.65}
+.impact-page-content .impact-hero-copy .eyebrow-light{color:var(--yellow)}
+.impact-page-content .approval-note{color:var(--white)}
+.impact-metric-strip{padding:clamp(1.75rem,4vw,3rem) 1.5rem 0}
 .impact-page-content .impact-hero-stats{
   display:grid;
+  max-width:77rem;
   gap:1rem;
   border:0;
   background:transparent;
@@ -47,8 +58,7 @@
   min-height:9rem;
   padding:1.5rem;
   border:1px solid var(--line);
-  border-top:4px solid var(--green);
-  border-radius:1.25rem;
+  border-radius:1.5rem;
   background:var(--white);
   box-shadow:0 1px 3px rgba(0,0,0,.06);
 }
@@ -141,6 +151,8 @@
 @media(max-width:700px){
   .impact-page-content>section.section-pad{padding-inline:1.25rem}
   .impact-page-content .impact-hero{padding:3.5rem 1.25rem 2.5rem}
+  .impact-page-content .impact-hero::after{background:rgb(22 37 44 / 76%)}
+  .impact-metric-strip{padding-inline:1.25rem}
   .impact-page-content .impact-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .impact-page-content .impact-hero-stats article{min-height:7.5rem;padding:1rem}
   .impact-page-content .impact-hero-stats strong{font-size:2.15rem}

@@ -1,0 +1,65 @@
+.public-photo-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+  min-height: clamp(27rem, 45vw, 38rem);
+  padding: clamp(1.5rem, 5vw, 4rem) max(1.5rem, calc((100% - 77rem) / 2));
+  background: var(--blue);
+  color: var(--white);
+  font-family: "Nunito Sans", system-ui, sans-serif;
+}
+
+.work-hero-image.landing-hero-image { object-position: center 20%; }
+
+.public-photo-copy .eyebrow { color: var(--yellow); }
+.public-photo-copy h1 {
+  max-width: 19ch;
+  margin: .6rem 0 1rem;
+  font: 700 clamp(2.35rem, 4.2vw, 4rem)/1.1 "Fraunces", Georgia, serif;
+  text-wrap: balance;
+}
+.public-photo-copy p { max-width: 56ch; margin: 0 0 1.4rem; font-size: 1.125rem; line-height: 1.65; }
+.public-photo-copy .button { border-radius: 999px; color: var(--charcoal); }
+.business-profile-hero { min-height: 0; margin-bottom: clamp(1.5rem, 3vw, 2.5rem); }
+.business-profile-hero .businesses-back-link {
+  display: block;
+  width: fit-content;
+  margin-bottom: 1.25rem;
+  color: var(--white);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.business-profile-hero .business-status { margin-bottom: .5rem; border-radius: 999px; }
+.business-profile-hero .public-photo-copy > p { margin-bottom: 0; }
+
+.business-purpose-band {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: .75rem 2rem;
+  width: min(calc(100% - 3rem), 80rem);
+  margin: clamp(1.5rem, 4vw, 3rem) auto;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background: var(--white);
+}
+.business-purpose-band .businesses-purpose-label { margin: 0 0 .5rem; color: var(--green); }
+.business-purpose-band h2 { margin: 0; font: 700 clamp(1.55rem, 3vw, 2.4rem)/1.15 "Fraunces", Georgia, serif; }
+.business-purpose-band > p { margin: 0; color: var(--muted); line-height: 1.65; }
+.businesses-page .business-card, .businesses-page .collaboration-card { border-radius: 1.5rem; }
+
+.public-page .uni-board { background: var(--shell); color: var(--charcoal); font-family: "Nunito Sans", system-ui, sans-serif; }
+.uni-board .uni-wrap { width: min(calc(100% - 3rem), 77rem); }
+.uni-board .uni-section h2, .uni-board .uni-section h3 { font-family: "Fraunces", Georgia, serif; color: var(--charcoal); }
+.uni-board .uni-step, .uni-board .uni-card, .uni-board .uni-filter, .uni-board .uni-callout { border-radius: 1.5rem; }
+.uni-board .uni-step, .uni-board .uni-card, .uni-board .uni-filter { border-color: var(--line); }
+.uni-board .uni-callout { border-left-color: var(--green); }
+.uni-board #open-briefs { scroll-margin-top: 5rem; }
+
+@media (max-width: 767px) {
+  .public-photo-hero { padding-inline: 1.25rem; }
+  .business-purpose-band { width: calc(100% - 2.5rem); grid-template-columns: 1fr; }
+  .uni-board .uni-wrap { width: calc(100% - 2.5rem); }
+}

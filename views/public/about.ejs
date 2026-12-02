@@ -1,15 +1,20 @@
 <%- include('../partials/public-header', { aboutPage: true }) %>
 <% if (preview) { %><p role="status">Staff preview · <a href="/admin/content">Back to editor</a></p><% } %>
-<section class="about-intro">
-  <div>
+<header class="about-hero">
+  <img src="/images/about-waterfront.jpg" alt="<%= content.waterfrontPhotoAlt %>" fetchpriority="high">
+  <div class="about-wrap">
     <p class="eyebrow"><%= content.eyebrow %></p>
     <h1><%= content.heading %></h1>
-    <p><%= content.mission %></p>
-    <div class="about-vision"><span class="eyebrow"><%= content.visionHeading %></span><p><%= content.vision %></p></div>
+    <p class="about-lead"><%= content.mission %></p>
+  </div>
+</header>
+<div class="about-wrap about-content">
+<section class="about-intro" aria-label="Vision and history">
+  <div class="about-vision"><span class="eyebrow"><%= content.visionHeading %></span><p><%= content.vision %></p></div>
+  <div>
     <p><%= content.history %></p>
     <p class="about-registration"><%= content.registrationReference %></p>
   </div>
-  <img src="/images/home-construction.jpg" alt="<%= content.photoAlt %>">
 </section>
 
 <section class="about-section" aria-labelledby="about-values">
@@ -50,10 +55,12 @@
     <div><dt><%= content.microloanLabel %></dt><dd><%= content.microloanValue %></dd></div>
   </dl>
 </section>
+</div>
 
 <section class="about-contact">
-  <h2><%= content.invitationHeading %></h2>
-  <p><%= content.invitation %></p>
-  <a class="button button-yellow" href="/contact"><%= content.contactLabel %></a>
+  <div class="about-wrap">
+    <div><h2><%= content.invitationHeading %></h2><p><%= content.invitation %></p></div>
+    <a class="button button-yellow" href="/contact"><%= content.contactLabel %></a>
+  </div>
 </section>
 <%- include('../partials/public-footer', { aboutPage: true }) %>

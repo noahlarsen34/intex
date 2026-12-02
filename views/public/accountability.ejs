@@ -1,10 +1,18 @@
 <%# /accountability route: publish financial and governance information within the shared public shell. %>
-<%- include('../partials/public-header') %>
+<%- include('../partials/public-header', { impactPage: true }) %>
 <%- include('../partials/content-preview') %>
 <div class="impact-page-content">
-<section class="impact-hero">
-  <div class="impact-hero-copy"><a class="accountability-back" href="/"><%= content.backToHome %></a><span class="eyebrow eyebrow-light"><%= content.impactAccountability %></span><h1><%= content.clearWorkAccountableResults %></h1><p><%= content.publicProjectInformationIsPublished %></p><span class="approval-note"><span aria-hidden="true">✓</span> <%= content.publicUpdatesAreReviewedBefore %></span></div>
-  <div class="impact-hero-stats" aria-label="Reported program impact">
+<header class="impact-hero">
+  <img class="impact-hero-image" src="/images/home/well.webp" alt="" fetchpriority="high">
+  <div class="impact-hero-copy">
+    <span class="eyebrow eyebrow-light"><%= content.impactAccountability %></span>
+    <h1><%= content.clearWorkAccountableResults %></h1>
+    <p><%= content.publicProjectInformationIsPublished %></p>
+    <span class="approval-note"><span aria-hidden="true">✓</span> <%= content.publicUpdatesAreReviewedBefore %></span>
+  </div>
+</header>
+<section class="impact-metric-strip" aria-label="Reported program impact">
+  <div class="impact-hero-stats">
     <article><span><%= content.childrenKeptInSchool %></span><strong><%= content.metric977 %></strong><small><%= content.reportedIn2026 %></small></article>
     <article><span><%= content.washStationsBuilt %></span><strong><%= content.metric105 %></strong><small><%= content.metric450PeopleServed %></small></article>
     <article><span><%= content.localEmployees %></span><strong><%= content.metric110 %></strong><small><%= content.reportedIn2026 %></small></article>
