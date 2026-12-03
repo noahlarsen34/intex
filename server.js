@@ -77,7 +77,7 @@ app.get("/admin", async (req, res) => {
     projectListError = "Project assignments are currently unavailable.";
     console.error("Admin assigned project query failed:", error.code || error.name);
   }
-  let dashboardCounts = null, recentSubmissions = [], dashboardError = null;
+  let dashboardCounts = null, recentSubmissions = [], unassignedNewInquiries = null, dashboardError = null;
   try {
     [dashboardCounts, recentSubmissions] = await Promise.all([
       db("field_entries").select(
@@ -94,7 +94,13 @@ app.get("/admin", async (req, res) => {
     dashboardError = "Submission data is currently unavailable.";
     console.error("Admin dashboard submission query failed:", error.code || error.name);
   }
-  res.render("admin", { profile, projects, projectListError, dashboardCounts, recentSubmissions, dashboardError });
+  try {
+    const inquiryCount = await db("inquiries").where({ inquiry_status: "New" }).whereNull("assigned_owner_id").count({ count: "inquiry_id" }).first();
+    unassignedNewInquiries = Number(inquiryCount?.count || 0);
+  } catch (error) {
+    console.error("Admin unassigned inquiry count failed:", error.code || error.name);
+  }
+  res.render("admin", { profile, projects, projectListError, dashboardCounts, recentSubmissions, unassignedNewInquiries, dashboardError });
 });
 app.get("/admin/profile", async (req, res) => {
   const profile = await db("users").join("roles", "users.role_id", "roles.role_id")
