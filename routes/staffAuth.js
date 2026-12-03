@@ -47,7 +47,7 @@ function configureStaffAuth(app, db, cookieName) {
         userPoolId: config.poolId, clientId: config.clientId, tokenUse: "id"
     });
     const activeStaff = () => db("users").join("roles", "users.role_id", "roles.role_id")
-        .where("users.is_active", true).first("users.user_id", "roles.role_name", "users.additional_field_access");
+        .where("users.is_active", true).first("users.user_id", "users.first_name", "users.last_name", "users.email", "roles.role_name", "users.additional_field_access");
     const renderLogin = (res, status = 200, error = null) =>
         res.status(status).render("admin/login", { enabled: Boolean(config), error });
     const clearCookie = res => res.clearCookie(cookieName, {
@@ -66,6 +66,7 @@ function configureStaffAuth(app, db, cookieName) {
             return res.redirect(303, "/login");
         }
         req.staffAccount = user;
+        res.locals.staffProfile = user;
         res.locals.dualWorkspace = hasBothWorkspaces(user);
         next();
     }

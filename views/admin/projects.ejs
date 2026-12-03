@@ -20,9 +20,9 @@
       <% if (!projects) { %><span aria-hidden="true">/</span><a href="/admin/projects">Projects</a><% } %>
     </nav>
     <div class="admin-title">
-      <div><h1><%= title %></h1><% if (projects) { %><p>See where projects stand and who is assigned to them.</p><% } %></div>
+      <div><h1><%= title %></h1><% if (projects) { %><p>See where projects stand and who is assigned to them.</p><% } %></div><% if (projects && staffRole === 'Admin') { %><a class="button button-dark" href="/admin/projects/new">+ Create project</a><% } %>
     </div>
-    <p class="project-preview-note">Preview data</p>
+    <% if (projects) { %><p class="project-preview-note">Current project records</p><% } %>
     <% if (projects) { %>
       <form class="project-filters" method="get" action="/admin/projects">
         <label>Pillar <select name="pillar"><option value="">All pillars</option>
@@ -42,7 +42,7 @@
           <tbody>
           <% for (const item of projects) { %>
             <tr>
-              <th scope="row"><a href="/admin/projects/<%= item.slug %>"><%= item.name %></a><small><%= item.location %></small></th>
+              <th scope="row"><a href="/admin/reports?project=<%= item.project_id %>"><%= item.name %></a><small><%= item.location || 'Location not set' %></small><% if (staffRole === 'Admin') { %><small><a href="/admin/projects/<%= item.project_id %>/sites">Manage map sites</a></small><% } %></th>
               <td><%= item.pillar %></td>
               <td><%= item.staff.join(", ") %></td>
               <td><span class="tag <%= item.status === 'Active' ? 'icon-green' : 'tag-yellow' %>"><%= item.status %></span></td>

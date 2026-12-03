@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Project hubs | SR&amp;C</title><link rel="stylesheet" href="/css/site.css"><link rel="stylesheet" href="/css/admin-projects.css"></head>
+<body class="admin-page"><a class="skip-link" href="#hubs-main">Skip to content</a><%- include('../partials/admin-sidebar', { projectsActive: true, staffRole: 'Admin' }) %>
+<div class="admin-shell"><header class="admin-header projects-header"><button class="sidebar-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="false">Menu</button><strong>Project hubs</strong></header>
+<main class="admin-main admin-projects" id="hubs-main"><p><a href="/admin/projects/new">← Create project</a></p><div class="admin-title"><div><span class="eyebrow">Reusable locations</span><h1>Project hubs</h1><p>Set up central locations once, then assign multiple projects to them.</p></div></div>
+<% if (saved) { %><p role="status">Hub added.</p><% } %><% if (error) { %><p role="alert"><%= error %></p><% } %>
+<section class="panel" style="padding:1rem;margin-bottom:1rem"><h2>Saved hubs</h2><% if (hubs.length) { %><ul><% hubs.forEach(hub => { %><li><strong><%= hub.hub_name %></strong> · <%= hub.location_name %><%= hub.area ? `, ${hub.area}` : '' %> · <%= hub.is_active ? 'Active' : 'Inactive' %></li><% }) %></ul><% } else { %><p>No hubs yet. Add the first one below.</p><% } %></section>
+<form class="project-create-form panel" method="post" action="/admin/hubs"><input type="hidden" name="token" value="<%= token %>">
+<label>Hub name<input name="hub_name" maxlength="150" required value="<%= values.hub_name || '' %>" placeholder="Honiara Central Hub"></label>
+<label>Location name<input name="location_name" maxlength="180" required value="<%= values.location_name || '' %>" placeholder="Honiara"></label>
+<label>Area (optional)<input name="area" maxlength="100" value="<%= values.area || '' %>" placeholder="Guadalcanal"></label>
+<label>Latitude<input type="number" name="latitude" min="-13" max="-4" step="0.000001" required value="<%= values.latitude || '' %>"></label>
+<label>Longitude<input type="number" name="longitude" min="154" max="171" step="0.000001" required value="<%= values.longitude || '' %>"></label>
+<div class="wide form-actions"><a href="/admin/projects/new">Back</a><button class="button button-dark" type="submit">Add hub</button></div>
+</form></main></div><script src="/js/site.js" defer></script></body></html>

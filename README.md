@@ -56,7 +56,8 @@ credentials in this README or commit `.env.local`.
    - `database/sql/migrations/002_field_consent_capture.sql`
    - `database/sql/migrations/003_field_photo_storage.sql`
    - `database/sql/migrations/004_field_fractional_hours.sql`
-   - `database/sql/add-public-impact-map.sql`
+   - `database/sql/migrations/005_project_sites.sql`
+   - `database/sql/migrations/006_project_hubs.sql`
    - `database/sql/add-about-content.sql`
    - `database/sql/extend-page-content.sql`
    - `database/sql/add-cognito-staff-identity.sql`
