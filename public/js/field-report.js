@@ -16,6 +16,11 @@
   const photoName = form.querySelector("[data-entry-photo-name]");
   const consentSection = form.querySelector("[data-entry-consent]");
   const consentInput = form.querySelector("[data-entry-consent-input]");
+  const consentNameInput = form.querySelector("[data-consent-name]");
+  const consentDateInput = form.querySelector("[data-consent-date]");
+  const consentMinorInput = form.querySelector("[data-consent-minor]");
+  const guardianField = form.querySelector("[data-guardian-field]");
+  const guardianNameInput = form.querySelector("[data-guardian-name]");
   let savedPhotoExists = false;
   let savedPhotoBytes = 0;
   let photoWasRemoved = false;
@@ -29,7 +34,6 @@
     pillar: form.elements.pillar,
     entryType: typeInput,
     entryDate: form.elements.entryDate,
-    reviewStatus: form.elements.reviewStatus,
     peopleServed: form.elements.peopleServed,
     employeesCount: form.elements.employeesCount,
     hoursWorked: form.elements.hoursWorked,
@@ -41,6 +45,7 @@
     const now = new Date();
     const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     fields.entryDate.value = localDate;
+    if (consentDateInput && !consentDateInput.value) consentDateInput.value = localDate;
   };
 
   const encodeJpeg = (canvas, quality) => new Promise((resolve, reject) => {
@@ -101,7 +106,16 @@
     const consentNeeded = typeInput.value === "story" || photoInput.files.length > 0 || savedPhotoExists;
     consentSection.hidden = !consentNeeded;
     consentInput.required = consentNeeded;
-    if (!consentNeeded) consentInput.checked = false;
+    consentNameInput.required = consentNeeded;
+    consentDateInput.required = consentNeeded;
+    guardianField.hidden = !consentNeeded || !consentMinorInput.checked;
+    guardianNameInput.required = consentNeeded && consentMinorInput.checked;
+    if (!consentNeeded) {
+      consentInput.checked = false;
+      consentNameInput.value = "";
+      consentMinorInput.checked = false;
+      guardianNameInput.value = "";
+    }
   };
 
   const showPhoto = (blob, name) => {
@@ -160,7 +174,6 @@
         fields.project.value = "west-honiara-housing";
         fields.entryType.value = "visit";
         fields.entryDate.value = "2026-11-30";
-        fields.reviewStatus.value = "pending";
         showTypeFields();
         fields.pillar.value = "Clean water & shelter";
         message.textContent = "Sample entry opened. Save it to keep an editable draft on this device.";
@@ -175,6 +188,10 @@
     }
     Object.entries(fields).forEach(([key, input]) => { input.value = draft[key] ?? ""; });
     consentInput.checked = Boolean(draft.consent);
+    consentNameInput.value = draft.consentName || "";
+    consentDateInput.value = draft.consentDate || "";
+    consentMinorInput.checked = Boolean(draft.isMinor);
+    guardianNameInput.value = draft.guardianName || "";
     showTypeFields();
     form.dataset.draftId = draft.id;
     form.querySelector(".report-save-button").textContent = "Save changes";
@@ -259,43 +276,35 @@
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (photoProcessing) {
-      message.textContent = "Please wait while the photo is prepared.";
-      return;
-    }
+    if (photoProcessing) { message.textContent = "Please wait while the photo is prepared."; return; }
+    const submitting = event.submitter?.value === "submit_review";
+    if (submitting && !form.reportValidity()) return;
     const selectedProject = fields.project.selectedOptions[0];
     const id = form.dataset.draftId || makeId();
     const saveButton = form.querySelector(".report-save-button");
-    saveButton.disabled = true;
-    saveButton.textContent = "Saving…";
+    const submitButton = form.querySelector(".report-submit-button");
     const draft = {
-      id,
-      project: fields.project.value,
-      pillar: fields.pillar.value,
-      projectName: selectedProject.textContent.trim(),
-      entryType: fields.entryType.value,
-      entryDate: fields.entryDate.value,
-      reviewStatus: fields.reviewStatus.value,
-      consent: consentInput.checked,
-      peopleServed: fields.peopleServed.value,
-      employeesCount: fields.employeesCount.value,
-      hoursWorked: fields.hoursWorked.value,
-      monthlyRevenue: fields.monthlyRevenue.value,
-      fieldNote: fields.fieldNote.value.trim(),
-      title: entryTypeName(fields.entryType.value),
+      id, project: fields.project.value, pillar: fields.pillar.value,
+      projectName: selectedProject?.textContent.trim() || "", entryType: fields.entryType.value,
+      entryDate: fields.entryDate.value, consent: consentInput.checked,
+      consentName: consentNameInput.value.trim(), consentDate: consentDateInput.value,
+      isMinor: consentMinorInput.checked, guardianName: guardianNameInput.value.trim(),
+      peopleServed: fields.peopleServed.value, employeesCount: fields.employeesCount.value,
+      hoursWorked: fields.hoursWorked.value, monthlyRevenue: fields.monthlyRevenue.value,
+      fieldNote: fields.fieldNote.value.trim(), title: entryTypeName(fields.entryType.value),
       updatedAt: new Date().toISOString()
     };
     const drafts = readDrafts().filter((item) => item.id !== id);
     drafts.unshift(draft);
+    saveButton.disabled = true;
+    submitButton.disabled = true;
+    saveButton.textContent = submitting ? "Submitting…" : "Saving…";
     try {
       await photoRestorePromise;
       const photoBytes = photoWasRemoved ? 0 : (compressedPhoto?.size ?? savedPhotoBytes);
-      const metadataBytes = photoBytes
-        ? new TextEncoder().encode(JSON.stringify({ id, name: compressedPhoto?.name || "photo.jpg", type: "image/jpeg" })).length
-        : 0;
-      const totalBytes = new TextEncoder().encode(JSON.stringify(draft)).length + photoBytes + metadataBytes;
-      if (totalBytes >= MAX_DRAFT_BYTES) {
-        throw new Error("The entry is over the size limit.");
+      const metadataBytes = photoBytes ? new TextEncoder().encode(JSON.stringify({ id, name: compressedPhoto?.name || "photo.jpg", type: "image/jpeg" })).length : 0;
+      if (new TextEncoder().encode(JSON.stringify(draft)).length + photoBytes + metadataBytes >= MAX_DRAFT_BYTES) {
+        throw new Error("The entry is over 1 MB. Please shorten the notes or choose a smaller photo.");
       }
       if (photoWasRemoved) await removePhoto(id);
       else if (compressedPhoto) await savePhoto(id, compressedPhoto);
@@ -307,6 +316,36 @@
       const url = new URL(window.location.href);
       url.searchParams.set("draftId", id);
       window.history.replaceState({}, "", url);
+
+      if (submitting) {
+        const photoRecord = savedPhotoExists ? await getPhoto(id) : null;
+        const photoData = photoRecord?.blob ? await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(new Error("The photo could not be prepared for upload."));
+          reader.readAsDataURL(photoRecord.blob);
+        }) : "";
+        const response = await fetch("/field/entries", {
+          method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            submissionId: id, projectId: fields.project.value, entryType: fields.entryType.value,
+            entryDate: fields.entryDate.value, peopleServed: fields.peopleServed.value,
+            employeesCount: fields.employeesCount.value, hoursWorked: fields.hoursWorked.value,
+            monthlyRevenue: fields.monthlyRevenue.value, fieldNote: fields.fieldNote.value.trim(), photoData,
+            consent: consentInput.checked, consentName: consentNameInput.value.trim(),
+            consentDate: consentDateInput.value, isMinor: consentMinorInput.checked,
+            guardianName: guardianNameInput.value.trim()
+          })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || result.ok !== true) throw new Error(result.error || "The entry could not be submitted.");
+        writeDrafts(readDrafts().filter((item) => item.id !== id));
+        if (savedPhotoExists) await removePhoto(id);
+        message.classList.remove("error");
+        message.textContent = `Entry #${result.entryId} was submitted for review.`;
+        window.location.assign("/field/entries");
+        return;
+      }
       saveButton.textContent = "Save changes";
       message.classList.remove("error");
       message.textContent = savedPhotoExists
@@ -314,12 +353,11 @@
         : "Entry saved on this device. You can open it again from Home.";
     } catch (error) {
       message.classList.add("error");
-      message.textContent = error.message === "The entry is over the size limit."
-        ? "This entry is over 1 MB. Please shorten the notes or choose a smaller photo."
-        : "Could not save this entry. Please check your device storage and try again.";
+      message.textContent = error.message || "Could not save this entry. Please try again.";
       saveButton.textContent = form.dataset.draftId ? "Save changes" : "Save draft";
     } finally {
       saveButton.disabled = false;
+      submitButton.disabled = false;
       updateConsent();
     }
   });
