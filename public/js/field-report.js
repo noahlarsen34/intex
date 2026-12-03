@@ -280,6 +280,14 @@
     updateConsent();
   };
 
+  const syncChoiceCards = select => {
+    form.querySelectorAll(`[data-choice-field="${select.name}"]`).forEach(button => {
+      const selected = button.dataset.choiceValue === select.value;
+      button.setAttribute("aria-pressed", String(selected));
+      button.classList.toggle("selected", selected);
+    });
+  };
+
   const restorePhoto = async (id) => {
     const version = photoProcessVersion;
     try {
@@ -338,6 +346,8 @@
     if (interruptedLocationRequest) void persistLocation(draft.id);
     showTypeFields();
     projectUnavailable = Boolean(draft.project && !fields.project.value);
+    syncChoiceCards(fields.project);
+    syncChoiceCards(fields.entryType);
     if (projectUnavailable) {
       message.textContent = "This draft's project is no longer available. Choose a current project before continuing.";
       message.classList.add("error");
@@ -362,9 +372,21 @@
   });
   if (!fields.entryDate.value) setToday();
   typeInput.addEventListener("change", showTypeFields);
+  form.querySelectorAll("[data-choice-field]").forEach(button => button.addEventListener("click", () => {
+    const select = form.querySelector(`.report-choice-select[name="${button.dataset.choiceField}"]`);
+    if (!select) return;
+    select.value = button.dataset.choiceValue;
+    syncChoiceCards(select);
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    if (select === typeInput) showTypeFields();
+    updateCompletion();
+  }));
   consentMinorInput.addEventListener("change", updateConsent);
   form.addEventListener("input", updateCompletion);
-  form.addEventListener("change", updateCompletion);
+  form.addEventListener("change", event => {
+    if (event.target.matches(".report-choice-select")) syncChoiceCards(event.target);
+    updateCompletion();
+  });
   updateLocationButton?.addEventListener("click", () => captureLocation(form.dataset.draftId));
   deleteDraftButton.addEventListener("click", async () => {
     const id = form.dataset.draftId;

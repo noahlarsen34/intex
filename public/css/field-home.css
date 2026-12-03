@@ -197,6 +197,8 @@
   border-radius: 50%;
   font-size: 1.15rem;
 }
+.project-icon svg,
+.report-feed-icon svg { display: block; width: 72%; height: 72%; }
 
 .draft-icon.blue-icon,
 .project-icon.blue-icon { background: var(--field-teal); color: #fff; }

@@ -34,7 +34,7 @@
       <div class="reports-feed" data-draft-entries>
         <% draftEntries.forEach(entry => { %>
           <article class="report-feed-card" data-entry-date="<%= entry.date %>">
-            <span class="report-feed-icon <%= entry.project.color %>-icon" aria-hidden="true"><%= entry.project.icon %></span>
+            <%- include('project-icon', { project: entry.project, iconClass: 'report-feed-icon' }) %>
             <div class="report-feed-copy">
               <strong><%= entry.title %></strong>
               <span><%= entry.project.name %> · <%= entry.project.pillar %></span>
@@ -57,7 +57,7 @@
       <div class="reports-feed" data-all-entries>
         <% submittedEntries.forEach(entry => { %>
           <a class="report-feed-card entry-view-link" href="/field/entries/<%= encodeURIComponent(entry.id) %>" data-entry-date="<%= entry.date %>" aria-label="View <%= entry.title %>">
-            <span class="report-feed-icon <%= entry.project.color %>-icon" aria-hidden="true"><%= entry.project.icon %></span>
+            <%- include('project-icon', { project: entry.project, iconClass: 'report-feed-icon' }) %>
             <div class="report-feed-copy">
               <strong><%= entry.title %></strong>
               <span><%= entry.project.name %> · <%= entry.project.pillar %></span>

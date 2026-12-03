@@ -79,10 +79,10 @@ const reviewStatuses = {
   withdrawn: "Consent withdrawn"
 };
 const projectPresentation = pillar => ({
-  Education: { icon: "✦", color: "yellow" },
-  "Basic Human Needs": { icon: "◉", color: "green" },
-  "Job Creation": { icon: "↗", color: "light" }
-}[pillar] || { icon: "◉", color: "blue" });
+  Education: { icon: "book", color: "yellow" },
+  "Basic Human Needs": { icon: "water", color: "green" },
+  "Job Creation": { icon: "star", color: "light" }
+}[pillar] || { icon: "star", color: "blue" });
 
 async function loadProjects(db) {
   if (!db) return [];

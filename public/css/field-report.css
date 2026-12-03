@@ -8,6 +8,27 @@
 .report-field { display: grid; gap: .45rem; min-width: 0; }
 .report-field[hidden], .report-form-section[hidden] { display: none; }
 .report-field-label { color: var(--field-ink); font-size: .8rem; font-weight: 700; }
+.report-choice-group { display: grid; gap: .45rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.report-choice-group legend { padding: 0; color: var(--field-ink); font-size: .8rem; font-weight: 700; }
+.report-choice-hint { margin: -.15rem 0 .2rem; color: var(--field-muted); font-size: .72rem; line-height: 1.4; }
+.report-choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); grid-auto-rows: 1fr; align-items: stretch; gap: .55rem; min-width: 0; padding: .15rem 0 .1rem; }
+.report-choice-select[hidden] { display: none; }
+.report-choice-card { display: block; width: 100%; height: 100%; min-width: 0; padding: 0; border: 0; border-radius: 9px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.report-choice-card-content { display: flex; width: 100%; height: 100%; min-height: 60px; align-items: center; gap: .5rem; padding: .5rem .6rem; border: 1px solid #cbd4d1; border-radius: 8px; background: #fff; transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease; }
+.report-choice-card.selected .report-choice-card-content { border-color: var(--field-teal); background: #edf5f3; box-shadow: inset 0 0 0 1px var(--field-teal); }
+.report-choice-card:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.report-choice-card:hover .report-choice-card-content { border-color: #8aa9a8; }
+.report-choice-card-content .project-icon,
+.entry-type-icon { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 9px; font-size: 1rem; }
+.report-choice-card-content .project-icon, .entry-type-icon { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 7px; font-size: .9rem; }
+.entry-type-icon svg { display: block; width: 20px; height: 20px; }
+.report-choice-card-copy { display: grid; align-content: start; gap: .18rem; min-width: 0; }
+.report-choice-card-copy strong { color: var(--field-ink); font-size: .74rem; line-height: 1.3; overflow-wrap: anywhere; }
+.report-choice-card-copy small { color: var(--field-muted); font-size: .64rem; line-height: 1.3; }
+.entry-type-icon { background: #e5f2f7; color: var(--field-teal); font-weight: 800; }
+.entry-type-icon.people-icon { background: #e6f1ea; color: var(--field-green); }
+.entry-type-icon.business-icon { background: #f5e7c4; color: #6b571e; }
+.entry-type-icon.story-icon { background: #d7e2e3; color: #34585d; }
 .required-star { color: #a33a30; }
 .report-field select, .report-field input, .report-field textarea { width: 100%; min-height: 46px; padding: .65rem .7rem; border: 1px solid #cbd4d1; border-radius: 6px; background: #fff; color: var(--field-ink); font: inherit; font-size: .82rem; }
 .report-field textarea { min-height: 112px; resize: vertical; line-height: 1.45; }
