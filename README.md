@@ -180,13 +180,16 @@ Run each SQL file in pgAdmin Query Tool or with `psql` against the local `intex`
 16. `database/sql/add-field-photo-deletion.sql`
 17. `database/sql/add-public-impact-map.sql`
 18. `database/sql/add-staff-field-access.sql`
-19. `database/sql/add-university-application-tracking.sql`
-20. `database/sql/add-crm-email-history.sql`
-21. `database/sql/add-admin-operational-settings.sql`
+19. `database/sql/migrations/003_university_name.sql`
+20. `database/sql/add-university-application-tracking.sql`
+21. `database/sql/add-crm-email-history.sql`
+22. `database/sql/add-admin-operational-settings.sql`
 
 `setup.sql` creates the base tables. The later scripts add or update features. For an existing database, **do not rerun `setup.sql`**. Review `database/sql/upgrade-existing-database.sql` and apply only the scripts that database still needs. Back up a shared or production database before changing its schema, and have its database administrator apply migrations.
 
 Local-only seed scripts are clearly named `local-*.sql`. They create synthetic sample records and test accounts. Use them only on a local database, never on shared or production data.
+
+After setup or an upgrade, run `npm run db:check:inquiries` (or `npm.cmd run db:check:inquiries` in PowerShell) against the intended environment. This read-only check reports missing inquiry/CRM columns and pillar lookup values, with the relevant migration paths. It does not apply migrations or verify every application feature. `/health/ready` checks database connectivity only; it can pass when the schema is outdated.
 
 ## Main workflows
 
@@ -262,6 +265,7 @@ The VPC template uses `10.20.0.0/16`, distinct from the `10.10.0.0/16` lab netwo
 | Photos fail to upload in production | Check S3 bucket/region settings and the Elastic Beanstalk instance role policy |
 | CRM email does not send | Check `CRM_EMAIL_FROM`, verified SES sender/domain, SES status, and the app's AWS role |
 | AI triage is unavailable | Check `GEMINI_API_KEY`; inquiries should still be saved when AI is unavailable |
+| Inquiry submission says it could not save, while `/health/ready` passes | Run `npm run db:check:inquiries`; missing `university_name` or `university_brief_id` blocks every inquiry type because all inserts include those columns |
 
 ## Handoff and ownership
 
