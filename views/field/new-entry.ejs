@@ -34,18 +34,8 @@
             <select id="report-project" name="project" required>
               <option value="">Choose a project</option>
               <% projects.forEach(project => { %>
-                <option value="<%= project.id ?? project.slug %>"><%= project.name %></option>
+                <option value="<%= project.id %>"><%= project.name %></option>
               <% }); %>
-            </select>
-          </label>
-
-          <label class="report-field" for="report-pillar">
-            <span class="report-field-label">Pillar <span class="required-star" aria-hidden="true">*</span></span>
-            <select id="report-pillar" name="pillar" required>
-              <option value="">Choose a pillar</option>
-              <option>Education</option>
-              <option>Jobs</option>
-              <option>Clean water &amp; shelter</option>
             </select>
           </label>
 
@@ -82,27 +72,31 @@
           </div>
 
           <fieldset class="entry-consent-field" data-entry-consent hidden>
-            <legend>Consent <span class="required-star" aria-hidden="true">*</span></legend>
+            <legend>Consent details</legend>
             <label>
-              <input type="checkbox" name="consent" data-entry-consent-input>
-              <span>I have consent to share this photo or story.</span>
+              <input type="checkbox" name="consentGiven" data-entry-consent-input>
+              <span>Consent was given</span>
             </label>
-          <label class="report-field" for="consenter-name">
-            <span class="report-field-label">Name of person giving consent <span class="required-star" aria-hidden="true">*</span></span>
-            <input id="consenter-name" name="consentName" type="text" maxlength="100" data-consent-name>
-          </label>
-          <label class="report-field" for="consent-date">
-            <span class="report-field-label">Consent date <span class="required-star" aria-hidden="true">*</span></span>
-            <input id="consent-date" name="consentDate" type="date" data-consent-date>
-          </label>
-          <label class="report-field">
-            <input name="isMinor" type="checkbox" data-consent-minor>
-            <span>The person pictured or quoted is under 18.</span>
-          </label>
-          <label class="report-field" data-guardian-field hidden for="guardian-name">
-            <span class="report-field-label">Guardian name <span class="required-star" aria-hidden="true">*</span></span>
-            <input id="guardian-name" name="guardianName" type="text" maxlength="100" data-guardian-name>
-          </label>
+            <label class="report-field" for="consenter-name">
+              <span class="report-field-label">Consenter's name <span class="required-star" aria-hidden="true">*</span></span>
+              <input id="consenter-name" name="consenterName" type="text" maxlength="100" autocomplete="name" required>
+            </label>
+            <label class="report-field" for="consent-date">
+              <span class="report-field-label">Consent date <span class="required-star" aria-hidden="true">*</span></span>
+              <input id="consent-date" name="consentDate" type="date" required>
+            </label>
+            <label class="report-field" for="consenter-is-minor">
+              <span class="report-field-label">Is the person a minor? <span class="required-star" aria-hidden="true">*</span></span>
+              <select id="consenter-is-minor" name="consenterIsMinor" data-consenter-is-minor required>
+                <option value="">Choose an answer</option>
+                <option value="false">No</option>
+                <option value="true">Yes</option>
+              </select>
+            </label>
+            <label class="report-field" for="guardian-name" data-consent-guardian hidden>
+              <span class="report-field-label">Guardian's name <span class="required-star" aria-hidden="true">*</span></span>
+              <input id="guardian-name" name="guardianName" type="text" maxlength="100" autocomplete="name" data-guardian-name>
+            </label>
           </fieldset>
         </fieldset>
 
@@ -121,7 +115,7 @@
 
           <label class="report-field" for="hours-worked" data-report-field="business-metrics" hidden>
             <span class="report-field-label">Hours worked <span class="required-star" aria-hidden="true">*</span></span>
-            <input id="hours-worked" name="hoursWorked" type="number" min="0" step="0.25" inputmode="decimal" placeholder="For example, 4">
+            <input id="hours-worked" name="hoursWorked" type="number" min="0" step="0.01" inputmode="decimal" placeholder="For example, 4 or 4.5">
           </label>
 
           <label class="report-field" for="monthly-revenue" data-report-field="business-metrics" hidden>
@@ -135,10 +129,12 @@
           </label>
         </fieldset>
 
+        <% if (projectDataUnavailable || !projects.length) { %><p class="report-form-message error" role="alert"><%= projectDataUnavailable ? 'Project data is currently unavailable. Please try again later.' : 'No project records are available yet.' %></p><% } %>
         <p class="report-form-message" data-report-message role="status" aria-live="polite"></p>
+        <p class="entry-completion-indicator incomplete" data-entry-completion role="status" aria-live="polite"><span aria-hidden="true">×</span> Incomplete — fill in the required fields</p>
         <div class="report-form-actions">
-          <button class="report-save-button" type="submit" name="intent" value="save_draft">Save draft</button>
-          <button class="report-submit-button" type="submit" name="intent" value="submit_review">Submit for review</button>
+          <button class="report-save-button" type="submit">Save draft</button>
+          <button class="report-delete-button" type="button" data-delete-field-draft hidden>Delete draft</button>
           <a class="report-cancel-link" href="/field">Cancel</a>
         </div>
       </form>
@@ -146,7 +142,10 @@
   </main>
 
   <%- include('project-nav', { active: '' }) %>
+  <script src="/js/field-entry-store.js" defer></script>
   <script src="/js/field-drafts.js" defer></script>
   <script src="/js/field-report.js" defer></script>
+  <script src="/js/register-field-sw.js" defer></script>
+  <script src="/js/field-sync.js" defer></script>
 </body>
 </html>

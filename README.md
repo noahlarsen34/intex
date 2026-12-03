@@ -52,6 +52,10 @@ credentials in this README or commit `.env.local`.
 
    - `database/sql/setup.sql`
    - `database/sql/migrations/001_field_offline_foundation.sql`
+   - `database/sql/migrations/002_field_consent_capture.sql`
+   - `database/sql/migrations/003_field_photo_storage.sql`
+   - `database/sql/migrations/004_field_fractional_hours.sql`
+   - `database/sql/add-public-impact-map.sql`
    - `database/sql/add-about-content.sql`
    - `database/sql/extend-page-content.sql`
    - `database/sql/add-cognito-staff-identity.sql`
@@ -68,6 +72,25 @@ credentials in this README or commit `.env.local`.
    For pgAdmin, open the `intex` database, open **Query Tool**, then open and run
    each file in order. The session table, `app_sessions`, is created automatically
    the first time the app saves a session.
+
+## Field draft sync
+
+Completed drafts are stored in IndexedDB alongside photos and posted to the
+authenticated field API when the sync server and database are reachable. The
+app probes `/health/ready` on startup, when connectivity returns, when it becomes
+visible, and once per minute while open. On browsers with one-off Background
+Sync, the service worker can also retry the queue after the app closes; browsers
+control when this happens, so the in-app retry remains as a fallback. Incomplete
+drafts stay on the device. Server inserts use a stable submission UUID so retries
+do not create duplicate entries. Photos remain in IndexedDB until upload succeeds,
+and a retry sends the whole compressed photo again rather than resuming partway.
+Existing drafts are copied from `localStorage` into IndexedDB on the next field
+app visit.
+
+For local development, photo files use disk storage under `var/field-media/`
+(ignored by Git). `FIELD_PHOTO_STORAGE=local` selects this mode explicitly.
+The production S3 adapter has not been connected; do not deploy photo syncing
+until the AWS owner confirms the existing bucket integration and credentials.
 
 5. Configure Cognito staff sign-in in `.env.local`:
    To add a project to the public map, set `project_public_description`,
