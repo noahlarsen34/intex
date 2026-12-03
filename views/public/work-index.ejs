@@ -1,7 +1,7 @@
 <% const workSections = [
-  { id: 'basic-human-needs', heading: content.needsHeading, intro: content.needsIntro, detail: content.needsDetail, image: '/images/water-tank.jpg', alt: 'A water tank at a community installation' },
-  { id: 'education', heading: content.educationHeading, intro: content.educationIntro, detail: content.educationDetail, image: '/images/education.jpg', alt: 'Students and adults gathered in a classroom' },
-  { id: 'job-creation', heading: content.jobsHeading, intro: content.jobsIntro, detail: content.jobsDetail, image: '/images/business-class.jpg', alt: 'Participants gathered for a small business class' }
+  { id: 'basic-human-needs', pillarName: 'Basic Human Needs', heading: content.needsHeading, intro: content.needsIntro, detail: content.needsDetail, image: '/images/water-tank.jpg', alt: 'A water tank at a community installation' },
+  { id: 'education', pillarName: 'Education', heading: content.educationHeading, intro: content.educationIntro, detail: content.educationDetail, image: '/images/education.jpg', alt: 'Students and adults gathered in a classroom' },
+  { id: 'job-creation', pillarName: 'Job Creation', heading: content.jobsHeading, intro: content.jobsIntro, detail: content.jobsDetail, image: '/images/business-class.jpg', alt: 'Participants gathered for a small business class' }
 ]; %>
 <%- include('../partials/public-header', { workPage: true }) %>
 <%- include('../partials/content-preview') %>
@@ -31,6 +31,13 @@
           <% } %>
         </div>
         <img loading="lazy" decoding="async" src="<%= section.image %>" alt="<%= section.alt %>">
+        <% const sectionProjects = (typeof workProjects === 'undefined' ? [] : workProjects).filter(project => project.pillar_name === section.pillarName); %>
+        <div class="work-projects" aria-label="In-progress <%= section.heading %> projects">
+          <h3>Projects in progress</h3>
+          <% if (sectionProjects.length) { %><div class="work-project-grid"><% sectionProjects.forEach(project => { %>
+            <a class="work-project-card" href="<%= project.infoUrl %>"><span class="work-project-status"><%= project.status %></span><strong><%= project.project_name %></strong><% if (project.location) { %><span><%= project.area ? `${project.location}, ${project.area}` : project.location %></span><% } %><p><%= project.description %></p><span class="work-project-link">View project info <span aria-hidden="true">→</span></span></a>
+          <% }); %></div><% } else { %><p class="work-project-empty">No published projects in progress for this focus area yet.</p><% } %>
+        </div>
       </section>
     <% } %>
   </div>

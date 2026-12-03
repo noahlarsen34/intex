@@ -11,7 +11,10 @@ const prefix = "field-photos/";
 let s3Client;
 
 function canonicalKey(key) {
-  const match = /^(?:field-photos\/)?(\d+)\.jpg$/.exec(String(key || ""));
+  const value = String(key || "");
+  const projectMatch = /^project-photos\/(\d+)\.jpg$/.exec(value);
+  if (projectMatch) return mode === "s3" ? value : `project-photos/${projectMatch[1]}.jpg`;
+  const match = /^(?:field-photos\/)?(\d+)\.jpg$/.exec(value);
   if (!match) throw new Error("Invalid field photo storage key.");
   return mode === "s3" ? `${prefix}${match[1]}.jpg` : `${match[1]}.jpg`;
 }
@@ -20,8 +23,13 @@ function keyFor(mediaId, existingKey = null) {
   return canonicalKey(existingKey || `${mediaId}.jpg`);
 }
 
+function projectKeyFor(photoId) {
+  if (!Number.isSafeInteger(Number(photoId)) || Number(photoId) < 1) throw new Error("Invalid project photo ID.");
+  return mode === "s3" ? `project-photos/${Number(photoId)}.jpg` : `project-photos/${Number(photoId)}.jpg`;
+}
+
 function localPath(key) {
-  const resolved = path.resolve(localDirectory, path.basename(canonicalKey(key)));
+  const resolved = path.resolve(localDirectory, canonicalKey(key));
   if (!resolved.startsWith(`${localDirectory}${path.sep}`)) throw new Error("Invalid field photo storage key.");
   return resolved;
 }
@@ -37,7 +45,7 @@ function getS3() {
 async function put(key, data) {
   const storageKey = canonicalKey(key);
   if (mode === "local") {
-    await fs.promises.mkdir(localDirectory, { recursive: true });
+    await fs.promises.mkdir(path.dirname(localPath(storageKey)), { recursive: true });
     const destination = localPath(storageKey);
     const temporary = `${destination}.${randomUUID()}.tmp`;
     try {
@@ -93,4 +101,4 @@ async function remove(key) {
     { abortSignal: AbortSignal.timeout(10000) });
 }
 
-module.exports = { mode, keyFor, put, createReadStream, remove };
+module.exports = { mode, keyFor, projectKeyFor, put, createReadStream, remove };

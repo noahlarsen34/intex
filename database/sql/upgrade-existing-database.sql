@@ -147,6 +147,12 @@ UPDATE inquiries SET triage_review_status = 'approved' WHERE triage_review_statu
 ALTER TABLE inquiries ALTER COLUMN triage_review_status SET DEFAULT 'pending';
 ALTER TABLE inquiries ALTER COLUMN triage_review_status SET NOT NULL;
 
+COMMENT ON COLUMN inquiries.inquiry_type IS 'Current inquiry type selected by the submitter and editable by staff.';
+COMMENT ON COLUMN inquiries.triage_pillar IS 'Current triage pillar; initially set by AI and editable by staff.';
+COMMENT ON COLUMN inquiries.triage_value IS 'Current likely value; initially set by AI and editable by staff.';
+COMMENT ON COLUMN inquiries.triage_spam IS 'Current spam flag; initially set by AI and editable by staff.';
+COMMENT ON COLUMN inquiries.assigned_owner_id IS 'Current suggested or staff-selected inquiry owner.';
+
 DO $$ BEGIN
     ALTER TABLE inquiries ADD CONSTRAINT inquiries_triage_pillar_check
         CHECK (triage_pillar IS NULL OR triage_pillar IN ('Education', 'Basic Human Needs', 'Job Creation'));
@@ -315,6 +321,11 @@ ALTER TABLE projects_businesses
 
 CREATE INDEX IF NOT EXISTS projects_businesses_hub_idx ON projects_businesses (hub_id);
 
+-- migrations/007_field_gps_capture.sql
+ALTER TABLE public.field_entries
+    ADD COLUMN IF NOT EXISTS gps_accuracy_m DECIMAL(8, 2),
+    ADD COLUMN IF NOT EXISTS gps_captured_at TIMESTAMPTZ;
+
 -- add-public-impact-map.sql
 -- Public map metadata is maintained by administrators. A project appears only
 -- when it is published and its project-level location and public description
@@ -340,5 +351,20 @@ CREATE INDEX IF NOT EXISTS media_consent_active_entry_idx
 ALTER TABLE public.media_consent
     ADD COLUMN IF NOT EXISTS photo_expected BOOLEAN,
     ADD COLUMN IF NOT EXISTS photo_deleted_at TIMESTAMPTZ;
+
+-- add-crm-overdue-reminders.sql
+ALTER TABLE public.inquiries
+    ADD COLUMN IF NOT EXISTS overdue_reminder_sent_at TIMESTAMPTZ;
+-- Project photos uploaded by administrators from the project create/edit form.
+CREATE TABLE IF NOT EXISTS project_photos (
+    photo_id SERIAL PRIMARY KEY,
+    project_id INT NOT NULL REFERENCES projects_businesses(project_id) ON DELETE CASCADE,
+    storage_key TEXT UNIQUE,
+    caption VARCHAR(250),
+    uploaded_by_user_id INT REFERENCES users(user_id) ON DELETE SET NULL,
+    uploaded_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS project_photos_project_idx
+    ON project_photos (project_id, uploaded_at, photo_id);
 
 COMMIT;

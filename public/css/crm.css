@@ -36,6 +36,7 @@
 .crm button.crm-danger { background: #8b302b; }
 .crm a:not(.crm-button) { color: var(--blue); text-decoration: underline; }
 .crm-table { overflow-x: auto; }
+.document-request-message { min-width: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .crm-row-actions { text-align: right; white-space: nowrap; }
 .crm-email-form textarea { min-height: 14rem; }
 .crm-section-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
@@ -51,6 +52,7 @@
 .crm-settings-section legend { padding: 0 .4rem; font-weight: 700; }
 .crm-settings-section p, .crm-settings-section small { margin: 0; color: #526170; }
 .audit-history { margin-top: 1rem; }
+.crm .audit-history { padding: 1.2rem; }
 .audit-history summary { cursor: pointer; }
 .audit-history summary small { color: #526170; font-weight: 400; }
 .audit-history > p { color: #526170; }

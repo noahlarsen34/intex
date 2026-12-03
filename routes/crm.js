@@ -1,6 +1,7 @@
 const router = require("express").Router();
 const { randomBytes } = require("node:crypto");
 const { sendCrmEmail } = require("./crmEmail");
+const { day, isResponseOverdue } = require("./crmResponseDeadline");
 const universityBriefs = require("./universityBriefs");
 const { loadOperationalSettings, renderEmailTemplate, appendSignature } = require("./operationalSettings");
 
@@ -13,16 +14,6 @@ const base = "/admin/inquiries";
 const text = (value, max) => typeof value === "string" ? value.trim().slice(0, max) : "";
 const id = value => /^\d+$/.test(value || "") && Number(value) <= 2147483647 ? Number(value) : null;
 const list = value => Array.isArray(value) ? value : value ? [value] : [];
-const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Guadalcanal", year: "numeric", month: "2-digit", day: "2-digit" });
-
-function responseDue(submittedAt, businessDays = 5) {
-  const date = new Date(day.format(new Date(submittedAt)) + "T00:00:00Z");
-  for (let weekdays = 0; weekdays < businessDays;) {
-    date.setUTCDate(date.getUTCDate() + 1);
-    if (date.getUTCDay() !== 0 && date.getUTCDay() !== 6) weekdays++;
-  }
-  return date.toISOString().slice(0, 10);
-}
 
 function owners(db) {
   return db("users as u").join("roles as r", "r.role_id", "u.role_id")
@@ -82,7 +73,7 @@ if (universityBriefs.some(brief => brief.id === filters.brief)) {
   let rows = (await query).map(row => ({
     ...row,
     university_brief_title: universityBriefs.find(brief => brief.id === row.university_brief_id)?.title || "",
-    overdue: !row.first_response_at && !["Closed", "Partner/Donor"].includes(row.inquiry_status) && responseDue(row.submitted_at, operationalSettings.crmResponseSlaDays) < today,
+    overdue: isResponseOverdue(row, operationalSettings.crmResponseSlaDays, today),
     followUpDue: row.inquiry_status !== "Closed" && row.follow_up_date && row.follow_up_date <= today
   }));
   if (filters.needs === "attention") rows = rows.filter(row => row.overdue || row.followUpDue || !row.assigned_owner_id && row.inquiry_status === "New");
@@ -102,8 +93,20 @@ if (universityBriefs.some(brief => brief.id === filters.brief)) {
     ].map(row => row.map(cell).join(",")).join("\r\n"));
   }
   const [staff, pillars] = await Promise.all([owners(db), db("pillars").orderBy("pillar_name")]);
-  res.render("admin/inquiries", { title: "Relationships", rows, filters, owners: staff, pillars, universityBriefs,
+  let documentRequests = [], documentRequestError = null;
+  if (res.locals.isAdmin) {
+    try {
+      documentRequests = await db("accountability_document_requests")
+        .select("request_id", "name", "email", "organization", "requested", "message", "status", "submitted_at")
+        .orderBy("submitted_at", "desc");
+    } catch (error) {
+      documentRequestError = "Document requests are currently unavailable.";
+      console.error("Admin document requests query failed:", error.code || error.name);
+    }
+  }
+  res.render("admin/inquiries", { title: "Review Inquiry Forms", rows, filters, owners: staff, pillars, universityBriefs,
     responseSlaDays: operationalSettings.crmResponseSlaDays,
+    documentRequests, documentRequestError,
     exportQuery: new URLSearchParams(filters).toString() });
 }
 

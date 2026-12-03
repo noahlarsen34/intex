@@ -10,48 +10,20 @@
       <p>See how project reports are submitted and reviewed, what information is currently available, and how to request supporting documents.</p>
       <a class="button button-yellow" href="/projects-map">Explore the Impact Map</a>
     </div>
-    <aside class="map-project-detail" aria-label="Browse and filter map projects">
-      <div class="map-project-browser-heading"><span class="eyebrow">Browse projects</span><h3>Projects on the map</h3><p id="map-project-count" role="status" aria-live="polite"><%= publicMapProjects.length ? `Showing all ${publicMapProjects.length} projects` : 'No published projects yet' %></p></div>
-      <div class="map-project-filters">
-        <label for="map-area-filter">Location<select id="map-area-filter"><option value="">All locations</option><% mapLocations.forEach(location => { %><option value="<%= location %>"><%= location %></option><% }); %></select></label>
-        <label for="map-pillar-filter">Project Type<select id="map-pillar-filter"><option value="">All project types</option><% ['Clean Water', 'Education', 'Job Creation', 'Shelter Improvement'].forEach(type => { %><option value="<%= type %>"><%= type %></option><% }); %></select></label>
-      </div>
-      <div class="map-project-results" id="map-project-results" aria-label="Projects matching the selected filters">
-        <% publicMapProjects.forEach((project) => { %>
-          <article class="map-project-item" data-project-item="<%= project.project_id %>">
-          <button class="map-project-card" type="button" data-project-id="<%= project.project_id %>" data-location="<%= project.location || '' %>" data-project-type="<%= project.project_type %>" aria-pressed="false">
-            <span class="map-project-card-heading"><span class="project-category"><%= project.project_type %></span><span class="map-project-card-status"><%= project.status %></span></span>
-            <% if (project.image_url) { %><img class="map-project-card-image" src="<%= project.image_url %>" alt="" loading="lazy" decoding="async"><% } %>
-            <strong class="map-project-card-title"><%= project.project_name %></strong>
-            <span class="map-project-card-description"><%= project.description %></span>
-            <span class="map-project-card-location"><%= project.area ? `${project.location} · ${project.area}` : project.location %></span>
-            <span class="map-project-card-metrics"><% if (project.people_served !== null && project.people_served !== undefined) { %><span><strong><%= project.people_served %></strong> people served</span><% } %><% if (project.employees_count !== null && project.employees_count !== undefined) { %><span><strong><%= project.employees_count %></strong> local employees</span><% } %><% if (project.last_updated) { %><span>Updated <%= new Date(project.last_updated).toLocaleDateString('en-US', { timeZone: 'UTC' }) %></span><% } %></span>
-          </button>
-          <div class="map-project-actions">
-            <button class="map-action-button map-view-on-map" type="button" data-select-project="<%= project.project_id %>">View on map</button>
-            <% if (publicMapSites.filter(site => String(site.project_id) === String(project.project_id)).length > 1) { %><button class="map-action-button map-sites-toggle" type="button" data-site-project-id="<%= project.project_id %>" aria-pressed="false">Show Individual Sites</button><% } %>
-            <a class="map-action-button map-project-info" href="<%= project.business_slug ? `/our-businesses/${project.business_slug}` : `/impact/projects/${project.project_id}` %>">View Project Info</a>
-          </div>
-          </article>
-        <% }); %>
-        <p class="map-project-empty" id="map-project-empty"<%= publicMapProjects.length ? ' hidden' : '' %>><%= projectMapState === 'database-migration-needed' ? 'Run the impact map migration to load projects.' : projectMapState === 'database-unavailable' ? 'The project database is currently unavailable.' : 'No projects match these filters.' %></p>
-      </div>
-    </aside>
-  </div>
-  <script type="application/json" id="impact-map-project-data"><%- JSON.stringify(publicMapProjects).replace(/</g, '\\u003c') %></script>
-  <script type="application/json" id="impact-map-site-data"><%- JSON.stringify(publicMapSites).replace(/</g, '\\u003c') %></script>
-  <script src="/js/impact-map.js" defer></script>
-</section>
+  </header>
 <section class="featured-impact section-pad">
   <div class="section-heading row-heading"><div><span class="eyebrow"><%= content.fromTheField %></span><h2><%= content.featuredProjectsStories %></h2></div><a class="text-link" href="/our-work"><%= content.exploreAllFocusAreas %></a></div>
   <p class="preview-disclaimer"><%= content.theseCardsUseIllustrativeProject %></p>
   <div class="featured-project-grid">
-    <article class="featured-project-card"><img loading="lazy" decoding="async" src="/images/education.jpg" alt="Students gathered in a classroom"><div class="featured-project-copy"><span class="project-category"><%= content.educationIllustrative %></span><h3><%= content.schoolFeesAndLearningEssentials %></h3><p><%= content.educationSupportHelpsChildrenStay %></p><div class="project-outcome"><strong><%= content.metric977 %></strong><span><%= content.childrenKeptInSchoolThis %></span></div><p class="project-location"><%= content.honiaraAndSurroundingCommunitiesSample %></p><a href="#impact-map" class="text-link"><%= content.viewOnTheMap %></a></div></article>
-    <article class="featured-project-card"><img loading="lazy" decoding="async" src="/images/water-tank.jpg" alt="A household water tank installation"><div class="featured-project-copy"><span class="project-category"><%= content.cleanWaterIllustrative %></span><h3><%= content.waterAndSanitationAtHome %></h3><p><%= content.householdWashStationsCombineWater %></p><div class="project-outcome"><strong><%= content.metric105 %></strong><span><%= content.stationsServing450People %></span></div><p class="project-location"><%= content.malaitaProvinceSampleLocation %></p><a href="#impact-map" class="text-link"><%= content.viewOnTheMap %></a></div></article>
-    <article class="featured-project-card"><img loading="lazy" decoding="async" src="/images/business-class.jpg" alt="Community members participating in a business class"><div class="featured-project-copy"><span class="project-category"><%= content.localLivelihoodsIllustrative %></span><h3><%= content.aJobFirstPathTo %></h3><p><%= content.afterLearningFromMicroloanPrograms %></p><div class="project-outcome"><strong><%= content.metric110 %></strong><span><%= content.localEmployees2 %></span></div><p class="project-location"><%= content.honiaraSampleLocation %></p><a href="#impact-map" class="text-link"><%= content.viewOnTheMap %></a></div></article>
+    <article class="featured-project-card"><img loading="lazy" decoding="async" src="/images/education.jpg" alt="Students gathered in a classroom"><div class="featured-project-copy"><span class="project-category"><%= content.educationIllustrative %></span><h3><%= content.schoolFeesAndLearningEssentials %></h3><p><%= content.educationSupportHelpsChildrenStay %></p><div class="project-outcome"><strong><%= content.metric977 %></strong><span><%= content.childrenKeptInSchoolThis %></span></div><p class="project-location"><%= content.honiaraAndSurroundingCommunitiesSample %></p><a href="/projects-map" class="text-link"><%= content.viewOnTheMap %></a></div></article>
+    <article class="featured-project-card"><img loading="lazy" decoding="async" src="/images/water-tank.jpg" alt="A household water tank installation"><div class="featured-project-copy"><span class="project-category"><%= content.cleanWaterIllustrative %></span><h3><%= content.waterAndSanitationAtHome %></h3><p><%= content.householdWashStationsCombineWater %></p><div class="project-outcome"><strong><%= content.metric105 %></strong><span><%= content.stationsServing450People %></span></div><p class="project-location"><%= content.malaitaProvinceSampleLocation %></p><a href="/projects-map" class="text-link"><%= content.viewOnTheMap %></a></div></article>
+    <article class="featured-project-card"><img loading="lazy" decoding="async" src="/images/business-class.jpg" alt="Community members participating in a business class"><div class="featured-project-copy"><span class="project-category"><%= content.localLivelihoodsIllustrative %></span><h3><%= content.aJobFirstPathTo %></h3><p><%= content.afterLearningFromMicroloanPrograms %></p><div class="project-outcome"><strong><%= content.metric110 %></strong><span><%= content.localEmployees2 %></span></div><p class="project-location"><%= content.honiaraSampleLocation %></p><a href="/projects-map" class="text-link"><%= content.viewOnTheMap %></a></div></article>
   </div>
 </section>
-<section class="impact-process section-pad"><div class="section-heading"><span class="eyebrow eyebrow-light"><%= content.howSupportCreatesImpact %></span><h2><%= content.fromPartnershipToPublicUpdate %></h2><p><%= content.eachPublicResultShouldHave %></p></div><ol class="impact-process-list"><li><span>01</span><strong><%= content.supportersPartners %></strong></li><li><span>02</span><strong><%= content.projectPlanning %></strong></li><li><span>03</span><strong><%= content.resourceDistribution %></strong></li><li><span>04</span><strong><%= content.fieldImplementation %></strong></li><li><span>05</span><strong><%= content.fieldReportsSubmitted %></strong></li><li><span>06</span><strong><%= content.administrativeVerification %></strong></li><li><span>07</span><strong><%= content.publicImpactUpdates %></strong></li></ol></section>
+  <section class="impact-governance section-pad" aria-labelledby="governance-heading">
+    <div><span class="eyebrow eyebrow-light"><%= content.leadershipGovernance %></span><h2 id="governance-heading"><%= content.responsibleStewardshipGroundedLocally %></h2><p><%= content.srCDescribesALocal %></p></div>
+    <aside><span class="governance-status"><%= content.publicDocumentsNotYetProvided %></span><h3><%= content.financialOversightHeading %></h3><p><%= content.financialOversightSummary %></p><p><%= content.leadershipNamesBoardStructureAudits %></p><a class="button button-outline" href="#impact-request"><%= content.requestDocumentation %></a></aside>
+  </section>
 <% const metrics = typeof publicMetrics === 'undefined' ? null : publicMetrics; %>
 <section id="impact-metrics" class="transparency-dashboard section-pad"><div class="section-heading"><span class="eyebrow"><%= content.transparencyDashboard %></span><h2><%= content.whatIsVerifiedAndVisible %></h2><p>Totals below use approved field reports for projects that an administrator has published. People served is a reported total across entries and may include repeat counts.</p></div>
   <% if (metrics?.available) { %>
@@ -65,10 +37,31 @@
     <p class="impact-data-unavailable" role="status">Live field metrics are temporarily unavailable.</p>
   <% } %>
 </section>
-<section class="impact-governance section-pad"><div><span class="eyebrow eyebrow-light"><%= content.leadershipGovernance %></span><h2><%= content.responsibleStewardshipGroundedLocally %></h2><p><%= content.srCDescribesALocal %></p></div><aside><span class="governance-status"><%= content.publicDocumentsNotYetProvided %></span><h3><%= content.financialOversightHeading %></h3><p><%= content.financialOversightSummary %></p><p><%= content.leadershipNamesBoardStructureAudits %></p><a class="button button-outline" href="#impact-request"><%= content.requestDocumentation %></a></aside></section>
-<section class="impact-source-note"><p><%= content.impactFiguresSourceSrC %></p></section>
-<section class="impact-request section-pad"><div><span class="eyebrow"><%= content.needMoreDetail %></span><h2><%= content.requestReportsOrDocumentation %></h2><p><%= content.tellUsWhatInformationWould %></p></div><form class="impact-request-form" id="impact-request-form">
-  <label><%= content.name %><input name="name" autocomplete="name" required></label><label><%= content.email %><input name="email" type="email" autocomplete="email" required></label><label><%= content.organization %><input name="organization" autocomplete="organization"></label><label><%= content.informationRequested %><select name="requested" required><option value=""><%= content.chooseADocumentType %></option><option><%= content.annualReports %></option><option><%= content.financialSummaries %></option><option><%= content.governancePolicies %></option><option><%= content.impactReports %></option><option><%= content.projectInformation %></option><option><%= content.other %></option></select></label><label class="request-message"><%= content.message %><textarea name="message" rows="4" required></textarea></label><button class="button button-dark" type="submit"><%= content.prepareRequestEmail %></button><small><%= content.srCWillNotReceive %></small>
-</form></section>
+  <section class="impact-source-note"><p><%= content.impactFiguresSourceSrC %></p></section>
+  <section class="impact-request section-pad" id="impact-request">
+    <div><span class="eyebrow"><%= content.needMoreDetail %></span><h2><%= content.requestReportsOrDocumentation %></h2><p>Request legal, financial, governance, impact, or project documents. Your request will be sent to our team for review.</p>
+      <% if (typeof requestSubmitted !== 'undefined' && requestSubmitted) { %><p role="status">Your document request has been submitted. Thank you.</p><% } %>
+    </div>
+    <form class="impact-request-form" id="impact-request-form" action="/accountability/document-requests" method="post">
+      <label><%= content.name %><input name="name" autocomplete="name" required></label>
+      <label><%= content.email %><input name="email" type="email" autocomplete="email" required></label>
+      <label><%= content.organization %><input name="organization" autocomplete="organization"></label>
+      <label><%= content.informationRequested %><select name="requested" required>
+        <option value=""><%= content.chooseADocumentType %></option>
+        <option>Annual reports</option>
+        <option>Financial summaries</option>
+        <option>Audit records</option>
+        <option>Charitable registration documents</option>
+        <option>Constitution and governing documents</option>
+        <option>Governance policies</option>
+        <option>Impact reports</option>
+        <option>Project information</option>
+        <option><%= content.other %></option>
+      </select></label>
+      <label class="request-message"><%= content.message %><textarea name="message" rows="4" required></textarea></label>
+      <button class="button button-dark" type="submit">Submit request</button>
+      <small>Your contact details and request will be available to authorized staff.</small>
+    </form>
+  </section>
 </div>
 <%- include('../partials/public-footer') %>

@@ -28,7 +28,7 @@
     </div>
     <div class="business-card-grid">
       <% businesses.filter((business) => business.category === 'SR&C pilot business').forEach((business, index) => { %>
-      <a class="business-card" href="/our-businesses/<%= business.slug %>">
+      <a class="business-card" href="/impact/projects/<%= business.project_id %>">
         <div class="business-card-media" aria-label="Images for <%= business.name %> will be added when approved photos are available" role="img">
           <span class="business-card-number"><%= String(index + 1).padStart(2, '0') %></span>
           <span class="business-card-media-label">Project photos coming soon</span>

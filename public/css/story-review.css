@@ -19,3 +19,11 @@
   object-fit: contain;
 }
 .review-photo-box [hidden] { display: none; }
+
+.review-detail-actions { min-width: 0; }
+.detail-grid { padding-bottom: 0; }
+@media (min-width: 761px) {
+  .detail-grid { grid-template-rows: auto minmax(min-content, 1fr); row-gap: .75rem; }
+  .detail-grid > .consent-panel { grid-column: 2; grid-row: 1 / span 2; }
+  .review-detail-actions { grid-column: 1; grid-row: 2; align-self: end; }
+}

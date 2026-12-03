@@ -149,6 +149,16 @@ CREATE TABLE projects_businesses (
     project_is_published BOOLEAN NOT NULL DEFAULT FALSE
 );
 
+CREATE TABLE project_photos (
+    photo_id SERIAL PRIMARY KEY,
+    project_id INT NOT NULL REFERENCES projects_businesses(project_id) ON DELETE CASCADE,
+    storage_key TEXT UNIQUE,
+    caption VARCHAR(250),
+    uploaded_by_user_id INT REFERENCES users(user_id) ON DELETE SET NULL,
+    uploaded_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX project_photos_project_idx ON project_photos (project_id, uploaded_at, photo_id);
+
 CREATE TABLE project_hubs (
     hub_id SERIAL PRIMARY KEY,
     hub_name VARCHAR(150) NOT NULL UNIQUE,
@@ -192,6 +202,8 @@ CREATE TABLE field_entries (
     entry_date DATE NOT NULL,
     gps_lat DECIMAL(9, 6),
     gps_long DECIMAL(9, 6),
+    gps_accuracy_m DECIMAL(8, 2),
+    gps_captured_at TIMESTAMPTZ,
     people_served INT CHECK (people_served >= 0),
     employees_count INT CHECK (employees_count >= 0),
     hours_worked DECIMAL(10, 2) CHECK (hours_worked >= 0),

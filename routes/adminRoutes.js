@@ -1,8 +1,50 @@
 const express = require("express");
+const multer = require("multer");
 const { randomBytes } = require("node:crypto");
 const router = express.Router();
 const fieldMediaStorage = require("./fieldMediaStorage");
 const { servePhoto } = require("./fieldPhoto");
+const { isValidJpeg } = require("./fieldPhoto");
+const projectPhotoUpload = multer({ storage: multer.memoryStorage(), limits: { files: 6, fileSize: 850 * 1024 } }).array("project_photos", 6);
+function handleProjectPhotoUpload(req, res, next) {
+  projectPhotoUpload(req, res, error => {
+    if (error) return res.status(400).send("Photos must be JPEG files, up to 850 KB each, with no more than six per project.");
+    // Multer only initializes req.body for multipart requests. Keep edit form
+    // submissions resilient to browsers holding an older URL-encoded form.
+    req.body ||= {};
+    next();
+  });
+}
+
+async function saveProjectPhotos(db, projectId, files, userId) {
+  for (const file of files || []) {
+    if (file.mimetype !== "image/jpeg") throw new Error("Project photos must be JPEG images.");
+    if (!isValidJpeg(file.buffer)) throw new Error("A project photo is not a valid JPEG or exceeds the 1600 × 1600 pixel limit.");
+    const [photo] = await db("project_photos").insert({
+      project_id: projectId, uploaded_by_user_id: userId
+    }).returning("photo_id");
+    const storageKey = fieldMediaStorage.projectKeyFor(Number(photo.photo_id));
+    try {
+      await fieldMediaStorage.put(storageKey, file.buffer);
+      await db("project_photos").where({ photo_id: photo.photo_id }).update({ storage_key: storageKey });
+    } catch (error) {
+      await db("project_photos").where({ photo_id: photo.photo_id }).delete();
+      throw error;
+    }
+  }
+}
+
+async function deleteProjectPhotos(db, projectId, requestedIds) {
+  const ids = [...new Set((Array.isArray(requestedIds) ? requestedIds : requestedIds ? [requestedIds] : [])
+    .map(Number).filter(id => Number.isSafeInteger(id) && id > 0))];
+  if (!ids.length) return;
+  const photos = await db("project_photos").where({ project_id: projectId }).whereIn("photo_id", ids)
+    .select("photo_id", "storage_key");
+  for (const photo of photos) {
+    await db("project_photos").where({ project_id: projectId, photo_id: photo.photo_id }).delete();
+    if (photo.storage_key) await fieldMediaStorage.remove(photo.storage_key);
+  }
+}
 router.use("/content", require("./aboutAdmin"));
 router.use("/users-roles", require("./staffAccounts"));
 router.use("/inquiries", require("./crm"));
@@ -57,7 +99,7 @@ router.post("/hubs", requireAdmin, async (req, res) => {
   const clean = value => typeof value === "string" ? value.trim() : "";
   const values = { hub_name: clean(req.body.hub_name), location_name: clean(req.body.location_name), area: clean(req.body.area), latitude: clean(req.body.latitude), longitude: clean(req.body.longitude) };
   const latitude = Number(values.latitude), longitude = Number(values.longitude);
-  const valid = req.body.token === req.session.hubFormToken && values.hub_name.length > 0 && values.hub_name.length <= 150 &&
+  const valid = req.session.hubFormToken && req.body.token === req.session.hubFormToken && values.hub_name.length > 0 && values.hub_name.length <= 150 &&
     values.location_name.length > 0 && values.location_name.length <= 180 && values.area.length <= 100 &&
     Number.isFinite(latitude) && latitude >= -13 && latitude <= -4 && Number.isFinite(longitude) && longitude >= 154 && longitude <= 171;
   const hubs = await db("project_hubs").select("hub_id", "hub_name", "location_name", "area", "latitude", "longitude", "is_active").orderBy("hub_name");
@@ -77,11 +119,11 @@ router.get("/projects/new", requireAdmin, async (req, res) => {
   req.session.projectFormToken ??= randomBytes(32).toString("base64url");
   res.render("admin/project-create", {
     pillars, workers, hubs, token: req.session.projectFormToken, error: null, values: {},
-    editing: false, projectId: null, assignedWorkerIds: [], staffRole: req.session.staff.role
+    editing: false, projectId: null, assignedWorkerIds: [], photos: [], staffRole: req.session.staff.role
   });
 });
 
-router.post("/projects", requireAdmin, async (req, res) => {
+router.post("/projects", requireAdmin, handleProjectPhotoUpload, async (req, res) => {
   const db = req.app.locals.db;
   const clean = value => typeof value === "string" ? value.trim() : "";
   const values = {
@@ -96,7 +138,7 @@ router.post("/projects", requireAdmin, async (req, res) => {
   };
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(values.project_start_date) && !Number.isNaN(Date.parse(values.project_start_date));
   const publish = req.body.project_is_published === "on";
-  const valid = req.body.token === req.session.projectFormToken && values.project_name.length > 0 && values.project_name.length <= 150 &&
+  const valid = req.session.projectFormToken && req.body.token === req.session.projectFormToken && values.project_name.length > 0 && values.project_name.length <= 150 &&
     Number.isInteger(values.pillar_id) && Number.isInteger(values.hub_id) && validDate && projectFundingStatuses.includes(values.self_sustaining_progress) &&
     values.project_public_description.length > 0 && projectStatuses.includes(values.project_public_status) &&
     (!values.field_worker_id || /^\d+$/.test(values.field_worker_id));
@@ -104,7 +146,7 @@ router.post("/projects", requireAdmin, async (req, res) => {
     const [pillars, workers, hubs] = await projectFormOptions(db);
     return res.status(400).render("admin/project-create", {
       pillars, workers, hubs, token: req.session.projectFormToken, values,
-      editing: false, projectId: null, assignedWorkerIds: [], staffRole: req.session.staff.role,
+      editing: false, projectId: null, assignedWorkerIds: [], photos: [], staffRole: req.session.staff.role,
       error: "Check the required fields and select an active hub."
     });
   }
@@ -136,6 +178,11 @@ router.post("/projects", requireAdmin, async (req, res) => {
       }
       return project.project_id;
     });
+    try { await saveProjectPhotos(db, projectId, req.files, req.session.staff.id); }
+    catch (error) {
+      console.error("Project photo upload failed:", error.code || error.message || error.name);
+      return res.redirect(303, `/admin/projects/${projectId}/edit?photoError=1`);
+    }
     delete req.session.projectFormToken;
     return res.redirect(303, "/admin/projects?created=1");
   } catch (error) {
@@ -143,7 +190,7 @@ router.post("/projects", requireAdmin, async (req, res) => {
     const [pillars, workers, hubs] = await projectFormOptions(db);
     return res.status(400).render("admin/project-create", {
       pillars, workers, hubs, token: req.session.projectFormToken, values,
-      editing: false, projectId: null, assignedWorkerIds: [], staffRole: req.session.staff.role,
+      editing: false, projectId: null, assignedWorkerIds: [], photos: [], staffRole: req.session.staff.role,
       error: "The project could not be saved. Check that the project name is unique and the project hub migration is current."
     });
   }
@@ -159,6 +206,8 @@ router.get("/projects/:projectId/edit", requireProjectEditor, async (req, res) =
   );
   if (!project) return res.sendStatus(404);
   const assignments = await db("field_project_assignments").where({ project_id: projectId }).whereNull("unassigned_at").pluck("user_id");
+  const photos = await db("project_photos").where({ project_id: projectId }).whereNotNull("storage_key")
+    .select("photo_id", "caption", "uploaded_at").orderBy("uploaded_at", "desc");
   const [pillars, workers, hubs] = await projectFormOptions(db, project.hub_id, assignments);
   req.session.projectEditTokens ??= {};
   req.session.projectEditTokens[projectId] ??= randomBytes(32).toString("base64url");
@@ -174,12 +223,20 @@ router.get("/projects/:projectId/edit", requireProjectEditor, async (req, res) =
   };
   res.render("admin/project-create", {
     pillars, workers, hubs, values, editing: true, projectId,
-    assignedWorkerIds: assignments.map(Number), staffRole: req.session.staff.role,
-    token: req.session.projectEditTokens[projectId], error: null
+    assignedWorkerIds: assignments.map(Number), photos, staffRole: req.session.staff.role,
+    token: req.session.projectEditTokens[projectId],
+    error: req.query.photoError === "1" ? "Project details were saved, but the photos could not be stored. Use JPEG files under 850 KB and 1600 × 1600 pixels, then try again." : null
   });
 });
 
-router.post("/projects/:projectId", requireProjectEditor, async (req, res) => {
+router.get("/project-photo/:photoId", requireProjectEditor, async (req, res) => {
+  const photoId = Number(req.params.photoId);
+  if (!Number.isSafeInteger(photoId) || photoId < 1) return res.sendStatus(404);
+  const photo = await req.app.locals.db("project_photos").where({ photo_id: photoId }).whereNotNull("storage_key").first("storage_key");
+  return servePhoto(res, photo);
+});
+
+router.post("/projects/:projectId", requireProjectEditor, handleProjectPhotoUpload, async (req, res) => {
   const db = req.app.locals.db;
   const projectId = Number(req.params.projectId);
   if (!Number.isInteger(projectId) || projectId < 1) return res.sendStatus(404);
@@ -209,8 +266,10 @@ router.post("/projects/:projectId", requireProjectEditor, async (req, res) => {
     const exists = await db("projects_businesses").where({ project_id: projectId }).first("project_id", "hub_id");
     if (!exists) return res.sendStatus(404);
     const [pillars, workers, hubs] = await projectFormOptions(db, exists.hub_id, assignedWorkerIds);
+    const photos = await db("project_photos").where({ project_id: projectId }).whereNotNull("storage_key")
+      .select("photo_id", "caption", "uploaded_at").orderBy("uploaded_at", "desc");
     return res.status(status).render("admin/project-create", {
-      pillars, workers, hubs, values, editing: true, projectId, assignedWorkerIds,
+      pillars, workers, hubs, values, editing: true, projectId, assignedWorkerIds, photos,
       staffRole: req.session.staff.role, token: editToken, error: message
     });
   };
@@ -260,6 +319,12 @@ router.post("/projects/:projectId", requireProjectEditor, async (req, res) => {
       return true;
     });
     if (!updated) return res.sendStatus(404);
+    await deleteProjectPhotos(db, projectId, req.body.delete_project_photos);
+    try { await saveProjectPhotos(db, projectId, req.files, req.session.staff.id); }
+    catch (error) {
+      console.error("Project photo upload failed:", error.code || error.message || error.name);
+      return res.redirect(303, `/admin/projects/${projectId}/edit?photoError=1`);
+    }
     delete req.session.projectEditTokens?.[projectId];
     return res.redirect(303, "/admin/projects?updated=1");
   } catch (error) {
@@ -302,7 +367,7 @@ router.post("/projects/:projectId/sites", requireAdmin, async (req, res) => {
   if (!project) return res.sendStatus(404);
   const lat = values.latitude === "" ? null : Number(values.latitude);
   const lng = values.longitude === "" ? null : Number(values.longitude);
-  const valid = req.body.token === req.session.siteFormToken && values.site_name.length > 0 && values.site_name.length <= 150 &&
+  const valid = req.session.siteFormToken && req.body.token === req.session.siteFormToken && values.site_name.length > 0 && values.site_name.length <= 150 &&
     values.site_type.length > 0 && values.site_type.length <= 60 && values.location_name.length > 0 && values.location_name.length <= 180 &&
     values.public_description.length > 0 && (values.source_entry_id || (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -13 && lat <= -4 && lng >= 154 && lng <= 171));
   if (!valid) {
@@ -451,10 +516,25 @@ router.get("/projects", async (req, res) => {
   });
 });
 
-router.get("/field-review", (req, res) => res.render("admin/field-review", {
-  title: "Field Entry Review",
-  canReview: ["Admin", "Editor"].includes(req.session?.staff?.role)
-}));
+function canReviewFields(req) {
+  return ["Admin", "Editor"].includes(req.session?.staff?.role);
+}
+
+function requireFieldReviewWrite(req, res, next) {
+  if (!canReviewFields(req) || !req.session.fieldReviewToken ||
+      req.get("X-Field-Review-Token") !== req.session.fieldReviewToken) return res.sendStatus(403);
+  next();
+}
+
+router.get("/field-review", (req, res) => {
+  const canReview = canReviewFields(req);
+  if (canReview) req.session.fieldReviewToken ??= randomBytes(32).toString("base64url");
+  res.render("admin/field-review", {
+    title: "Field Entry Review",
+    canReview,
+    reviewToken: canReview ? req.session.fieldReviewToken : ""
+  });
+});
 
 async function getReviewQueueEntries(db) {
   const rows = await db("field_entries as e")
@@ -543,11 +623,10 @@ router.get("/field-review/:id", async (req, res) => {
   }
 });
 
-router.post("/field-review/:id/decision", async (req, res) => {
+router.post("/field-review/:id/decision", requireFieldReviewWrite, async (req, res) => {
   const db = req.app.locals.db;
   const user = req.session?.staff;
   if (!db) return res.status(503).json({ error: "Review decisions are unavailable." });
-  if (!user || !["Admin", "Editor"].includes(user.role)) return res.sendStatus(403);
   if (!/^\d+$/.test(req.params.id)) return res.sendStatus(400);
   const action = req.body?.action;
   const note = String(req.body?.note || "").trim();
@@ -589,11 +668,10 @@ router.post("/field-review/:id/decision", async (req, res) => {
   }
 });
 
-router.post("/field-review/:id/withdraw-consent", async (req, res) => {
+router.post("/field-review/:id/withdraw-consent", requireFieldReviewWrite, async (req, res) => {
   const db = req.app.locals.db;
   const user = req.session?.staff;
   if (!db) return res.status(503).json({ error: "Consent records are unavailable." });
-  if (!user || !["Admin", "Editor"].includes(user.role)) return res.sendStatus(403);
   if (!/^\d+$/.test(req.params.id)) return res.sendStatus(400);
   try {
     const entryId = Number(req.params.id);

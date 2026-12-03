@@ -30,6 +30,21 @@ router.get("/field-media/:mediaId", async (req, res) => {
   }
 });
 
+router.get("/project-photo/:photoId", async (req, res) => {
+  const db = req.app.locals.db;
+  const photoId = /^\d{1,10}$/.test(req.params.photoId) ? Number(req.params.photoId) : 0;
+  if (!db || !photoId) return res.sendStatus(404);
+  try {
+    const photo = await db("project_photos as pp").join("projects_businesses as p", "p.project_id", "pp.project_id")
+      .where({ "pp.photo_id": photoId, "p.project_is_published": true }).whereNotNull("pp.storage_key")
+      .first("pp.storage_key");
+    return await servePhoto(res, photo);
+  } catch (error) {
+    console.error("Project photo lookup failed:", error.code || error.name);
+    return res.sendStatus(404);
+  }
+});
+
 const businessProfiles = {
   "cafe-and-shave-ice": {
     slug: "cafe-and-shave-ice", name: "Café and shave ice shop", category: "SR&C pilot business",
@@ -97,8 +112,10 @@ router.get("/impact/projects/:id", async (req, res, next) => {
       publishedContent(db, "navigation"),
       publishedContent(db, "home")
     ]);
+    const projectPhotos = await db("project_photos").where({ project_id: projectId }).whereNotNull("storage_key")
+      .select(db.raw("'/project-photo/' || photo_id as file_url"), "caption").orderBy("uploaded_at", "desc").orderBy("photo_id");
     const metrics = metricRows || {};
-    return res.render("public/impact-project", { title: project.project_name, project, sites, metrics, images, chrome, footerContent, impactPage: true });
+    return res.render("public/impact-project", { title: project.project_name, project, sites, metrics, images: [...projectPhotos, ...images], chrome, footerContent, impactPage: true });
   } catch (error) {
     if (["42P01", "42703"].includes(error.code)) return res.status(404).render("public/not-found", { title: "Project not found" });
     return next(error);
@@ -107,15 +124,56 @@ router.get("/impact/projects/:id", async (req, res, next) => {
 
 router.get("/", renderPublic("home"));
 router.get("/about", renderPublic("about"));
-router.get("/our-work", renderPublic("work-index", { pillars }));
-router.get("/our-work/:pillar", (req, res) => {
-  const { pillar } = req.params;
-  // Reject unlisted slugs so links cannot invent a focus area that the site lacks.
-  if (!pillars.includes(pillar)) return res.status(404).render("public/not-found", { title: "Page not found" });
-  return renderPublic("work-pillar", { title: pillar.replaceAll("-", " "), pillar })(req, res);
+router.get("/our-work", async (req, res, next) => {
+  const db = req.app.locals.db;
+  let workProjects = [];
+  if (db) {
+    try {
+      workProjects = await db("projects_businesses as p")
+        .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
+        .leftJoin("project_hubs as h", "h.hub_id", "p.hub_id")
+        .where("p.project_is_published", true)
+        .whereRaw("LOWER(BTRIM(p.project_public_status)) = 'in progress'")
+        .whereNotNull("p.project_public_description")
+        .select("p.project_id", "p.project_name", "p.project_public_description as description", "p.project_public_status as status", "pil.pillar_name",
+          db.raw("COALESCE(h.location_name, p.project_location_name) AS location"),
+          db.raw("COALESCE(h.area, p.project_area) AS area"))
+        .orderBy("p.project_name");
+      workProjects = workProjects.map(project => {
+        const projectText = `${project.project_name} ${project.description || ""}`.toLocaleLowerCase();
+        const businessSlug = /cafe|caf[eé]|shave ice/.test(projectText) ? "cafe-and-shave-ice"
+          : /farm|garden|poultry|coconut oil/.test(projectText) ? "farming-and-gardens"
+          : /her project|menstrual|reusable pad/.test(projectText) ? "her-project" : null;
+        return { ...project, infoUrl: businessSlug ? `/our-businesses/${businessSlug}` : `/impact/projects/${project.project_id}` };
+      });
+    } catch (error) {
+      if (!["42P01", "42703", "ECONNREFUSED", "ECONNRESET", "ENOTFOUND", "EAI_AGAIN", "ETIMEDOUT", "28P01"].includes(error.code)) return next(error);
+      console.error("Public in-progress project list unavailable:", error.code || error.name);
+    }
+  }
+  return renderPublic("work-index", { pillars, workProjects })(req, res, next);
 });
-const businessLandingLocals = { businesses: Object.values(businessProfiles) };
-router.get("/our-businesses", renderPublic("businesses-index", businessLandingLocals));
+router.get("/our-businesses", async (req, res, next) => {
+  try {
+    const projects = await req.app.locals.db("projects_businesses as p")
+      .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
+      .where("pil.pillar_name", "Job Creation")
+      .andWhere("p.project_is_published", true)
+      .select("p.project_id", "p.project_name", "p.project_public_description", "p.project_public_status", "p.project_location_name")
+      .orderBy("p.project_name");
+    const businesses = projects.map(project => ({
+      ...project,
+      name: project.project_name,
+      slug: project.project_id,
+      category: "SR&C pilot business",
+      status: project.project_public_status || "In development",
+      location: project.project_location_name || "Location not yet published",
+      summary: project.project_public_description || "Project details will be added as they are confirmed.",
+      jobsCreated: "Not yet reported"
+    }));
+    return renderPublic("businesses-index", { businesses })(req, res, next);
+  } catch (error) { return next(error); }
+});
 router.get("/our-businesses/:slug", (req, res) => {
   const business = businessProfiles[req.params.slug];
   if (!business) return res.status(404).render("public/not-found", { title: "Business not found" });
@@ -274,17 +332,65 @@ router.get(["/impact-map", "/projects-map"], async (req, res, next) => {
     googleMapsMapId: process.env.GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID"
   })(req, res);
 });
-router.get("/accountability", renderPublic("impact"));
+router.get("/accountability", async (req, res, next) => {
+  const db = req.app.locals.db;
+  let publicMetrics = { projects: 0, reports: 0, peopleServed: 0, hoursWorked: 0, lastUpdated: null, available: false };
+  if (db) {
+    try {
+      const metricRow = await db("field_entries as e")
+        .join("projects_businesses as p", "p.project_id", "e.project_id")
+        .where({ "e.review_status": "approved", "p.project_is_published": true })
+        .count("e.entry_id as reports")
+        .countDistinct("p.project_id as projects")
+        .sum("e.people_served as people_served")
+        .sum("e.hours_worked as hours_worked")
+        .max("e.entry_date as last_updated")
+        .first();
+      publicMetrics = {
+        projects: Number(metricRow?.projects || 0),
+        reports: Number(metricRow?.reports || 0),
+        peopleServed: Number(metricRow?.people_served || 0),
+        hoursWorked: Number(metricRow?.hours_worked || 0),
+        lastUpdated: metricRow?.last_updated || null,
+        available: true
+      };
+    } catch (error) {
+      console.error("Public accountability metrics unavailable:", error.code || error.name);
+    }
+  }
+  return renderPublic("impact", {
+    publicMetrics,
+    requestSubmitted: req.query.request === "submitted"
+  })(req, res, next);
+});
+router.post("/accountability/document-requests", async (req, res, next) => {
+  const db = req.app.locals.db;
+  const name = String(req.body.name || "").trim().slice(0, 160);
+  const email = String(req.body.email || "").trim().slice(0, 254);
+  const organization = String(req.body.organization || "").trim().slice(0, 200);
+  const requested = String(req.body.requested || "").trim().slice(0, 160);
+  const message = String(req.body.message || "").trim().slice(0, 5000);
+  const allowed = ["Annual reports", "Financial summaries", "Audit records", "Charitable registration documents", "Constitution and governing documents", "Governance policies", "Impact reports", "Project information", "Other"];
+  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !allowed.includes(requested) || !message) {
+    return res.status(400).send("Please provide your name, a valid email, a document type, and a message.");
+  }
+  if (!db) return res.status(503).send("Document requests are temporarily unavailable.");
+  try {
+    await db("accountability_document_requests").insert({ name, email, organization: organization || null, requested, message });
+    return res.redirect(303, "/accountability?request=submitted#impact-request");
+  } catch (error) { return next(error); }
+});
 router.get("/impact", (_req, res) => res.redirect(301, "/accountability"));
 router.get("/get-involved", (req, res) => {
   const requestedType = String(req.query.type || "").toLowerCase();
   const selectedType = inquiryTypes.includes(requestedType) ? requestedType : "";
   const requestedBrief = String(req.query.brief || "");
-  const selectedBrief = selectedType === "university" ? projectBriefLabels.find(brief => brief.id === requestedBrief) || null : null;
+  const openUniversityBriefs = projectBriefs.filter(brief => brief.status === "Open");
+  const selectedBrief = selectedType === "university" ? openUniversityBriefs.find(brief => brief.id === requestedBrief) || null : null;
   const showForm = (req.query.step === "form" || Boolean(selectedBrief)) && Boolean(selectedType);
   if (!showForm) return renderPublic("get-involved")(req, res);
   return renderPublic("contact", {
-    inquiryTypes, selectedType, showForm, sourcePage: "/get-involved", selectedBrief,
+    inquiryTypes, selectedType, showForm, sourcePage: "/get-involved", selectedBrief, openUniversityBriefs,
     submitted: req.query.submitted === "1", formError: ""
   })(req, res);
 });
@@ -378,7 +484,8 @@ router.post("/contact", async (req, res) => {
   const universityName = text(body.university_name, 150);
   const universityProgram = text(body.university_program, 150);
   const requestedBriefId = text(body.university_brief_id, 32);
-  const selectedBrief = typeKey === "university" ? projectBriefLabels.find(brief => brief.id === requestedBriefId) || null : null;
+  const openUniversityBriefs = projectBriefs.filter(brief => brief.status === "Open");
+  const selectedBrief = typeKey === "university" ? openUniversityBriefs.find(brief => brief.id === requestedBriefId) || null : null;
   const consent = body.consent_to_contact === "on";
   const newsletterOptIn = body.newsletter_opt_in === "on";
   const allowedGivingRanges = ["Under 500", "500–999", "1,000–4,999", "5,000–9,999", "10,000 or more", "Prefer not to say"];
@@ -398,13 +505,14 @@ router.post("/contact", async (req, res) => {
           : needsGivingRange && !allowedGivingRanges.includes(givingRange)
             ? "Choose a valid giving range when selecting funding."
             : typeKey === "university" && (!universityName || !universityProgram)
-              ? "Please enter your university and program." : "";
+              ? "Please enter your university and program."
+              : typeKey === "university" && requestedBriefId && !selectedBrief ? "Choose an open project brief." : "";
   const sourcePages = ["/", "/get-involved", "/accountability", "/impact-map", "/projects-map", "/our-work", "/university-projects", "/our-businesses", "/about"];
   const sourcePage = sourcePages.includes(text(body.source_page, 255)) ? text(body.source_page, 255) : "/contact";
   const renderError = (status, message) => {
     res.status(status);
     return renderPublic("contact", {
-      inquiryTypes: Object.keys(inquiryTypes), selectedType, showForm: true, sourcePage, selectedBrief,
+      inquiryTypes: Object.keys(inquiryTypes), selectedType, showForm: true, sourcePage, selectedBrief, openUniversityBriefs,
       submitted: false, formError: message
     })(req, res);
   };
@@ -491,14 +599,17 @@ router.post("/contact", async (req, res) => {
     const acknowledgementBody = appendSignature(renderEmailTemplate(operationalSettings.inquiryAckBody, {
       ...templateValues
     }), operationalSettings.crmEmailSignature);
-    const [acknowledgementSent] = await Promise.all([
+    const [acknowledgement, assignment] = await Promise.allSettled([
       sendCrmEmail(email, acknowledgementSubject, acknowledgementBody),
       sendCrmEmail(owner?.email, renderEmailTemplate(operationalSettings.ownerAssignmentSubject, templateValues),
         appendSignature(renderEmailTemplate(operationalSettings.ownerAssignmentBody, {
           ...templateValues
         }), operationalSettings.crmEmailSignature))
     ]);
-    if (acknowledgementSent) {
+    if (acknowledgement.status === "rejected" || assignment.status === "rejected") {
+      console.error("Post-submission CRM email task failed");
+    }
+    if (acknowledgement.status === "fulfilled" && acknowledgement.value) {
       try {
         await db("inquiry_emails").insert({
           inquiry_id: inquiryId, email_direction: "outbound", email_from: process.env.CRM_EMAIL_FROM,
@@ -519,7 +630,6 @@ router.get("/privacy", renderPublic("privacy"));
 
 module.exports = router;
 module.exports.contentPreviewLocals = {
-  "businesses-index": businessLandingLocals,
   "business-detail": { business: businessProfiles["cafe-and-shave-ice"] },
   universities: universityLandingLocals
 };
