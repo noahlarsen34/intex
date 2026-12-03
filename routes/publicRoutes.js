@@ -142,8 +142,27 @@ router.get("/our-work/:pillar", (req, res) => {
   if (!pillars.includes(pillar)) return res.status(404).render("public/not-found", { title: "Page not found" });
   return renderPublic("work-pillar", { title: pillar.replaceAll("-", " "), pillar })(req, res);
 });
-const businessLandingLocals = { businesses: Object.values(businessProfiles) };
-router.get("/our-businesses", renderPublic("businesses-index", businessLandingLocals));
+router.get("/our-businesses", async (req, res, next) => {
+  try {
+    const projects = await req.app.locals.db("projects_businesses as p")
+      .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
+      .where("pil.pillar_name", "Job Creation")
+      .andWhere("p.project_is_published", true)
+      .select("p.project_id", "p.project_name", "p.project_public_description", "p.project_public_status", "p.project_location_name")
+      .orderBy("p.project_name");
+    const businesses = projects.map(project => ({
+      ...project,
+      name: project.project_name,
+      slug: project.project_id,
+      category: "SR&C pilot business",
+      status: project.project_public_status || "In development",
+      location: project.project_location_name || "Location not yet published",
+      summary: project.project_public_description || "Project details will be added as they are confirmed.",
+      jobsCreated: "Not yet reported"
+    }));
+    return renderPublic("businesses-index", { businesses })(req, res, next);
+  } catch (error) { return next(error); }
+});
 router.get("/our-businesses/:slug", (req, res) => {
   const business = businessProfiles[req.params.slug];
   if (!business) return res.status(404).render("public/not-found", { title: "Business not found" });
@@ -597,7 +616,6 @@ router.get("/privacy", renderPublic("privacy"));
 
 module.exports = router;
 module.exports.contentPreviewLocals = {
-  "businesses-index": businessLandingLocals,
   "business-detail": { business: businessProfiles["cafe-and-shave-ice"] },
   universities: universityLandingLocals
 };
