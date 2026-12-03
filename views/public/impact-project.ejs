@@ -1,6 +1,6 @@
 <%- include('../partials/public-header', { impactPage: true }) %>
 <section class="impact-project-detail section-pad">
-  <a class="text-link" href="/impact#impact-map">← Back to the project map</a>
+  <a class="text-link" href="/projects-map">← Back to the project map</a>
   <header class="impact-project-heading"><span class="eyebrow"><%= project.pillar_name %></span><h1><%= project.project_name %></h1><p><%= project.project_public_status %><% if (project.location) { %> · Based at <%= project.location %><% } %><% if (project.area) { %>, <%= project.area %><% } %></p></header>
   <% if (images.length) { %><section class="impact-project-gallery" aria-label="Approved project photos"><% images.forEach(image => { %><figure><img src="<%= image.file_url %>" alt="<%= image.caption || project.project_name %>" loading="lazy"><% if (image.caption) { %><figcaption><%= image.caption %></figcaption><% } %></figure><% }) %></section><% } %>
   <section class="panel impact-project-description"><h2>About this project</h2><p><%= project.project_public_description %></p><p><strong>Started:</strong> <%= new Date(project.project_start_date).toLocaleDateString() %></p></section>

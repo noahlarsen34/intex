@@ -110,15 +110,13 @@
     });
   });
 
-  if (!projects.length) {
-    const state = mapElement.dataset.dataState;
-    showMapStatus(state === "database-migration-needed"
+  const emptyMapMessage = !projects.length
+    ? mapElement.dataset.dataState === "database-migration-needed"
       ? "The project map schema is incomplete. Apply any pending migrations from database/sql/migrations/ and database/sql/add-public-impact-map.sql, then refresh."
-      : state === "database-unavailable"
+      : mapElement.dataset.dataState === "database-unavailable"
         ? "The project database is unavailable. Published project locations will appear when it reconnects."
-        : "No published projects with reviewed public locations are available yet.");
-    return;
-  }
+        : "No published projects with reviewed public locations are available yet."
+    : "";
 
   const apiKey = mapElement.dataset.apiKey;
   if (!apiKey) {
@@ -193,12 +191,13 @@
       });
 
       if (projects.length > 1) map.fitBounds(bounds, 48);
-      else {
+      else if (projects.length === 1) {
         map.setCenter({ lat: Number(projects[0].latitude), lng: Number(projects[0].longitude) });
         map.setZoom(7);
       }
       applyFilters();
-      statusElement.hidden = true;
+      if (emptyMapMessage) showMapStatus(emptyMapMessage);
+      else statusElement.hidden = true;
     } catch (_error) {
       showMapStatus("The interactive map could not load. Project briefs and filters remain available.");
     }
