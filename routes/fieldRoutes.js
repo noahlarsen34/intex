@@ -54,7 +54,9 @@ const reportTypes = {
 const reviewStatuses = {
   pending: "Pending review",
   approved: "Approved",
-  rejected: "Needs changes"
+  rejected: "Needs changes",
+  changes_requested: "Needs changes",
+  withdrawn: "Consent withdrawn"
 };
 const projectPresentation = pillar => ({
   Education: { icon: "✦", color: "yellow" },

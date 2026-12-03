@@ -28,7 +28,7 @@
             <div><dt>Pillar</dt><dd><%= entry.pillar_name %></dd></div>
             <div><dt>Entry type</dt><dd><%= title %></dd></div>
             <div><dt>Date of activity</dt><dd><%= entry.dateLabel %></dd></div>
-            <div><dt>Status</dt><dd><%= ({ pending: 'Pending review', approved: 'Approved', rejected: 'Needs changes' })[entry.review_status] || 'Submitted' %></dd></div>
+            <div><dt>Status</dt><dd><%= ({ pending: 'Pending review', approved: 'Approved', rejected: 'Needs changes', changes_requested: 'Needs changes', withdrawn: 'Consent withdrawn' })[entry.review_status] || 'Submitted' %></dd></div>
           </dl>
         </fieldset>
         <% const metrics = [

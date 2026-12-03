@@ -97,7 +97,7 @@ async function inbox(req, res, exportCsv = false) {
 router.get("/", (req, res) => inbox(req, res));
 router.get("/export.csv", (req, res) => res.locals.isAdmin ? inbox(req, res, true) : res.sendStatus(403));
 
-async function detail(req, res, error, emailValues = {}) {
+async function detail(req, res, error, emailValues = {}, submittedValues = {}) {
   const db = req.app.locals.db;
   const inquiryId = id(req.params.id);
   const row = inquiryId ? await records(db).where("i.inquiry_id", inquiryId).first() : null;
@@ -117,8 +117,26 @@ async function detail(req, res, error, emailValues = {}) {
   ]);
   const visibleNotes = notes.filter(note => !note.internal_note.startsWith("Email sent to "));
   if (row) row.university_brief_title = universityBriefs.find(brief => brief.id === row.university_brief_id)?.title || "";
+  const formValues = {
+    first: submittedValues.first ?? row?.contact_first ?? "",
+    last: submittedValues.last ?? row?.contact_last ?? "",
+    email: submittedValues.email ?? row?.contact_email ?? "",
+    phone: submittedValues.phone ?? row?.phone ?? "",
+    organization: submittedValues.organization ?? row?.organization ?? "",
+    org_role: submittedValues.org_role ?? row?.org_role ?? "",
+    location: submittedValues.location ?? row?.country_state ?? "",
+    type: submittedValues.type ?? row?.inquiry_type ?? "Other",
+    status: submittedValues.status ?? row?.inquiry_status ?? "New",
+    owner: submittedValues.owner ?? row?.assigned_owner_id ?? "",
+    follow_up_on: submittedValues.follow_up_on ?? row?.follow_up_date ?? "",
+    message: submittedValues.message ?? row?.message ?? "",
+    pillars: submittedValues.pillars ?? selected,
+    support: submittedValues.support ?? support,
+    responded: submittedValues.responded === true
+  };
   res.render("admin/crm-record", { title: row ? `${row.contact_first} ${row.contact_last}` : "Add relationship",
     row, owners: staff, pillars, selected, support, notes: visibleNotes, additional, history, emails, error,
+    formValues,
     emailValues: { from: emailValues.from || row?.contact_email || "", to: emailValues.to || process.env.CRM_EMAIL_FROM || "", subject: emailValues.subject || "", message: emailValues.message || "" },
     dateInput: row?.follow_up_date || "" });
 }
@@ -224,13 +242,20 @@ router.post(["/new", "/:id/save"], async (req, res) => {
   };
   const fields = { inquiry_type: body.type, inquiry_status: body.status,
     message: text(body.message, 10000), assigned_owner_id: id(body.owner), follow_up_on: text(body.follow_up_on, 10) || null };
-  const reject = message => detail(req, res.status(422), message);
+  const pillars = [...new Set(list(body.pillars).map(id).filter(Boolean))];
+  const support = [...new Set(list(body.support).filter(value => supportTypes.includes(value)))];
+  const formValues = {
+    first: contact.contact_first, last: contact.contact_last, email: contact.contact_email,
+    phone: contact.phone || "", organization: contact.organization || "", org_role: contact.org_role || "",
+    location: contact.country_state || "", type: fields.inquiry_type, status: fields.inquiry_status,
+    owner: fields.assigned_owner_id || "", follow_up_on: text(body.follow_up_on, 10),
+    message: fields.message, pillars, support, responded: body.responded === "on"
+  };
+  const reject = message => detail(req, res.status(422), message, {}, formValues);
   if (!contact.contact_first || !contact.contact_last || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.contact_email) ||
     !types.includes(fields.inquiry_type) || !statuses.includes(fields.inquiry_status) || !fields.message ||
     (fields.follow_up_on && !/^\d{4}-\d{2}-\d{2}$/.test(fields.follow_up_on))) return reject("Check the required fields and email address.");
   const owner = fields.assigned_owner_id ? await owners(db).where("u.user_id", fields.assigned_owner_id).first() : null;
-  const pillars = [...new Set(list(body.pillars).map(id).filter(Boolean))];
-  const support = [...new Set(list(body.support).filter(value => supportTypes.includes(value)))];
   let saved;
   let notifyOwner;
   try {
