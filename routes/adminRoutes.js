@@ -103,7 +103,7 @@ router.get("/field-review/data", async (req, res) => {
       .leftJoin("media_consent as mc", function () {
         this.on("mc.entry_id", "e.entry_id").andOn("mc.media_num", db.raw("?", [1]));
       })
-      .select("e.entry_id", "e.entry_type", "e.entry_date", "e.people_served", "e.employees_count", "e.hours_worked", "e.monthly_revenue", "e.field_note", "e.review_status", "e.review_note", "e.submitted_at", "p.project_name", "u.first_name", "u.last_name", "mc.consenter_name", "mc.consent_date", "mc.is_minor", "mc.guardian_name", "mc.consent_scope")
+      .select("e.entry_id", "e.entry_type", "e.entry_date", "e.people_served", "e.employees_count", "e.hours_worked", "e.monthly_revenue", "e.field_note", "e.review_status", "e.review_note", "e.submitted_at", "p.project_name", "u.first_name", "u.last_name", "mc.consenter_name", "mc.consent_date", "mc.is_minor", "mc.guardian_name", "mc.consent_scope", "mc.file_url as photo")
       .orderBy("e.submitted_at", "desc");
     res.json({ entries: rows.map(row => ({
       id: String(row.entry_id),
@@ -119,6 +119,7 @@ router.get("/field-review/data", async (req, res) => {
       status: row.review_status === "approved" ? "approved" : ["changes_requested", "rejected", "withdrawn"].includes(row.review_status) ? "followup" : "pending",
       requestNote: row.review_note || "",
       consent: row.review_status === "withdrawn" ? "Withdrawn" : row.consenter_name ? "Recorded" : row.entry_type === "story" ? "Needs checking" : "",
+      hasPhoto: Boolean(row.photo),
       detailTitle: row.entry_type === "story" ? "Story" : "Entry details",
       detail: row.field_note || "No notes provided.",
       fields: [
@@ -131,6 +132,29 @@ router.get("/field-review/data", async (req, res) => {
   } catch (error) {
     console.error("Field review list unavailable:", error.code || error.name);
     res.status(503).json({ error: "Review records are temporarily unavailable. Apply database/sql/add-field-review-workflow.sql and try again." });
+  }
+});
+
+router.get("/field-review/:id/photo", async (req, res) => {
+  const db = req.app.locals.db;
+  if (!db || !/^\d+$/.test(req.params.id)) return res.sendStatus(404);
+  try {
+    const row = await db("media_consent").where({ entry_id: Number(req.params.id), media_num: 1 }).first("file_url");
+    if (!row?.file_url) return res.sendStatus(404);
+    const match = row.file_url.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+=*)$/);
+    if (match) {
+      const image = Buffer.from(match[2], "base64");
+      if (image.length > 900 * 1024) return res.sendStatus(413);
+      res.set("X-Content-Type-Options", "nosniff");
+      return res.type(match[1]).send(image);
+    }
+    let photoUrl;
+    try { photoUrl = new URL(row.file_url); } catch { return res.sendStatus(404); }
+    if (!["http:", "https:"].includes(photoUrl.protocol)) return res.sendStatus(404);
+    res.redirect(302, photoUrl.toString());
+  } catch (error) {
+    console.error("Field review photo unavailable:", error.code || error.name);
+    res.sendStatus(503);
   }
 });
 
