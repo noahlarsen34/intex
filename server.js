@@ -64,8 +64,7 @@ app.get("/admin", async (req, res) => {
     .where({ "users.user_id": staffId, "users.is_active": true })
     .first("users.first_name", "users.last_name", "users.email", "roles.role_name");
   if (!profile) return res.redirect(303, "/login");
-  let dashboardCounts = null, recentSubmissions = [], projects = [], unassignedNewInquiries = null, dashboardError = null;
-  try {
+  let dashboardCounts = null, recentSubmissions = [], unassignedNewInquiries = null, dashboardError = null;
   let projects = [], projectListError = null;
   try {
     projects = await db("field_project_assignments as a")
@@ -79,7 +78,6 @@ app.get("/admin", async (req, res) => {
     projectListError = "Project assignments are currently unavailable.";
     console.error("Admin assigned project query failed:", error.code || error.name);
   }
-  let dashboardCounts = null, recentSubmissions = [], unassignedNewInquiries = null, dashboardError = null;
   try {
     [dashboardCounts, recentSubmissions] = await Promise.all([
       db("field_entries").select(

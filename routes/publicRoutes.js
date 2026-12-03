@@ -223,13 +223,35 @@ router.get("/impact", async (req, res, next) => {
   let mapSites = [];
   let mapDataState = "ready";
   const db = req.app.locals.db;
+  let publicMetrics = { projects: 0, reports: 0, peopleServed: 0, hoursWorked: 0, lastUpdated: null, available: false };
 
   if (!db) {
     mapDataState = "database-unavailable";
   } else {
     try {
-      mapProjects = await getPublicImpactProjects(db);
-      mapSites = await getPublishedProjectSites(db);
+      const [projects, sites, metricRow] = await Promise.all([
+        getPublicImpactProjects(db),
+        getPublishedProjectSites(db),
+        db("field_entries as e")
+          .join("projects_businesses as p", "p.project_id", "e.project_id")
+          .where({ "e.review_status": "approved", "p.project_is_published": true })
+          .count("e.entry_id as reports")
+          .countDistinct("p.project_id as projects")
+          .sum("e.people_served as people_served")
+          .sum("e.hours_worked as hours_worked")
+          .max("e.entry_date as last_updated")
+          .first()
+      ]);
+      mapProjects = projects;
+      mapSites = sites;
+      publicMetrics = {
+        projects: Number(metricRow?.projects || 0),
+        reports: Number(metricRow?.reports || 0),
+        peopleServed: Number(metricRow?.people_served || 0),
+        hoursWorked: Number(metricRow?.hours_worked || 0),
+        lastUpdated: metricRow?.last_updated || null,
+        available: true
+      };
       if (!mapProjects.length) mapDataState = "no-published-projects";
     } catch (error) {
       if (["42P01", "42703"].includes(error.code)) {
@@ -245,6 +267,7 @@ router.get("/impact", async (req, res, next) => {
   return renderPublic("impact", {
     mapProjects,
     mapSites,
+    publicMetrics,
     mapDataState,
     googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || "",
     googleMapsMapId: process.env.GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID"
