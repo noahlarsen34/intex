@@ -2,7 +2,7 @@
   <% const projectsNavActive = typeof projectsActive !== 'undefined' && projectsActive; %>
   <% const reportsNavActive = typeof reportsActive !== 'undefined' && reportsActive; %>
   <a class="brand brand-light admin-brand" href="/">
-    <span class="brand-mark">SR</span><span><b>SR&amp;C</b><small>Admin portal</small></span>
+    <img class="admin-brand-logo" src="/images/brand/logo-full.svg" alt="" aria-hidden="true"><span><b>SR&amp;C</b><small>Admin portal</small></span>
   </a>
   <nav aria-label="Admin navigation">
     <a href="/admin"<% if (!projectsNavActive && !reportsNavActive && !(typeof settingsActive !== 'undefined' && settingsActive) && !(typeof contentActive !== 'undefined' && contentActive) && !(typeof staffAccountsActive !== 'undefined' && staffAccountsActive) && !(typeof inquiriesActive !== 'undefined' && inquiriesActive) && !(typeof reviewActive !== 'undefined' && reviewActive)) { %> class="active" aria-current="page"<% } %>><span>▦</span>Overview</a>

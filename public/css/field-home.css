@@ -1,9 +1,9 @@
 /* Field home styling follows the report-first mobile reference. */
 .field-page {
-  --field-teal: #08617d;
-  --field-green: #34734e;
+  --field-teal: var(--blue);
+  --field-green: var(--green);
   --field-paper: #f7f5ed;
-  --field-ink: #263238;
+  --field-ink: var(--charcoal);
   --field-muted: #6a777b;
   background: #e9ece8;
   padding-bottom: calc(76px + env(safe-area-inset-bottom));
@@ -26,7 +26,7 @@
   min-height: 66px;
   gap: .7rem;
   padding: .65rem 1rem;
-  background: #195c78;
+  background: var(--blue);
   color: #fff;
 }
 
@@ -149,7 +149,7 @@
 .field-connectivity-strip strong { font-size: .68rem; }
 .field-connectivity-strip small { margin-left: auto; color: var(--field-muted); font-size: .62rem; }
 .field-connectivity-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: #d19b35; }
-.field-connectivity-strip[data-state="online"] .field-connectivity-dot { background: #34734e; }
+.field-connectivity-strip[data-state="online"] .field-connectivity-dot { background: var(--green); }
 .field-connectivity-strip[data-state="offline"] .field-connectivity-dot,
 .field-connectivity-strip[data-state="unavailable"] .field-connectivity-dot { background: #bd514b; }
 
@@ -169,7 +169,7 @@
 }
 
 .field-section-heading > span {
-  background: #e6b84c;
+  background: var(--yellow);
   color: #3e403b;
 }
 
@@ -355,7 +355,7 @@
 .field-entries-app .reports-feed { margin: 0 -.25rem; }
 .field-entries-app .report-feed-card { min-height: 68px; grid-template-columns: 48px minmax(0, 1fr) auto; gap: .75rem; margin-bottom: .2rem; padding: .55rem .25rem; border-bottom: 0; }
 .field-entries-app a.report-feed-card { color: inherit; text-decoration: none; }
-.field-entries-app a.report-feed-card:focus-visible { border-radius: 6px; outline: 3px solid #e2b949; outline-offset: 2px; }
+.field-entries-app a.report-feed-card:focus-visible { border-radius: 6px; outline: 3px solid var(--yellow); outline-offset: 2px; }
 .field-entries-app .report-feed-icon { width: 46px; height: 46px; }
 .field-entries-app .report-feed-copy { grid-column: 2; min-width: 0; gap: .2rem; }
 .field-entries-app .report-feed-copy strong { overflow: hidden; font-size: .9rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
@@ -364,7 +364,7 @@
 .field-entries-app .report-feed-status { grid-column: auto; justify-self: auto; font-size: .64rem; }
 .field-entries-app .report-feed-status.needs-changes { background: #f7e5e3; color: #963f38; }
 .report-feed-completion { display: inline-flex; align-items: center; gap: .2rem; font-size: .64rem; font-weight: 750; white-space: nowrap; }
-.report-feed-completion.complete { color: #246b43; }
+.report-feed-completion.complete { color: var(--green); }
 .report-feed-completion.incomplete { color: #963f38; }
 .field-entries-app .report-feed-meta time { color: var(--field-muted); font-size: .68rem; line-height: 1.35; white-space: nowrap; }
 .field-submitted-entries-section { margin-top: 1.25rem; padding-top: 1rem; }
@@ -496,7 +496,7 @@
 .field-account-role { display: inline-block; padding: .28rem .55rem; border-radius: 16px; background: #e7f0e8; color: var(--field-green); font-size: .74rem; }
 .field-account-actions { margin: 1.25rem 0 0; }
 .field-account-switch-workspace { display: flex; width: 100%; min-height: 52px; align-items: center; gap: .75rem; margin: 0 0 .75rem; padding: .65rem .9rem; border: 1px solid #c9dce1; border-radius: 8px; background: #eaf3f5; color: var(--field-teal); font-size: .85rem; font-weight: 750; transition: background .15s ease, border-color .15s ease, transform .15s ease; }
-.field-account-switch-workspace:hover { transform: translateY(-1px); border-color: #9fc2cc; background: #e0eef1; }
+.field-account-switch-workspace:hover { transform: translateY(-1px); border-color: var(--blue-accent); background: #e0eef1; }
 .field-account-switch-workspace:focus-visible { outline: 3px solid rgba(25, 92, 120, .25); outline-offset: 2px; }
 .field-account-switch-icon { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; border-radius: 50%; background: #d2e6eb; font-size: 1.05rem; }
 .field-account-switch-arrow { margin-left: auto; font-size: 1.5rem; font-weight: 500; line-height: 1; }

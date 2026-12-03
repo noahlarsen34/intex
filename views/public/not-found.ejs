@@ -1,4 +1,9 @@
 <%# Shared 404 view: server.js and public route validation use this template for missing pages. %>
 <%- include('../partials/public-header') %>
-<h1>Page not found</h1><p>The requested page could not be found.</p><p><a href="/">Return to the home page</a></p>
+<section class="impact-hero not-found-hero" aria-labelledby="not-found-title">
+  <div class="impact-hero-copy">
+    <h1 id="not-found-title">You found a broken link!</h1>
+    <p>Go back to the <a href="/">home page</a>.</p>
+  </div>
+</section>
 <%- include('../partials/public-footer') %>

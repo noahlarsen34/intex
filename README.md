@@ -1,347 +1,248 @@
-# Shared PostgreSQL database
+﻿# SR&C Website and Field App
 
-The app uses one Knex connection shared by sessions and route handlers. Prefer
-`DATABASE_URL` in `.env.local` or the hosting environment. Existing deployments
-can continue using `DATABASE_HOST`, `DATABASE_USER`, `DATABASE_PASSWORD`,
-`DATABASE_NAME`, and `DATABASE_PORT`. If both forms are set, `DATABASE_URL` takes
-precedence. Configure every app instance to use the same PostgreSQL database.
+This repository contains the public website, staff admin workspace, and mobile field reporting app for Solomon Rise & Care Association (SR&C). The app uses Express, EJS, PostgreSQL, and browser JavaScript. It is designed to support field work with limited connectivity and to publish field results only after staff review.
 
-```env
-DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
-PGSSL=true
-```
+## Contents
 
-Use `PGSSL=false` only for a local PostgreSQL server without TLS. Keep `.env.local`
-private and do not commit database credentials. Express handlers can use the
-connection through `req.app.locals.db`.
+- [What the app does](#what-the-app-does)
+- [Technology and layout](#technology-and-layout)
+- [Run locally](#run-locally)
+- [Environment settings](#environment-settings)
+- [Database setup](#database-setup)
+- [Main workflows](#main-workflows)
+- [Security and permissions](#security-and-permissions)
+- [Deployment notes](#deployment-notes)
+- [Known limitations and launch checklist](#known-limitations-and-launch-checklist)
+- [Troubleshooting](#troubleshooting)
 
-## Run the app locally
+## What the app does
 
-These steps use PostgreSQL on your computer. In the examples, replace the database
-username and password with your own local PostgreSQL credentials. Do not put real
-credentials in this README or commit `.env.local`.
+### Public website
 
-1. Install the project dependencies from the repository folder:
+The public site presents SR&C, its focus areas, businesses, university briefs, contact options, accountability information, and approved project data. Main pages include:
+
+- `/` — Home
+- `/about` — About SR&C
+- `/our-work` and `/our-work/:pillar` — Focus areas
+- `/our-businesses` — Business profiles
+- `/university-projects` — University project briefs
+- `/accountability` — Impact and accountability
+- `/projects-map` and `/impact-map` — Published project map
+- `/contact` and `/get-involved` — Inquiry paths
+- `/privacy` — Privacy policy page
+
+Public project pages and map details use published project settings and approved field entries. The accountability dashboard displays approved report totals for published projects. Some homepage and featured-project figures are still manually maintained or illustrative; do not present them as live field totals without confirming their source.
+
+### Admin workspace
+
+Admins and Editors use `/admin` to manage projects, review field entries, and work with inquiries. Admins also manage staff accounts and operational settings. The Relationships area is a lightweight CRM for inquiries and contacts. Admin Settings includes a collapsed view of the latest 50 audit events currently recorded by the app.
+
+### Field app
+
+The mobile-first field workspace is under `/field`. Staff can view assigned projects, create entries, record metrics and consent, attach photos, and sync saved work when a connection is available. The field app is installable as a progressive web app (PWA).
+
+## Technology and layout
+
+- **Server:** Node.js, Express 5, EJS templates
+- **Database:** PostgreSQL accessed through Knex
+- **Authentication:** Amazon Cognito hosted sign-in; staff authorization uses the linked PostgreSQL staff record and role
+- **Sessions:** Express sessions stored in PostgreSQL when a database is configured
+- **Field photo storage:** Local disk for development; Amazon S3 for production deployments
+- **Maps:** Google Maps JavaScript API (optional for local use)
+- **Inquiry triage:** Google Gemini API (optional; configured server-side)
+- **Email:** Amazon SES v2 (optional; used for CRM email and inquiry notifications)
+
+Useful code locations:
+
+- `server.js` — Express startup, health routes, and route mounting
+- `routes/` — authentication, public site, admin, CRM, field, and storage behavior
+- `views/` — EJS pages
+- `public/` — styles, browser scripts, PWA assets, and images
+- `database/sql/setup.sql` — base PostgreSQL schema
+- `database/sql/` — additive scripts, migrations, and local-only sample data
+- `infrastructure/vpc.yaml` — foundational VPC CloudFormation template
+- `.ebextensions/` — Elastic Beanstalk configuration
+
+## Run locally
+
+Prerequisites: Node.js, npm, and PostgreSQL.
+
+1. From the repository folder, install dependencies:
 
    ```powershell
    npm install
    ```
-2. Start PostgreSQL and create a local database named `intex` (in pgAdmin, use
-   **Databases > Create > Database**).
-3. Create `.env.local` in the repository folder with these settings:
+
+2. Start PostgreSQL and create a local database named `intex`.
+
+3. Create `.env.local` in the repository root. Example:
 
    ```env
    DATABASE_URL=postgresql://POSTGRES_USER:POSTGRES_PASSWORD@localhost:5432/intex
    PGSSL=false
    SESSION_SECRET=replace-with-a-long-random-secret
-   GOOGLE_MAPS_API_KEY=your-browser-restricted-google-maps-key
+   GOOGLE_MAPS_API_KEY=your-google-maps-key
    GOOGLE_MAPS_MAP_ID=DEMO_MAP_ID
    ```
 
-   Generate a secret with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
-   and paste the result after `SESSION_SECRET=`. If your PostgreSQL password contains
-   URL-reserved characters, URL-encode the password in `DATABASE_URL`. `PGSSL=false`
-   is for local PostgreSQL only. The map key is used in the browser. Restrict a
-   standard key to the Maps JavaScript API and your website referrers. Google's
-   no-cost Maps Demo Key supports limited prototyping without billing and has
-   daily quotas; a standard production key requires billing. `DEMO_MAP_ID` is for
-   development; configure a map ID in Google Cloud for a deployed site.
+   Replace example values with your local settings. Generate a session secret with:
 
-4. For a new database, apply the schema and migrations in this order using
-   pgAdmin's Query Tool or `psql`:
-
-   - `database/sql/setup.sql`
-   - `database/sql/add-app-sessions.sql`
-   - `database/sql/migrations/001_field_offline_foundation.sql`
-   - `database/sql/migrations/002_field_consent_capture.sql`
-   - `database/sql/migrations/003_field_photo_storage.sql`
-   - `database/sql/migrations/004_field_fractional_hours.sql`
-   - `database/sql/migrations/005_project_sites.sql`
-   - `database/sql/migrations/006_project_hubs.sql`
-   - `database/sql/add-about-content.sql`
-   - `database/sql/extend-page-content.sql`
-   - `database/sql/add-cognito-staff-identity.sql`
-   - `database/sql/add-field-worker.sql`
-   - `database/sql/add-field-review-workflow.sql`
-   - `database/sql/add-field-photo-deletion.sql`
-   - `database/sql/add-public-impact-map.sql`
-
-   `setup.sql` already includes the Cognito, Field Worker, and field sync schema
-   for a fresh database; the additive scripts are safe to run afterward. For an
-   existing database, do not rerun `setup.sql`; apply only the additive scripts it
-   still needs. In particular, run `add-cognito-staff-identity.sql` before using
-   Cognito sign-in on a database created before those columns were added.
-
-   For pgAdmin, open the `intex` database, open **Query Tool**, then open and run
-   each file in order. Apply `add-app-sessions.sql` before starting the app.
-
-## Field draft sync
-
-Completed drafts are stored in IndexedDB alongside photos and posted to the
-authenticated field API when the sync server and database are reachable. The
-app probes `/health/ready` on startup, when connectivity returns, when it becomes
-visible, and once per minute while open. On browsers with one-off Background
-Sync, the service worker can also retry the queue after the app closes; browsers
-control when this happens, so the in-app retry remains as a fallback. Incomplete
-drafts stay on the device. Server inserts use a stable submission UUID so retries
-do not create duplicate entries. Photos remain in IndexedDB until upload succeeds,
-and a retry sends the whole compressed photo again rather than resuming partway.
-Existing drafts are copied from `localStorage` into IndexedDB on the next field
-app visit.
-
-For local development, photo files use disk storage under `var/field-media/`
-(ignored by Git). `FIELD_PHOTO_STORAGE=local` selects this mode explicitly, and
-the app defaults to local storage outside production. Elastic Beanstalk uses
-`.ebextensions/field-photos.config` to select S3 and set the existing bucket and
-region. The S3 client uses the EC2 instance profile credentials; do not set
-long-lived AWS keys in application environment variables. Keep the bucket
-private. App object keys are generated as `field-photos/<media-id>.jpg`.
-
-Attach the policy in `infrastructure/field-photos-s3-policy.json` to the
-Elastic Beanstalk EC2 role `srca-eb-ec2-role`. The app uses prefix-scoped
-`s3:PutObject`, `s3:GetObject`, and `s3:DeleteObject`; it does not need to list
-the bucket. Uploads use conditional writes so retries cannot replace an existing
-photo. Apply `database/sql/add-field-photo-deletion.sql` before deploying. Consent
-withdrawal commits before object deletion. If deletion fails, use **Retry photo
-deletion** on the withdrawn entry in Field Review. For versioned buckets, ordinary
-deletion hides the current object; historical versions require a separate purge
-or lifecycle policy consistent with your retention requirements.
-Uploads remain server-side, so S3 CORS is not needed for the field app. The
-field app keeps compressed photos in IndexedDB and removes them only after both
-the entry and its photo upload succeed, or when the user removes the saved
-draft/photo. Retries reuse the same media ID and object key.
-
-### Field photo rollout to RDS
-
-Run the following read-only checks in the production application database as
-the database administrator:
-
-```sql
-SELECT current_database(), current_user, inet_server_addr();
-
-SELECT to_regclass('public.field_project_assignments') AS assignments;
-
-SELECT table_name, column_name, data_type, is_nullable, column_default
-FROM information_schema.columns
-WHERE table_schema = 'public'
-  AND (table_name, column_name) IN (
-    ('field_entries', 'client_submission_id'),
-    ('field_entries', 'review_note'),
-    ('field_entries', 'reviewed_at'),
-    ('media_consent', 'file_url'),
-    ('media_consent', 'consent_given'),
-    ('media_consent', 'consent_scope'),
-    ('media_consent', 'withdrawn_at'),
-    ('media_consent', 'storage_key'),
-    ('media_consent', 'file_content_type'),
-    ('media_consent', 'file_size_bytes'),
-    ('media_consent', 'photo_expected'),
-    ('media_consent', 'photo_deleted_at'),
-    ('projects_businesses', 'project_is_published')
-  )
-ORDER BY table_name, column_name;
-
-SELECT tablename, indexname, indexdef
-FROM pg_indexes
-WHERE schemaname = 'public'
-  AND indexname IN ('uq_field_project_assignment_active',
-    'uq_field_entries_client_submission_id', 'uq_media_consent_storage_key',
-    'field_entries_review_queue_idx');
-
-SELECT conname, pg_get_constraintdef(oid) AS definition
-FROM pg_constraint
-WHERE conrelid = 'public.field_entries'::regclass
-  AND conname = 'field_entries_review_status_check';
-```
-
-Apply the missing scripts in this order, as the database administrator:
-
-1. `database/sql/migrations/001_field_offline_foundation.sql` if the
-   assignments table, UUID column, or corresponding unique indexes are absent.
-2. `database/sql/migrations/002_field_consent_capture.sql` if `file_url` is
-   still required or `consent_given` is absent, nullable, or has a default.
-3. `database/sql/migrations/003_field_photo_storage.sql` if the storage
-   metadata columns or unique storage key index are absent.
-4. `database/sql/add-field-review-workflow.sql` if review columns, consent
-   scope, or the review queue index are absent, or the status constraint lacks
-   `changes_requested` and `withdrawn`.
-5. `database/sql/add-field-photo-deletion.sql` for `photo_expected` and
-   `photo_deleted_at`, unless both columns are already present.
-
-The baseline `setup.sql` already incorporates steps 1–3 and the two new
-columns in step 5. It still needs step 4. Existing databases that ran the
-previous combined upgrade should only need step 5 for this change. Do not run
-`setup.sql` against production. Legacy consent rows may have a null
-`photo_expected` because the original submission did not record that flag.
-
-This change introduces no new database privilege if `srca_app` already has
-table-level privileges for the Field sync and review workflows. Those privileges
-cover the two added columns. After migration, verify the effective privileges:
-
-```sql
-SELECT
-  has_schema_privilege('srca_app', 'public', 'USAGE') AS schema_usage,
-  has_table_privilege('srca_app', 'public.projects_businesses', 'SELECT') AS projects_read,
-  has_table_privilege('srca_app', 'public.field_entries', 'SELECT') AS entries_read,
-  has_table_privilege('srca_app', 'public.field_entries', 'INSERT') AS entries_insert,
-  has_table_privilege('srca_app', 'public.field_entries', 'UPDATE') AS entries_update,
-  has_table_privilege('srca_app', 'public.media_consent', 'SELECT') AS media_read,
-  has_table_privilege('srca_app', 'public.media_consent', 'INSERT') AS media_insert,
-  has_table_privilege('srca_app', 'public.media_consent', 'UPDATE') AS media_update,
-  has_table_privilege('srca_app', 'public.audit_logs', 'INSERT') AS audit_insert,
-  has_sequence_privilege('srca_app',
-    pg_get_serial_sequence('public.field_entries', 'entry_id'), 'USAGE') AS entry_ids,
-  has_sequence_privilege('srca_app',
-    pg_get_serial_sequence('public.media_consent', 'media_id'), 'USAGE') AS media_ids,
-  has_sequence_privilege('srca_app',
-    pg_get_serial_sequence('public.audit_logs', 'log_id'), 'USAGE') AS audit_ids;
-```
-
-If missing, grant only the applicable permissions for these operations. The
-sequence names below are the defaults from `setup.sql`:
-
-```sql
-GRANT USAGE ON SCHEMA public TO srca_app;
-GRANT SELECT ON public.projects_businesses TO srca_app;
-GRANT SELECT, INSERT, UPDATE ON public.field_entries, public.media_consent TO srca_app;
-GRANT INSERT ON public.audit_logs TO srca_app;
-GRANT USAGE ON SEQUENCE public.field_entries_entry_id_seq,
-  public.media_consent_media_id_seq, public.audit_logs_log_id_seq TO srca_app;
-```
-
-There is no new Beanstalk variable. Verify `FIELD_PHOTO_STORAGE=s3`,
-`S3_BUCKET_NAME=srca-field-photos-4-10`, and `S3_REGION=ap-southeast-2`.
-For local testing, set `FIELD_PHOTO_STORAGE=local`.
-
-- **Local:** Save a photo offline, reconnect, and retry sync. Confirm one entry,
-  one consent row, and one photo on disk. Verify a corrupt JPEG or an image over
-  850 KiB is rejected. Confirm the owner and Admin can preview, another field
-  worker cannot, and public access requires approval, a published project, and
-  public-display consent. Withdraw and check that all photo routes return 404
-  and the local file is gone.
-- **Production:** After migration and deployment, use a non-sensitive
-  test photo on a test project. Verify the permanent key in PostgreSQL, the
-  private object under `field-photos/`, and the same access rules. Withdraw
-  consent, confirm the routes return 404, and verify deletion in S3 with an
-  authorized operator account. If deletion is pending, fix the S3 permission
-  or connectivity issue and use **Retry photo deletion** in Field Review.
-
-5. Configure Cognito staff sign-in in `.env.local`:
-   To add a project to the public map, set `project_public_description`,
-   `project_location_name`, `project_area`, `project_public_status`, `project_lat`,
-   and `project_lng` in `projects_businesses`, then set `project_is_published` to
-   `TRUE` after review. `project_area` supplies the Area filter. The map uses these
-   project-level coordinates and displays recent impact figures from approved
-   `field_entries`. It shows a photo only when the associated media consent has
-   not been withdrawn. Use the admin review process before publishing project
-   details or approving a report for public display.
-
-5. If you need to try the local Admin or Field Worker sign-in, add this setting to
-   `.env.local`:
-
-   ```env
-   COGNITO_USER_POOL_ID=region_pool-id
-   COGNITO_CLIENT_ID=app-client-id
-   COGNITO_CLIENT_SECRET=app-client-secret
-   COGNITO_DOMAIN=https://your-prefix.auth.region.amazoncognito.com
-   COGNITO_REDIRECT_URI=http://localhost:3000/auth/callback
-   COGNITO_LOGOUT_URI=http://localhost:3000/login
+   ```powershell
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
    ```
 
-   Add the callback and logout URLs to the Cognito app client's allowed URLs. Use
-   matching HTTPS URLs in hosted environments. Staff records in PostgreSQL must be
-   active and linked to their Cognito subject in `users.cognito_sub`; the Admin
-   staff-account workflow creates that link. Configure MFA in the Cognito user pool.
+   Keep `.env.local` private. Never commit credentials or paste them into an issue or chat. If a database password contains URL-reserved characters, URL-encode it in `DATABASE_URL`.
 
-   For local test accounts, run `database/sql/local-test-accounts.sql` against your
-   local `intex` database. Never run it against a shared or production database.
-   Local staff sign-in is disabled unless Cognito is configured. The script stores
-   password hashes; get the test passwords from the project maintainer.
+4. Apply the database scripts in the order listed under [Database setup](#database-setup).
 
-6. To test the impact map, make sure `database/sql/local-test-accounts.sql` has
-   been run, then run `database/sql/local-impact-map-demo.sql` against your local
-   database. It creates three clearly labeled synthetic map projects and approved
-   sample metrics. This seed marks those demo projects as published so they appear
-   on the map. If you already ran the map migration and demo seed, rerun
-   `database/sql/add-public-impact-map.sql` and `database/sql/local-impact-map-demo.sql`
-   to add and populate the new Area filter field. Never run the demo seed against
-   a shared or production database. Refresh `/impact` after seeding.
-
-7. Start the server:
+5. Start the server:
 
    ```powershell
    npm start
    ```
 
-   In PowerShell, if `npm` is blocked by the script execution policy, use
-   `npm.cmd start` instead.
+   If PowerShell blocks the npm script, use `npm.cmd start`. For automatic restart during development, use `npm run dev`.
 
-   Open `http://localhost:3000`. If the server starts but database-backed pages or
-   sign-in fail, check that PostgreSQL is running, the database exists, and
-   `DATABASE_URL` has the correct local host, port, database, username, and password.
+6. Open `http://localhost:3000`.
 
-## Staff sessions
+Health endpoints:
 
-The app signs an HTTP-only `connect.sid` cookie that contains only a session ID;
-staff session data is stored in PostgreSQL in `public.app_sessions`. Set `SESSION_SECRET`
-to a long, random value in each environment. The existing `SECRET` variable is
-still accepted for compatibility. Production cookies are marked `Secure` and
-assume the app is behind one trusted TLS-terminating proxy. Sessions expire
-after eight hours. The main `server.js` entry point uses its configured
-PostgreSQL connection for sessions. The importable `index.js` entry point uses
-an in-memory store in development only when `DATABASE_URL` is not set.
+- `http://localhost:3000/health/live` — confirms the Node process is responding
+- `http://localhost:3000/health/ready` — checks the database connection
 
-### Production database provisioning
+## Environment settings
 
-Run `database/sql/add-app-sessions.sql` against the app's RDS database as the
-database administrator before deploying. The script can be rerun against an
-existing compatible session table and preserves its rows. Then ensure the app
-role has database connection access and the following permissions:
+Set only the integrations needed for your environment. `.env.local` is loaded before `.env` in development. Production settings belong in the hosting environment or a secrets manager.
 
-```sql
-GRANT USAGE ON SCHEMA public TO srca_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.app_sessions TO srca_app;
-```
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection URL; preferred over split settings |
+| `DATABASE_HOST`, `DATABASE_USER`, `DATABASE_PASSWORD`, `DATABASE_NAME`, `DATABASE_PORT` | Alternative PostgreSQL connection settings |
+| `PGSSL` | Set `false` for a local PostgreSQL server without TLS; production uses verified TLS |
+| `SESSION_SECRET` | Required session signing secret; legacy `SECRET` is also accepted |
+| `PORT` | HTTP port; defaults to `3000` |
+| `NODE_ENV` | Set to `production` in the hosted production environment |
+| `DB_POOL_MAX` | Optional maximum PostgreSQL connection pool size |
+| `GOOGLE_MAPS_API_KEY` | Optional browser key for the interactive project map |
+| `GOOGLE_MAPS_MAP_ID` | Optional Google map ID; defaults to `DEMO_MAP_ID` |
+| `COGNITO_USER_POOL_ID` | Cognito pool ID, such as `ap-southeast-2_...` |
+| `COGNITO_CLIENT_ID`, `COGNITO_CLIENT_SECRET` | Cognito app client credentials |
+| `COGNITO_DOMAIN` | Cognito hosted UI domain, using HTTPS |
+| `COGNITO_REDIRECT_URI`, `COGNITO_LOGOUT_URI` | Allowed callback and logout URLs |
+| `GEMINI_API_KEY` | Optional server-side key for inquiry triage suggestions |
+| `GEMINI_MODEL` | Optional Gemini model override |
+| `CRM_EMAIL_FROM` | Verified sender used by SES for CRM and inquiry email |
+| `AWS_REGION` | SES region; defaults to `ap-southeast-2` |
+| `FIELD_PHOTO_STORAGE` | `local` for local development or `s3` for S3 |
+| `S3_BUCKET_NAME`, `S3_REGION` | Required when photo storage uses S3 |
 
-The session store requires no schema `CREATE`, table ownership, or sequence
-grants. Keep the app's existing permissions for its other tables and run
-schema migrations separately as an administrator.
+Do not add long-lived AWS access keys to `.env.local` or source code. In AWS, use an instance or workload role with least-privilege permissions.
 
-## Lite CRM
+## Database setup
 
-Apply `database/sql/add-lite-crm.sql` to the database used by the app, after the
-base schema. Open **Admin → Relationships**. Admins and Editors can manage records
-and assign active Admins or Editors. Viewers have read-only access. Admins alone
-can export filtered results and permanently delete relationships.
+Run each SQL file in pgAdmin Query Tool or with `psql` against the local `intex` database. For a fresh database, apply the base schema and then the additive scripts in this order:
 
-Staff can record a first response separately from changing status. The inbox
-flags unanswered active records after the response target configured in Admin
-Settings (five Monday-Friday business days by default) in Solomon Islands time.
-Public holidays are not excluded. Use **Needs attention** to also see unassigned
-new records and due follow-ups.
+1. `database/sql/setup.sql`
+2. `database/sql/add-app-sessions.sql`
+3. `database/sql/migrations/001_field_offline_foundation.sql`
+4. `database/sql/migrations/002_field_consent_capture.sql`
+5. `database/sql/migrations/003_field_photo_storage.sql`
+6. `database/sql/migrations/004_field_fractional_hours.sql`
+7. `database/sql/add-lite-crm.sql`
+8. `database/sql/migrations/005_inquiry_ai_triage.sql`
+9. `database/sql/migrations/005_project_sites.sql`
+10. `database/sql/migrations/006_project_hubs.sql`
+11. `database/sql/add-about-content.sql`
+12. `database/sql/extend-page-content.sql`
+13. `database/sql/add-cognito-staff-identity.sql`
+14. `database/sql/add-field-worker.sql`
+15. `database/sql/add-field-review-workflow.sql`
+16. `database/sql/add-field-photo-deletion.sql`
+17. `database/sql/add-public-impact-map.sql`
+18. `database/sql/add-staff-field-access.sql`
+19. `database/sql/add-university-application-tracking.sql`
+20. `database/sql/add-crm-email-history.sql`
+21. `database/sql/add-admin-operational-settings.sql`
 
-To enable email, set `CRM_EMAIL_FROM` to a verified SES sender and configure
-AWS credentials with `ses:SendEmail`. The region defaults to Sydney unless
-`AWS_REGION` is set. Admin Settings controls the default relationship owner,
-response target, acknowledgement and assignment templates, and outgoing email
-signature. If no owner override is saved, `CRM_DEFAULT_OWNER_ID` remains the
-fallback. Email is attempted after the database commits and delivery errors are
-logged. The contact form limits attempts per IP and normalized email in each
-running app process.
+`setup.sql` creates the base tables. The later scripts add or update features. For an existing database, **do not rerun `setup.sql`**. Review `database/sql/upgrade-existing-database.sql` and apply only the scripts that database still needs. Back up a shared or production database before changing its schema, and have its database administrator apply migrations.
 
-Admins and Editors can use **Email contact** on a relationship to send a message
-from the configured SRCA address. Successfully sent messages are added to that
-relationship's email history. Automatic public inquiry acknowledgements are also
-recorded there. Staff can log emails received outside the app from the relationship
-record. Viewers can review history but cannot send or log emails.
-Apply `database/sql/add-crm-email-history.sql` after `add-lite-crm.sql`; it also
-copies earlier CRM sent-email notes into the new history where possible.
-Apply `database/sql/add-admin-operational-settings.sql` after the CRM schema to
-enable the Admin Settings page.
+Local-only seed scripts are clearly named `local-*.sql`. They create synthetic sample records and test accounts. Use them only on a local database, never on shared or production data.
 
-To track university project brief applications, apply
-`database/sql/add-university-application-tracking.sql` after `add-lite-crm.sql`.
-The **Apply for This Brief** links preselect a brief on the university inquiry form.
-Submitted applications appear in Relationships with their brief ID and title, can
-be filtered by brief, and use the existing inquiry statuses (`New`, `Contacted`,
-`In conversation`, `Partner/Donor`, and `Closed`) for follow-up.
+## Main workflows
+
+### Field reports and public data
+
+1. A field worker selects an assigned project and saves an entry.
+2. Entries and photos can be saved locally while offline. Completed entries sync when the device reconnects.
+3. An Admin or Editor reviews the entry and approves it, requests changes, or returns it to review.
+4. Only approved entries associated with published projects contribute to public project metrics. Photo display also depends on recorded consent and a non-withdrawn consent record.
+
+People-served totals are sums across reports and may count the same person more than once. They should be labeled as reported totals, not unique individuals.
+
+### Inquiries and CRM
+
+Public inquiry forms save contacts and inquiries to PostgreSQL. The CRM supports ownership, statuses, notes, additional contacts, filters, history, and CSV export for Admins. Email and AI triage are optional integrations and require their own configuration.
+
+### University briefs
+
+Brief links preselect a brief on the university inquiry form. The current workflow records an inquiry in the CRM. It does not yet provide a separate scored application process or funding milestone management.
+
+### Audit history
+
+The Admin Settings page shows the latest 50 events recorded in `audit_logs`. Current events include selected field review actions, report exports, staff account actions, inquiry triage approval, and settings saves. This is not yet a complete before-and-after history of every project, content, CRM, or settings change.
+
+## Security and permissions
+
+- Staff routes require a valid Cognito sign-in and an active staff row linked to the Cognito subject.
+- Roles are Admin, Editor, Viewer, and Field Worker. Admin/Editor/Viewer use the admin workspace; Field Worker uses the field workspace. Admins can grant additional field access where configured.
+- The admin settings page and staff account management are Admin-only. CRM editing and export permissions are also role-checked.
+- Session cookies are HTTP-only and `SameSite=Lax`; production cookies are Secure and assume a trusted TLS-terminating proxy.
+- Apply MFA in the Cognito user pool. This repository does not configure the AWS user-pool MFA policy for you.
+- Keep the S3 photo bucket private. The app serves photos only after checking project publication, entry approval, consent scope, and withdrawal status.
+- The privacy page has default placeholder copy. Publish SR&C-approved privacy wording before launch.
+
+## Deployment notes
+
+The repository includes a VPC CloudFormation template and an Elastic Beanstalk S3 photo configuration. These files do not, by themselves, prove that a production environment is deployed or configured correctly.
+
+Before launch, the deployment owner should verify and document:
+
+- Elastic Beanstalk is load-balanced across at least two Availability Zones.
+- The public site uses SR&C-owned custom DNS and HTTPS, with HTTP redirected to HTTPS.
+- PostgreSQL is hosted on RDS or Aurora in private subnets and is reachable only from approved application/admin security groups.
+- Database credentials are stored in AWS Secrets Manager and supplied to the app environment securely.
+- The app has least-privilege IAM access to Cognito, S3, SES, and any other enabled AWS service.
+- Automated database backups are enabled and one restore has been tested.
+- Email domain SPF, DKIM, and DMARC are configured if SES email is used.
+- AWS environment evidence, costs, architecture, and operating instructions are included in the final handoff.
+
+The VPC template uses `10.20.0.0/16`, distinct from the `10.10.0.0/16` lab network. Review the template and account-specific availability zones, routes, security groups, and costs before deployment.
+
+## Known limitations and launch checklist
+
+- Add SR&C-approved privacy policy text.
+- Verify all public results and project descriptions are sourced and labeled accurately; some content is illustrative or manually maintained.
+- Confirm Cognito, MFA, SES, S3, Gemini, Maps, DNS, HTTPS, RDS backups, and IAM settings in the target AWS account.
+- The university workflow currently starts as a CRM inquiry; a scored application rubric is not implemented.
+- Offline retries use stable submission IDs to avoid duplicate entries. There is no user-facing workflow to resolve two different edits to the same record.
+- Interrupted photo uploads retry the complete compressed photo; resumable/chunked upload is not implemented.
+- The audit history lists only recorded events and does not preserve before-and-after field values.
+- Measure first-load size, throttled-network speed, and WCAG 2.2 AA accessibility before launch; this README does not claim those acceptance checks have passed.
+- `npm test` is a placeholder and exits with an error. No automated test suite is configured in `package.json`.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| `npm start` reports `SESSION_SECRET` missing | Add a long random `SESSION_SECRET` to `.env.local` and restart |
+| `EADDRINUSE` on port 3000 | Another server is already using the port; stop it with Ctrl+C in its terminal, or set a different `PORT` |
+| `/health/live` works but `/health/ready` fails | Check PostgreSQL is running, the database exists, and connection settings are correct |
+| Login is unavailable | Cognito environment settings must be complete, callback/logout URLs must match, and a linked active staff record must exist |
+| Interactive map is blank | Check `GOOGLE_MAPS_API_KEY`, the Maps JavaScript API setup, key website restrictions, browser console errors, and restart after editing `.env.local` |
+| Photos fail to upload in production | Check S3 bucket/region settings and the Elastic Beanstalk instance role policy |
+| CRM email does not send | Check `CRM_EMAIL_FROM`, verified SES sender/domain, SES status, and the app's AWS role |
+| AI triage is unavailable | Check `GEMINI_API_KEY`; inquiries should still be saved when AI is unavailable |
+
+## Handoff and ownership
+
+SR&C should own its domain, AWS account, Google Cloud project, and any external service accounts. Transfer administrator access securely, rotate team credentials, and provide a separate runbook covering deployment, backups/restores, database migrations, staff onboarding, content publishing, field-entry review, and incident contacts.

@@ -64,7 +64,10 @@ app.get("/admin", async (req, res) => {
     .where({ "users.user_id": staffId, "users.is_active": true })
     .first("users.first_name", "users.last_name", "users.email", "roles.role_name");
   if (!profile) return res.redirect(303, "/login");
+  let dashboardCounts = null, recentSubmissions = [], unassignedNewInquiries = null, dashboardError = null;
   let projects = [], projectListError = null;
+  let dashboardCounts = null, recentSubmissions = [], unassignedNewInquiries = null, dashboardError = null, documentRequests = [];
+
   try {
     projects = await db("field_project_assignments as a")
       .join("projects_businesses as p", "p.project_id", "a.project_id")
@@ -77,23 +80,25 @@ app.get("/admin", async (req, res) => {
     projectListError = "Project assignments are currently unavailable.";
     console.error("Admin assigned project query failed:", error.code || error.name);
   }
-  let dashboardCounts = null, recentSubmissions = [], unassignedNewInquiries = null, dashboardError = null, documentRequests = [];
   try {
-    [dashboardCounts, recentSubmissions] = await Promise.all([
-      db("field_entries").select(
-        db.raw("COUNT(*)::int AS total"),
-        db.raw("COUNT(*) FILTER (WHERE review_status = 'pending')::int AS pending"),
-        db.raw("COUNT(*) FILTER (WHERE review_status = 'approved')::int AS approved"),
-        db.raw("COUNT(*) FILTER (WHERE review_status IN ('rejected', 'changes_requested', 'withdrawn'))::int AS followup")
-      ).first(),
-      db("field_entries as e").join("projects_businesses as p", "p.project_id", "e.project_id")
-        .select("e.entry_id", "e.entry_type", "e.entry_date", "e.submitted_at", "e.review_status", "p.project_name")
-        .orderBy("e.submitted_at", "desc").limit(3)
+    const [entries, pendingInquiryCount] = await Promise.all([
+      adminRoutes.getReviewQueueEntries(db),
+      db("inquiries").where("triage_review_status", "pending").count("inquiry_id as total").first()
     ]);
+    const count = status => entries.filter(entry => entry.status === status).length;
+    dashboardCounts = {
+      total: entries.length,
+      pending: count("pending"),
+      approved: count("approved"),
+      followup: count("followup"),
+      pendingInquiries: Number(pendingInquiryCount?.total || 0)
+    };
+    recentSubmissions = entries.slice(0, 5);
   } catch (error) {
-    dashboardError = "Submission data is currently unavailable.";
-    console.error("Admin dashboard submission query failed:", error.code || error.name);
+    dashboardError = "Submission data is temporarily unavailable. Check the database and apply the inquiry triage and field review migrations.";
+    console.error("Admin overview data unavailable:", error.code || error.name);
   }
+
   try {
     documentRequests = await db("accountability_document_requests")
       .select("request_id", "name", "email", "organization", "requested", "message", "submitted_at")
@@ -111,6 +116,7 @@ app.get("/admin", async (req, res) => {
   } catch (error) {
     console.error("Admin unassigned inquiry count failed:", error.code || error.name);
   }
+
   res.render("admin", {
     profile,
     projects,

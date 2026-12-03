@@ -12,14 +12,18 @@ router.use((req, res, next) => {
 });
 
 async function loadPageData(db, values = {}) {
-  const [settings, owners] = await Promise.all([
+  const [settings, owners, auditHistory] = await Promise.all([
     loadOperationalSettings(db),
     db("users as u").join("roles as r", "r.role_id", "u.role_id")
       .where("u.is_active", true).whereIn("r.role_name", ["Admin", "Editor"])
-      .select("u.user_id", "u.first_name", "u.last_name", "u.email").orderBy("u.first_name")
+      .select("u.user_id", "u.first_name", "u.last_name", "u.email").orderBy("u.first_name"),
+    db("audit_logs as a").join("users as u", "u.user_id", "a.user_id")
+      .select("a.log_id", "a.action_type", "a.target_table", "a.target_record_id", "a.created_at",
+        "u.first_name", "u.last_name", "u.email")
+      .orderBy("a.created_at", "desc").orderBy("a.log_id", "desc").limit(50)
   ]);
   return {
-    settings: { ...settings, ...values }, owners,
+    settings: { ...settings, ...values }, owners, auditHistory,
     token: "", title: "Settings"
   };
 }
@@ -67,19 +71,27 @@ router.post("/", async (req, res) => {
     return renderSettings(req, res, "Set a response target from 1 to 30 business days and complete both email templates.", 422, values);
   }
   try {
-    await db("app_settings").insert({
-      settings_id: 1,
-      crm_default_owner_id: ownerId,
-      crm_default_owner_overridden: true,
-      crm_response_sla_business_days: slaDays,
-      crm_email_signature: values.crmEmailSignature,
-      inquiry_ack_email_subject: values.inquiryAckSubject,
-      inquiry_ack_email_body: values.inquiryAckBody,
-      owner_assignment_email_subject: values.ownerAssignmentSubject,
-      owner_assignment_email_body: values.ownerAssignmentBody,
-      updated_by_user_id: req.session.staff.id,
-      updated_at: db.fn.now()
-    }).onConflict("settings_id").merge();
+    await db.transaction(async trx => {
+      await trx("app_settings").insert({
+        settings_id: 1,
+        crm_default_owner_id: ownerId,
+        crm_default_owner_overridden: true,
+        crm_response_sla_business_days: slaDays,
+        crm_email_signature: values.crmEmailSignature,
+        inquiry_ack_email_subject: values.inquiryAckSubject,
+        inquiry_ack_email_body: values.inquiryAckBody,
+        owner_assignment_email_subject: values.ownerAssignmentSubject,
+        owner_assignment_email_body: values.ownerAssignmentBody,
+        updated_by_user_id: req.session.staff.id,
+        updated_at: trx.fn.now()
+      }).onConflict("settings_id").merge();
+      await trx("audit_logs").insert({
+        user_id: req.session.staff.id,
+        action_type: "Admin settings updated",
+        target_table: "app_settings",
+        target_record_id: 1
+      });
+    });
   } catch (e) {
     console.error("Admin settings could not be saved:", e.code || e.name);
     return renderSettings(req, res, "Settings could not be saved. Check the values and try again.", 503, values);

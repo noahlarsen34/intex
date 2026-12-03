@@ -2,6 +2,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <link rel="icon" type="image/svg+xml" href="/images/brand/logo-full.svg">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#195C78">
@@ -55,6 +56,14 @@
             <span class="report-field-label">Date of activity <span class="required-star" aria-hidden="true">*</span></span>
             <input id="report-date" name="entryDate" type="date" required data-no-future-date>
           </label>
+
+          <div class="report-field entry-location" data-entry-location>
+            <span class="report-field-label">Recorded location</span>
+            <p class="entry-location-status" data-location-status role="status" aria-live="polite">Location will be requested the first time this draft is saved.</p>
+            <p class="entry-location-coordinates" data-location-coordinates hidden></p>
+            <button class="entry-location-update" type="button" data-update-location>Update coordinates</button>
+            <small class="entry-location-help">Location is optional. Saving changes will not update captured coordinates.</small>
+          </div>
 
           <div class="report-field">
             <span class="report-field-label">Photo</span>

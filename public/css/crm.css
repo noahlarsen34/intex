@@ -30,11 +30,11 @@
 }
 .crm-record-groups legend { padding: 0 .35rem; font-weight: 600; }
 .crm-record-groups label + label { margin-top: .45rem; }
-.crm-record-groups label input[type="checkbox"] { flex: none; accent-color: #124746; }
+.crm-record-groups label input[type="checkbox"] { flex: none; accent-color: var(--blue); }
 .crm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
-.crm button, .crm .crm-button { background: #124746; color: white; border: 0; border-radius: .35rem; padding: .6rem .9rem; font: inherit; cursor: pointer; text-decoration: none; }
+.crm button, .crm .crm-button { background: var(--blue); color: white; border: 0; border-radius: .35rem; padding: .6rem .9rem; font: inherit; cursor: pointer; text-decoration: none; }
 .crm button.crm-danger { background: #8b302b; }
-.crm a:not(.crm-button) { color: #145453; text-decoration: underline; }
+.crm a:not(.crm-button) { color: var(--blue); text-decoration: underline; }
 .crm-table { overflow-x: auto; }
 .crm-row-actions { text-align: right; white-space: nowrap; }
 .crm-email-form textarea { min-height: 14rem; }
@@ -50,6 +50,10 @@
 .crm-settings-section { display: grid; gap: .9rem; padding: 1rem; border: 1px solid #cbd5e1; border-radius: .5rem; }
 .crm-settings-section legend { padding: 0 .4rem; font-weight: 700; }
 .crm-settings-section p, .crm-settings-section small { margin: 0; color: #526170; }
+.audit-history { margin-top: 1rem; }
+.audit-history summary { cursor: pointer; }
+.audit-history summary small { color: #526170; font-weight: 400; }
+.audit-history > p { color: #526170; }
 .crm table { width: 100%; border-collapse: collapse; min-width: 600px; }
 .crm th, .crm td { text-align: left; vertical-align: top; padding: .7rem; border-bottom: 1px solid #dbe3ed; }
 .crm thead { background: #e9f0f3; }

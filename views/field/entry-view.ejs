@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <link rel="icon" type="image/svg+xml" href="/images/brand/logo-full.svg">
+  <link rel="icon" type="image/png" sizes="1012x1012" href="/favicon.png">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#195C78">
@@ -28,6 +30,11 @@
             <div><dt>Pillar</dt><dd><%= entry.pillar_name %></dd></div>
             <div><dt>Entry type</dt><dd><%= title %></dd></div>
             <div><dt>Date of activity</dt><dd><%= entry.dateLabel %></dd></div>
+            <% if (entry.gps_lat != null && entry.gps_long != null) { %>
+              <div><dt>Recorded coordinates</dt><dd><%= Number(entry.gps_lat).toFixed(6) %>, <%= Number(entry.gps_long).toFixed(6) %></dd></div>
+              <% if (entry.gps_accuracy_m != null) { %><div><dt>Location accuracy</dt><dd>±<%= Number(entry.gps_accuracy_m).toFixed(0) %> m</dd></div><% } %>
+              <% if (entry.gps_captured_at) { %><div><dt>Location captured</dt><dd><%= entry.gps_captured_at instanceof Date ? entry.gps_captured_at.toLocaleString() : entry.gps_captured_at %></dd></div><% } %>
+            <% } %>
             <div><dt>Status</dt><dd><%= ({ pending: 'Pending review', approved: 'Approved', rejected: 'Needs changes', changes_requested: 'Needs changes', withdrawn: 'Consent withdrawn' })[entry.review_status] || 'Submitted' %></dd></div>
           </dl>
         </fieldset>
