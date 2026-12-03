@@ -52,6 +52,8 @@ credentials in this README or commit `.env.local`.
 
    - `database/sql/setup.sql`
    - `database/sql/migrations/001_field_offline_foundation.sql`
+   - `database/sql/migrations/002_project_sites.sql`
+   - `database/sql/migrations/003_project_hubs.sql`
    - `database/sql/add-about-content.sql`
    - `database/sql/extend-page-content.sql`
    - `database/sql/add-cognito-staff-identity.sql`
