@@ -132,9 +132,29 @@ Set only the integrations needed for your environment. `.env.local` is loaded be
 | `GEMINI_API_KEY` | Optional server-side key for inquiry triage suggestions |
 | `GEMINI_MODEL` | Optional Gemini model override |
 | `CRM_EMAIL_FROM` | Verified sender used by SES for CRM and inquiry email |
+| `CRM_EMAIL_ALLOWED_RECIPIENTS` | Optional comma-separated, case-insensitive recipient allowlist for sandbox testing |
+| `CRM_OVERDUE_REMINDERS_ENABLED` | Set to `true` after applying the reminder migration and testing SES. Defaults to off |
+| `CRM_OVERDUE_FALLBACK_EMAIL` | Optional shared staff inbox for overdue inquiries without an active Admin or Editor owner |
 | `AWS_REGION` | SES region; defaults to `ap-southeast-2` |
 | `FIELD_PHOTO_STORAGE` | `local` for local development or `s3` for S3 |
 | `S3_BUCKET_NAME`, `S3_REGION` | Required when photo storage uses S3 |
+
+Apply `database/sql/add-crm-overdue-reminders.sql` after the existing Lite CRM
+and operational settings migrations before enabling the reminder job. The job
+runs at server startup and hourly thereafter. It uses the Admin Settings
+response deadline (five business days by default, Monday through Friday in
+Solomon Islands time) and matches the Relationships overdue flag. It sends to
+the active owner or configured fallback inbox. Without either, the inquiry
+stays in the queue. Enabling the job can send reminders for existing overdue
+inquiries on its first run. Failed sends are retried on later sweeps. The
+timestamp records SES acceptance, not inbox delivery.
+
+For controlled SES sandbox testing, set the allowlist to verified test inboxes
+and use a single Beanstalk instance and Node process. When the variable is
+present the app spaces CRM send attempts by at least one second per process.
+An empty value blocks all CRM recipients. Remove the variable to restore normal
+recipient handling after leaving the sandbox. SES acceptance logs contain the
+message ID, with no recipient, subject, or body.
 
 Do not add long-lived AWS access keys to `.env.local` or source code. In AWS, use an instance or workload role with least-privilege permissions.
 
@@ -160,13 +180,16 @@ Run each SQL file in pgAdmin Query Tool or with `psql` against the local `intex`
 16. `database/sql/add-field-photo-deletion.sql`
 17. `database/sql/add-public-impact-map.sql`
 18. `database/sql/add-staff-field-access.sql`
-19. `database/sql/add-university-application-tracking.sql`
-20. `database/sql/add-crm-email-history.sql`
-21. `database/sql/add-admin-operational-settings.sql`
+19. `database/sql/migrations/003_university_name.sql`
+20. `database/sql/add-university-application-tracking.sql`
+21. `database/sql/add-crm-email-history.sql`
+22. `database/sql/add-admin-operational-settings.sql`
 
 `setup.sql` creates the base tables. The later scripts add or update features. For an existing database, **do not rerun `setup.sql`**. Review `database/sql/upgrade-existing-database.sql` and apply only the scripts that database still needs. Back up a shared or production database before changing its schema, and have its database administrator apply migrations.
 
 Local-only seed scripts are clearly named `local-*.sql`. They create synthetic sample records and test accounts. Use them only on a local database, never on shared or production data.
+
+After setup or an upgrade, run `npm run db:check:inquiries` (or `npm.cmd run db:check:inquiries` in PowerShell) against the intended environment. This read-only check reports missing inquiry/CRM columns and pillar lookup values, with the relevant migration paths. It does not apply migrations or verify every application feature. `/health/ready` checks database connectivity only; it can pass when the schema is outdated.
 
 ## Main workflows
 
@@ -242,6 +265,7 @@ The VPC template uses `10.20.0.0/16`, distinct from the `10.10.0.0/16` lab netwo
 | Photos fail to upload in production | Check S3 bucket/region settings and the Elastic Beanstalk instance role policy |
 | CRM email does not send | Check `CRM_EMAIL_FROM`, verified SES sender/domain, SES status, and the app's AWS role |
 | AI triage is unavailable | Check `GEMINI_API_KEY`; inquiries should still be saved when AI is unavailable |
+| Inquiry submission says it could not save, while `/health/ready` passes | Run `npm run db:check:inquiries`; missing `university_name` or `university_brief_id` blocks every inquiry type because all inserts include those columns |
 
 ## Handoff and ownership
 

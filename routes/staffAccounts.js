@@ -8,12 +8,13 @@ const router = express.Router();
 const page = "/admin/users-roles";
 const roles = ["Field Worker", "Viewer", "Editor", "Admin"];
 const messages = {
-    sent: "Invitation requested. Ask the staff member to check their email.",
-    pending: "The account is linked, but email delivery could not be confirmed. Use Resend invitation to try again if they haven't received it.",
+    sent: "Cognito accepted the invitation email send request.",
+    pending: "The account is linked, but the invitation email request did not complete. Check the application logs before resending.",
     disabled: "Staff workspace access disabled.",
     duplicate: "An account already exists for this email. Check the staff list before trying again.",
     unavailable: "Cognito could not finish the invitation. Check the AWS permissions and email settings. If a Cognito user was created without a staff record, have your AWS administrator reconcile it before retrying.",
-    resend: "The invitation could not be resent. Check that the account is still waiting for its first sign-in.",
+    resend: "The resend did not complete. Check the application logs for the failed step.",
+    ineligible: "No invitation was requested. This account is not waiting for initial password setup.",
     invalid: "Enter a valid name, email and role. Confirm the Admin role if selected."
 };
 let client;
@@ -35,17 +36,24 @@ function audit(db, actor, action, target) {
     });
 }
 
-async function sendInvitation(db, actor, staff) {
-    const { client, UserPoolId } = cognito();
-    const user = await client.send(new AdminGetUserCommand({ UserPoolId, Username: staff.cognito_sub }));
-    if (subject(user.UserAttributes) !== staff.cognito_sub || !user.Enabled ||
-        user.UserStatus !== "FORCE_CHANGE_PASSWORD") {
-        throw new Error("Cognito account is not awaiting initial setup.");
+async function sendInvitation(db, actor, staff, failureStatus) {
+    let stage = "Cognito account lookup";
+    try {
+        const { client, UserPoolId } = cognito();
+        const user = await client.send(new AdminGetUserCommand({ UserPoolId, Username: staff.cognito_sub }));
+        if (subject(user.UserAttributes) !== staff.cognito_sub || !user.Enabled ||
+            user.UserStatus !== "FORCE_CHANGE_PASSWORD") return "ineligible";
+        stage = "database audit write";
+        await audit(db, actor, "staff_invitation_requested", staff.user_id);
+        stage = "Cognito email send request";
+        await client.send(new AdminCreateUserCommand({
+            UserPoolId, Username: user.Username, MessageAction: "RESEND", DesiredDeliveryMediums: ["EMAIL"]
+        }));
+        return "sent";
+    } catch (error) {
+        console.error("Staff invitation failed:", stage, error.code || error.name);
+        return failureStatus;
     }
-    await audit(db, actor, "staff_invitation_requested", staff.user_id);
-    await client.send(new AdminCreateUserCommand({
-        UserPoolId, Username: user.Username, MessageAction: "RESEND", DesiredDeliveryMediums: ["EMAIL"]
-    }));
 }
 
 router.use((req, res, next) => {
@@ -112,13 +120,7 @@ router.post("/invite", async (req, res) => {
     }
     if (!staff) return result(res, "duplicate");
 
-    try {
-        await sendInvitation(db, actor, staff);
-        return result(res, "sent");
-    } catch (error) {
-        console.error("Staff invitation failed:", error.code || error.name);
-        return result(res, "pending");
-    }
+    return result(res, await sendInvitation(db, actor, staff, "pending"));
 });
 
 router.post("/:id/resend", async (req, res) => {
@@ -127,14 +129,8 @@ router.post("/:id/resend", async (req, res) => {
     const db = req.app.locals.db;
     const staff = await db("users").where({ user_id: id, is_active: true, last_login_at: null })
         .whereNotNull("cognito_sub").first("user_id", "cognito_sub");
-    if (!staff) return result(res, "resend");
-    try {
-        await sendInvitation(db, req.session.staff.id, staff);
-        return result(res, "sent");
-    } catch (error) {
-        console.error("Staff invitation resend failed:", error.code || error.name);
-        return result(res, "resend");
-    }
+    if (!staff) return result(res, "ineligible");
+    return result(res, await sendInvitation(db, req.session.staff.id, staff, "resend"));
 });
 
 router.post("/:id/disable", async (req, res) => {

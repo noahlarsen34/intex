@@ -323,17 +323,6 @@ const pages = {
         privacyPolicy: ["Privacy Policy","Privacy Policy",160],
         srCSPublishedPrivacy: ["[SR&C's published privacy policy will appear here.]","[SR&C's published privacy policy will appear here.]",160]
     }),
-    "work-pillar": definePage("Focus area page copy", "/our-work/education", "public/work-pillar", {
-        pillarGoalsGoalsForThis: ["Pillar goals: [Goals for this focus area.]","Pillar goals: [Goals for this focus area.]",160],
-        projects: ["Projects","Projects",160],
-        projectDescriptions: ["[Project descriptions.]","[Project descriptions.]",160],
-        photos: ["Photos","Photos",160],
-        projectPhotos: ["[Project photos.]","[Project photos.]",160],
-        successStories: ["Success stories","Success stories",160],
-        communityStories: ["[Community stories.]","[Community stories.]",160],
-        results: ["Results","Results",160],
-        calculatedResults: ["[Calculated results.]","[Calculated results.]",160]
-    }),
     "business-detail": definePage("Business profile page copy", "/our-businesses/sample-business", "public/business-detail", {
         businessDescriptionDescription: ["Business description: [Description.]","Business description: [Description.]",160],
         localEmployeesNumber: ["Local employees: [Number]","Local employees: [Number]",160],

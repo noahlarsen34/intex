@@ -55,11 +55,11 @@ function validateSubmission(body) {
   if (consentNeeded) {
     if (typeof body.consentGiven !== "boolean") return "Record whether media consent was given.";
     if (body.hasPhoto === true && body.consentGiven !== true) return "Photo upload requires consent.";
-    if (!String(body.consentName || "").trim()) return "Enter the consenter’s name.";
+    if (!String(body.consentName || "").trim()) return body.consentIsMinor === true ? "Enter the minor’s name." : "Enter the consenter’s name.";
     if (!validDate(body.consentDate)) return "Enter a valid consent date.";
     if (body.consentDate > today) return "The consent date cannot be after today.";
     if (body.consentIsMinor !== true && body.consentIsMinor !== false) return "Record whether the person is a minor.";
-    if (body.consentIsMinor && !String(body.guardianName || "").trim()) return "Enter the guardian’s name.";
+    if (body.consentIsMinor && !String(body.guardianName || "").trim()) return "Enter the parent or guardian’s name.";
   }
   if (body.fieldNote != null && (typeof body.fieldNote !== "string" || body.fieldNote.length > 10000)) return "The note is too long.";
   return null;
@@ -79,10 +79,10 @@ const reviewStatuses = {
   withdrawn: "Consent withdrawn"
 };
 const projectPresentation = pillar => ({
-  Education: { icon: "✦", color: "yellow" },
-  "Basic Human Needs": { icon: "◉", color: "green" },
-  "Job Creation": { icon: "↗", color: "light" }
-}[pillar] || { icon: "◉", color: "blue" });
+  Education: { icon: "book", color: "yellow" },
+  "Basic Human Needs": { icon: "water", color: "green" },
+  "Job Creation": { icon: "star", color: "light" }
+}[pillar] || { icon: "star", color: "blue" });
 
 async function loadProjects(db) {
   if (!db) return [];

@@ -22,10 +22,12 @@
   const consentMinorInput = form.querySelector("[data-consenter-is-minor]");
   const guardianField = form.querySelector("[data-consent-guardian]");
   const guardianNameInput = form.querySelector("[data-guardian-name]");
+  const consentNameLabel = form.querySelector("[data-consent-name-label]");
   const deleteDraftButton = form.querySelector("[data-delete-field-draft]");
   const completionIndicator = form.querySelector("[data-entry-completion]");
   const locationStatus = form.querySelector("[data-location-status]");
   const locationCoordinates = form.querySelector("[data-location-coordinates]");
+  const locationHelp = form.querySelector("[data-location-help]");
   const updateLocationButton = form.querySelector("[data-update-location]");
   let savedPhotoExists = false;
   let savedPhotoBytes = 0;
@@ -95,6 +97,7 @@
 
   const renderLocation = () => {
     if (!locationStatus || !updateLocationButton) return;
+    if (locationHelp) locationHelp.hidden = !locationInfo;
     updateLocationButton.disabled = locationState === "locating";
     updateLocationButton.textContent = locationState === "locating" ? "Locating…" : "Update coordinates";
     locationStatus.dataset.state = locationState === "captured" ? "captured"
@@ -246,6 +249,8 @@
     const isMinor = consentMinorInput.value === "true";
     guardianField.hidden = !consentNeeded || !isMinor;
     guardianNameInput.required = consentNeeded && isMinor;
+    consentNameLabel.firstChild.textContent = isMinor ? "Minor's name " : "Consenter's name ";
+    if (!isMinor) guardianNameInput.value = "";
     if (consentNeeded && !consentDateInput.value) setTodayFor(consentDateInput);
     updateCompletion();
   };
@@ -278,6 +283,14 @@
       }
     });
     updateConsent();
+  };
+
+  const syncChoiceCards = select => {
+    form.querySelectorAll(`[data-choice-field="${select.name}"]`).forEach(button => {
+      const selected = button.dataset.choiceValue === select.value;
+      button.setAttribute("aria-pressed", String(selected));
+      button.classList.toggle("selected", selected);
+    });
   };
 
   const restorePhoto = async (id) => {
@@ -338,6 +351,8 @@
     if (interruptedLocationRequest) void persistLocation(draft.id);
     showTypeFields();
     projectUnavailable = Boolean(draft.project && !fields.project.value);
+    syncChoiceCards(fields.project);
+    syncChoiceCards(fields.entryType);
     if (projectUnavailable) {
       message.textContent = "This draft's project is no longer available. Choose a current project before continuing.";
       message.classList.add("error");
@@ -362,9 +377,21 @@
   });
   if (!fields.entryDate.value) setToday();
   typeInput.addEventListener("change", showTypeFields);
+  form.querySelectorAll("[data-choice-field]").forEach(button => button.addEventListener("click", () => {
+    const select = form.querySelector(`.report-choice-select[name="${button.dataset.choiceField}"]`);
+    if (!select) return;
+    select.value = button.dataset.choiceValue;
+    syncChoiceCards(select);
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    if (select === typeInput) showTypeFields();
+    updateCompletion();
+  }));
   consentMinorInput.addEventListener("change", updateConsent);
   form.addEventListener("input", updateCompletion);
-  form.addEventListener("change", updateCompletion);
+  form.addEventListener("change", event => {
+    if (event.target.matches(".report-choice-select")) syncChoiceCards(event.target);
+    updateCompletion();
+  });
   updateLocationButton?.addEventListener("click", () => captureLocation(form.dataset.draftId));
   deleteDraftButton.addEventListener("click", async () => {
     const id = form.dataset.draftId;

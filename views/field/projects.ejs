@@ -15,7 +15,7 @@
 <body class="field-page">
   <main class="field-app field-home-app field-project-app">
     <header class="field-header field-home-header">
-      <img class="field-logo" src="/images/brand/logo-full@2x.png" alt="Solomon Rise &amp; Care Association">
+      <img class="field-logo" src="/images/brand/logo-full@2x.png" alt="Solomon Rise and Care logo">
       <div class="field-heading-copy">
         <h1><%= projects ? 'Projects' : title %></h1>
         <small><%= projects ? 'Current project list' : (project ? project.pillar : 'Project details') %></small>
@@ -43,7 +43,7 @@
       <section class="field-section field-project-detail-section" aria-labelledby="summary">
         <div class="field-section-heading"><h2 id="summary">Project overview</h2></div>
         <div class="field-project-summary-card">
-          <span class="project-icon <%= project.color %>-icon" aria-hidden="true"><%= project.icon %></span>
+          <%- include('project-icon', { project, iconClass: 'project-icon' }) %>
           <dl class="field-project-overview">
             <div><dt>Pillar</dt><dd><%= project.pillar %></dd></div>
             <div><dt>Start date</dt><dd><%= projectStartDateLabel %></dd></div>

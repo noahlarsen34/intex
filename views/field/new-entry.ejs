@@ -17,7 +17,7 @@
 <body class="field-page">
   <main class="field-app field-home-app field-report-app">
     <header class="field-header field-home-header field-report-header">
-      <img class="field-logo" src="/images/brand/logo-full@2x.png" alt="Solomon Rise &amp; Care Association">
+      <img class="field-logo" src="/images/brand/logo-full@2x.png" alt="Solomon Rise and Care logo">
       <div class="field-heading-copy">
         <h1>Field Entry</h1>
         <small>Save a draft and come back anytime</small>
@@ -31,26 +31,42 @@
         <input type="hidden" name="userId" value="<%= staffUserId %>">
         <fieldset class="report-form-section">
           <legend>About this entry</legend>
-          <label class="report-field" for="report-project">
-            <span class="report-field-label">Project <span class="required-star" aria-hidden="true">*</span></span>
-            <select id="report-project" name="project" required>
+          <fieldset class="report-choice-group">
+            <legend>Project <span class="required-star" aria-hidden="true">*</span></legend>
+            <select class="report-choice-select" id="report-project" name="project" required hidden aria-label="Project">
               <option value="">Choose a project</option>
               <% projects.forEach(project => { %>
                 <option value="<%= project.id %>"><%= project.name %></option>
               <% }); %>
             </select>
-          </label>
+            <div class="report-choice-grid project-choice-grid" aria-label="Projects">
+              <% projects.forEach(project => { %>
+                <button class="report-choice-card project-choice-card" type="button" data-choice-field="project" data-choice-value="<%= project.id %>" aria-pressed="false">
+                  <span class="report-choice-card-content">
+                    <%- include('project-icon', { project, iconClass: 'project-icon' }) %>
+                    <span class="report-choice-card-copy"><strong><%= project.name %></strong></span>
+                  </span>
+                </button>
+              <% }); %>
+            </div>
+          </fieldset>
 
-          <label class="report-field" for="report-type">
-            <span class="report-field-label">Entry type <span class="required-star" aria-hidden="true">*</span></span>
-            <select id="report-type" name="entryType" required>
+          <fieldset class="report-choice-group">
+            <legend>Entry type <span class="required-star" aria-hidden="true">*</span></legend>
+            <select class="report-choice-select" id="report-type" name="entryType" required hidden aria-label="Entry type">
               <option value="">Choose an entry type</option>
               <option value="visit">Project visit</option>
               <option value="people served">People served</option>
               <option value="business metrics">Business update</option>
               <option value="story">Community story</option>
             </select>
-          </label>
+            <div class="report-choice-grid entry-type-choice-grid" aria-label="Entry types">
+              <button class="report-choice-card entry-type-choice-card" type="button" data-choice-field="entryType" data-choice-value="visit" aria-pressed="false"><span class="report-choice-card-content"><span class="entry-type-icon" aria-hidden="true">◉</span><span class="report-choice-card-copy"><strong>Project visit</strong></span></span></button>
+              <button class="report-choice-card entry-type-choice-card" type="button" data-choice-field="entryType" data-choice-value="people served" aria-pressed="false"><span class="report-choice-card-content"><span class="entry-type-icon people-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg></span><span class="report-choice-card-copy"><strong>People served</strong></span></span></button>
+              <button class="report-choice-card entry-type-choice-card" type="button" data-choice-field="entryType" data-choice-value="business metrics" aria-pressed="false"><span class="report-choice-card-content"><span class="entry-type-icon business-icon" aria-hidden="true">↗</span><span class="report-choice-card-copy"><strong>Business update</strong></span></span></button>
+              <button class="report-choice-card entry-type-choice-card" type="button" data-choice-field="entryType" data-choice-value="story" aria-pressed="false"><span class="report-choice-card-content"><span class="entry-type-icon story-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 6.5 3 3M4 20l4.5-1 11-11a2.12 2.12 0 0 0-3-3l-11 11L4 20z"/></svg></span><span class="report-choice-card-copy"><strong>Community story</strong></span></span></button>
+            </div>
+          </fieldset>
 
           <label class="report-field" for="report-date">
             <span class="report-field-label">Date of activity <span class="required-star" aria-hidden="true">*</span></span>
@@ -60,9 +76,10 @@
           <div class="report-field entry-location" data-entry-location>
             <span class="report-field-label">Recorded location</span>
             <p class="entry-location-status" data-location-status role="status" aria-live="polite">Location will be requested the first time this draft is saved.</p>
-            <p class="entry-location-coordinates" data-location-coordinates hidden></p>
-            <button class="entry-location-update" type="button" data-update-location>Update coordinates</button>
-            <small class="entry-location-help">Location is optional. Saving changes will not update captured coordinates.</small>
+            <div class="entry-location-controls">
+              <button class="entry-location-update" type="button" data-update-location>Update coordinates</button>
+              <p class="entry-location-coordinates" data-location-coordinates hidden></p>
+            </div>
           </div>
 
           <div class="report-field">
@@ -87,10 +104,6 @@
               <input type="checkbox" name="consentGiven" data-entry-consent-input>
               <span>Consent was given for public use of this story or photo</span>
             </label>
-            <label class="report-field" for="consenter-name">
-              <span class="report-field-label">Consenter's name <span class="required-star" aria-hidden="true">*</span></span>
-              <input id="consenter-name" name="consenterName" type="text" maxlength="100" autocomplete="name" required>
-            </label>
             <label class="report-field" for="consent-date">
               <span class="report-field-label">Consent date <span class="required-star" aria-hidden="true">*</span></span>
               <input id="consent-date" name="consentDate" type="date" required data-no-future-date>
@@ -104,8 +117,12 @@
               </select>
             </label>
             <label class="report-field" for="guardian-name" data-consent-guardian hidden>
-              <span class="report-field-label">Guardian's name <span class="required-star" aria-hidden="true">*</span></span>
+              <span class="report-field-label">Parent/guardian's name <span class="required-star" aria-hidden="true">*</span></span>
               <input id="guardian-name" name="guardianName" type="text" maxlength="100" autocomplete="name" data-guardian-name>
+            </label>
+            <label class="report-field" for="consenter-name">
+              <span class="report-field-label" data-consent-name-label>Consenter's name <span class="required-star" aria-hidden="true">*</span></span>
+              <input id="consenter-name" name="consenterName" type="text" maxlength="100" autocomplete="name" required>
             </label>
           </fieldset>
         </fieldset>
@@ -147,6 +164,7 @@
           <button class="report-delete-button" type="button" data-delete-field-draft hidden>Delete draft</button>
           <a class="report-cancel-link" href="/field/">Cancel</a>
         </div>
+        <small class="entry-location-help" data-location-help hidden>Location is optional. Saving changes will not update captured coordinates.</small>
       </form>
     </section>
   </main>

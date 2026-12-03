@@ -30,7 +30,7 @@
   <%- include("../partials/content-preview") %>
   <!-- Hero links guide visitors to existing work pages and the mission section. -->
   <section class="hero">
-    <img src="/images/home/HERO_stock-village.jpeg" alt="A waterfront village with homes, a wooden pier, and lagoon water" fetchpriority="high">
+    <div class="hero-image-clip"><img src="/images/home/HERO_stock-village.jpeg" alt="A waterfront village with homes, a wooden pier, and lagoon water" fetchpriority="high"></div>
     <div class="hero-shade"></div>
     <div class="wrap hero-text reveal">
       <p class="eyebrow yellow"><%= content.solomonRiseCare %></p>
@@ -40,7 +40,7 @@
 
   <!-- Vision, mission, and values share one animated tabbed section. -->
   <section id="mission" class="wrap section vision-values">
-    <div class="mission-brand"><img src="/images/brand/logo-fulltext.svg" alt="Solomon Rise &amp; Care Association"></div>
+    <div class="mission-brand"><img src="/images/brand/logo-fulltext.svg" alt="Solomon Rise and Care logo"></div>
     <div class="vm-tabs" role="tablist" aria-label="Vision, mission, and values">
       <button type="button" role="tab" id="vm-tab-vision" aria-controls="vm-copy" aria-selected="true" tabindex="0" data-vm-tab="vision">Vision</button>
       <button type="button" role="tab" id="vm-tab-mission" aria-controls="vm-copy" aria-selected="false" tabindex="-1" data-vm-tab="mission">Mission</button>
@@ -110,15 +110,15 @@
       <a class="text-link" href="/our-work"><%= content.storyViewAllProjects %></a>
     </div>
     <div class="story-grid success-story-grid">
-      <a class="story-card story-main reveal" href="/our-work/education">
+      <a class="story-card story-main reveal" href="/our-work#education">
         <img src="/images/education.jpg" alt="Students and visitors gathered in a Solomon Islands classroom" loading="lazy">
         <div><span><%= content.storyEducationCategory %></span><h3>A welcoming place to learn and grow</h3><p>Classrooms grow stronger when families, educators, and partners support local students together.</p></div>
       </a>
-      <a class="story-card reveal" href="/our-work/basic-human-needs" data-delay="120">
+      <a class="story-card reveal" href="/our-work#basic-human-needs" data-delay="120">
         <img src="/images/water-tank.jpg" alt="A water tank project in the Solomon Islands" loading="lazy">
         <div><span><%= content.storyNeedsCategory %></span><h3>Clean water within closer reach</h3><p>Community water projects bring clean, dependable water closer to home.</p></div>
       </a>
-      <a class="story-card reveal" href="/our-work/job-creation" data-delay="240">
+      <a class="story-card reveal" href="/our-work#job-creation" data-delay="240">
         <img src="/images/business-class.jpg" alt="Adults taking part in a small business class" loading="lazy">
         <div><span><%= content.storyBusinessCategory %></span><h3>Skills that help local ideas grow</h3><p>Practical training helps people build skills, grow local ideas, and create livelihood opportunities.</p></div>
       </a>

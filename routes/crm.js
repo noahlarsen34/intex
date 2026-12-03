@@ -2,6 +2,7 @@ const router = require("express").Router();
 const multer = require("multer");
 const { randomBytes } = require("node:crypto");
 const { sendCrmEmail, sendCrmEmailWithAttachments } = require("./crmEmail");
+const { day, isResponseOverdue } = require("./crmResponseDeadline");
 const universityBriefs = require("./universityBriefs");
 const { loadOperationalSettings, renderEmailTemplate, appendSignature } = require("./operationalSettings");
 
@@ -92,7 +93,7 @@ if (universityBriefs.some(brief => brief.id === filters.brief)) {
   let rows = (await query).map(row => ({
     ...row,
     university_brief_title: universityBriefs.find(brief => brief.id === row.university_brief_id)?.title || "",
-    overdue: !row.first_response_at && !["Closed", "Partner/Donor"].includes(row.inquiry_status) && responseDue(row.submitted_at, operationalSettings.crmResponseSlaDays) < today,
+    overdue: isResponseOverdue(row, operationalSettings.crmResponseSlaDays, today),
     followUpDue: row.inquiry_status !== "Closed" && row.follow_up_date && row.follow_up_date <= today
   }));
   if (filters.needs === "attention") rows = rows.filter(row => row.overdue || row.followUpDue || !row.assigned_owner_id && row.inquiry_status === "New");

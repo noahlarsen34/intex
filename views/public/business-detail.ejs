@@ -4,7 +4,7 @@
 <div class="business-detail-page">
   <header class="business-profile-hero <%= business.heroImage ? 'work-page work-intro' : 'public-photo-hero' %>">
     <% if (business.heroImage) { %>
-      <img class="work-hero-image landing-hero-image" src="<%= business.heroImage %>" alt="" fetchpriority="high">
+      <div class="work-hero-image-clip"><img class="work-hero-image landing-hero-image" src="<%= business.heroImage %>" alt="" fetchpriority="high"></div>
     <% } %>
     <div class="<%= business.heroImage ? 'work-wrap' : 'public-photo-copy' %>">
       <a class="businesses-back-link" href="/our-businesses">All businesses and pilots</a>
