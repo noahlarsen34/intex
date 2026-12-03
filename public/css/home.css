@@ -23,7 +23,8 @@ h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.1}
 @media (max-width:999.98px){.back-to-top{display:none}}
 /* public */
 .hero{position:relative;width:100%;min-height:calc(92vh + 20px);margin:0;display:flex;align-items:flex-end;overflow:hidden}
-.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1);animation:public-hero-image-zoom 1.75s ease-out both}
+.hero-image-clip{position:absolute;inset:0;overflow:hidden}
+.hero-image-clip>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1);animation:public-hero-image-zoom 1.75s ease-out both}
 .hero-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(38,50,56,.44) 0%,rgba(38,50,56,.29) 38%,rgba(38,50,56,0) 74%),linear-gradient(to top,rgba(58,70,80,.25),rgba(58,70,80,.08),transparent)}
 .hero-text{position:relative;width:100%;padding-top:10rem;padding-bottom:4rem}
 .hero h1{color:var(--bg);font-size:clamp(2.5rem,5.5vw,3.7rem);max-width:48rem;margin:1rem 0 1.5rem}.hero .lead{color:rgba(246,243,236,.9);max-width:36rem;margin-bottom:2rem}
@@ -162,7 +163,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-off
 @media (max-width:767px){
   .footer-grid{grid-template-columns:1fr;gap:2rem}
 }
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}.hero>img{animation:none;transform:none}.pillar-img img,.path{transition:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}.hero-image-clip>img{animation:none;transform:none}.pillar-img img,.path{transition:none}}
 /* Keep the transparency copy grouped while the allocation bars fill the second column. */
 .transparency-copy{margin-top:1rem}
 /* Updated impact cards keep the site palette and preserve readable descriptions at every screen size. */

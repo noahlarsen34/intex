@@ -1,7 +1,7 @@
 <%- include('../partials/public-header', { aboutPage: true }) %>
 <% if (preview) { %><p role="status">Staff preview · <a href="/admin/content">Back to editor</a></p><% } %>
 <header class="about-hero">
-  <img src="/images/about-waterfront.jpg" alt="<%= content.waterfrontPhotoAlt %>" fetchpriority="high">
+  <div class="about-hero-image-clip"><img src="/images/about-waterfront.jpg" alt="<%= content.waterfrontPhotoAlt %>" fetchpriority="high"></div>
   <div class="about-wrap">
     <p class="eyebrow"><%= content.eyebrow %></p>
     <h1><%= content.heading %></h1>
