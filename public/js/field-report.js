@@ -7,6 +7,7 @@
 
   const { readDrafts, writeDrafts, makeId, entryTypeName, savePhoto, getPhoto, removePhoto } = window.fieldEntryDrafts;
   const typeInput = form.elements.entryType;
+  const userIdInput = form.elements.userId;
   const detailsSection = form.querySelector("[data-report-details]");
   const message = form.querySelector("[data-report-message]");
   const photoInput = form.querySelector("[data-entry-photo]");
@@ -74,6 +75,15 @@
     const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     fields.entryDate.value = localDate;
     if (consentDateInput && !consentDateInput.value) consentDateInput.value = localDate;
+  };
+
+  const setDateLimits = () => {
+    const now = new Date();
+    const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    form.querySelectorAll("[data-no-future-date]").forEach(input => {
+      input.max = today;
+      input.setCustomValidity(input.value && input.value > today ? "Choose today or an earlier date." : "");
+    });
   };
 
   const encodeJpeg = (canvas, quality) => new Promise((resolve, reject) => {
@@ -230,6 +240,15 @@
     photoRestorePromise = restorePhoto(draft.id);
   };
 
+  setDateLimits();
+  form.querySelectorAll("[data-no-future-date]").forEach(input => {
+    input.addEventListener("input", setDateLimits);
+    input.addEventListener("change", setDateLimits);
+  });
+  window.addEventListener("focus", setDateLimits);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) setDateLimits();
+  });
   if (!fields.entryDate.value) setToday();
   typeInput.addEventListener("change", showTypeFields);
   consentMinorInput.addEventListener("change", updateConsent);
@@ -342,6 +361,16 @@
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     await window.fieldEntryDrafts.ready;
+    setDateLimits();
+    const futureDateInput = [...form.querySelectorAll("[data-no-future-date]")]
+      .find(input => input.value && input.value > input.max);
+    if (futureDateInput) {
+      futureDateInput.setCustomValidity("Choose today or an earlier date.");
+      futureDateInput.reportValidity();
+      message.textContent = "Dates must be today or earlier.";
+      message.classList.add("error");
+      return;
+    }
     if (photoProcessing) {
       message.textContent = "Please wait while the photo is prepared.";
       return;
@@ -356,6 +385,7 @@
     const draft = {
       id,
       submissionId: existingDraft?.submissionId,
+      userId: existingDraft?.userId || userIdInput?.value || "",
       project: fields.project.value,
       projectName: selectedProject?.value ? selectedProject.textContent.trim() : existingDraft?.projectName || "",
       entryType: fields.entryType.value,

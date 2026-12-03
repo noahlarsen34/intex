@@ -31,10 +31,10 @@
     .field-connectivity-strip[data-state="online"] .field-connectivity-dot { background: #34734e; }
     .field-connectivity-strip[data-state="unavailable"] .field-connectivity-dot { background: #d19b35; }
     .field-offline-entry-note { line-height: 1.5; }
-    .field-fab { position: fixed; right: 1rem; bottom: 1rem; padding: .85rem 1rem; border-radius: .5rem; background: #195c78; color: #fff; font-weight: 700; text-decoration: none; box-shadow: 0 3px 12px #26363a30; }
+    .field-offline-entries-page .field-connectivity-strip { display: none; }
   </style>
 </head>
-<body class="field-page">
+<body class="field-page field-offline-entries-page">
   <main class="field-app field-home-app field-entries-app">
     <div class="field-connectivity-strip" data-field-connectivity role="status" aria-live="polite">
       <span class="field-connectivity-dot" aria-hidden="true"></span>
@@ -60,8 +60,14 @@
     </section>
     <a class="field-fab" href="/field/new-entry"><span aria-hidden="true">＋</span> New entry</a>
   </main>
+  <nav class="field-nav" aria-label="Field app navigation">
+    <a href="/field/"><span aria-hidden="true">⌂</span>Home</a>
+    <a href="/field/entries" class="active" aria-current="page"><span aria-hidden="true">▤</span>Entries</a>
+    <a href="/field/projects"><span aria-hidden="true">◉</span>Projects</a>
+  </nav>
   <script src="/js/field-entry-store.js" defer></script>
   <script src="/js/field-drafts.js" defer></script>
   <script src="/js/field-sync.js" defer></script>
+  <script src="/js/register-field-sw.js" defer></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-<%# Entry fields follow the field_entries schema; drafts are saved in this browser until submission is implemented. %>
+<%# Entry fields follow the field_entries schema; drafts are saved locally and synced when connected. %>
 <!doctype html>
 <html lang="en">
 <head>
@@ -24,9 +24,10 @@
     </header>
 
     <section class="field-report-content">
-      <a class="field-back-link" href="/field">← Back to Home</a>
+      <a class="field-back-link" href="/field/">← Back to Home</a>
 
       <form class="field-report-form" data-field-report-form novalidate>
+        <input type="hidden" name="userId" value="<%= staffUserId %>">
         <fieldset class="report-form-section">
           <legend>About this entry</legend>
           <label class="report-field" for="report-project">
@@ -52,7 +53,7 @@
 
           <label class="report-field" for="report-date">
             <span class="report-field-label">Date of activity <span class="required-star" aria-hidden="true">*</span></span>
-            <input id="report-date" name="entryDate" type="date" required>
+            <input id="report-date" name="entryDate" type="date" required data-no-future-date>
           </label>
 
           <div class="report-field">
@@ -83,7 +84,7 @@
             </label>
             <label class="report-field" for="consent-date">
               <span class="report-field-label">Consent date <span class="required-star" aria-hidden="true">*</span></span>
-              <input id="consent-date" name="consentDate" type="date" required>
+              <input id="consent-date" name="consentDate" type="date" required data-no-future-date>
             </label>
             <label class="report-field" for="consenter-is-minor">
               <span class="report-field-label">Is the person a minor? <span class="required-star" aria-hidden="true">*</span></span>
@@ -135,7 +136,7 @@
         <div class="report-form-actions">
           <button class="report-save-button" type="submit">Save draft</button>
           <button class="report-delete-button" type="button" data-delete-field-draft hidden>Delete draft</button>
-          <a class="report-cancel-link" href="/field">Cancel</a>
+          <a class="report-cancel-link" href="/field/">Cancel</a>
         </div>
       </form>
     </section>
