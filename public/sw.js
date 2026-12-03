@@ -1,10 +1,14 @@
 const CACHE_PREFIX = "srca-field-";
-const SHELL_CACHE = `${CACHE_PREFIX}shell-v6`;
-const STATIC_CACHE = `${CACHE_PREFIX}static-v6`;
+const SHELL_CACHE = `${CACHE_PREFIX}shell-v17`;
+const STATIC_CACHE = `${CACHE_PREFIX}static-v17`;
 const FIELD_SYNC_TAG = "field-entry-sync";
 importScripts("/js/field-entry-store.js");
 const OFFLINE_URL = "/field/offline.html";
 const OFFLINE_ENTRIES_URL = "/field/offline-entries.html";
+const FIELD_HOME_URL = "/field/";
+const FIELD_HOME_CACHE_KEY = new URL(FIELD_HOME_URL, self.location.origin).href;
+const FIELD_ENTRIES_URL = "/field/entries";
+const FIELD_ENTRIES_CACHE_KEY = new URL(FIELD_ENTRIES_URL, self.location.origin).href;
 const OFFLINE_FORM_CACHE_KEY = new URL("/field/__offline-new-entry__", self.location.origin).href;
 const OFFLINE_FORM_ASSETS = [
   "/css/site.css",
@@ -40,7 +44,8 @@ self.addEventListener("install", event => {
   event.waitUntil(
     Promise.all([
       caches.open(SHELL_CACHE).then(cache => cache.addAll([
-        OFFLINE_URL, OFFLINE_ENTRIES_URL, "/js/field-entry-store.js", "/js/field-drafts.js", "/js/field-sync.js"
+        OFFLINE_URL, OFFLINE_ENTRIES_URL, "/js/field-entry-store.js", "/js/field-drafts.js", "/js/field-sync.js",
+        "/js/register-field-sw.js"
       ])),
       caches.open(STATIC_CACHE).then(cache => cache.addAll([
         "/css/site.css", "/css/field-home.css", "/css/field-report.css", "/images/brand/logo-full@2x.png"
@@ -73,6 +78,7 @@ const submitQueuedDraft = async draft => {
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
       submissionId,
+      userId: draft.userId,
       project: draft.project,
       entryType: draft.entryType,
       entryDate: draft.entryDate,
@@ -151,19 +157,57 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // The saved-drafts page is the offline Entries view, not the Field Home page.
+  if (request.mode === "navigate" && url.pathname === OFFLINE_ENTRIES_URL) {
+    event.respondWith((async () => {
+      const draftsPage = await caches.match(OFFLINE_ENTRIES_URL);
+      if (draftsPage) return draftsPage;
+      return fetch(request);
+    })());
+    return;
+  }
+
   if (request.mode === "navigate" && (url.pathname === "/field" || url.pathname.startsWith("/field/"))) {
     event.respondWith((async () => {
       try {
         const response = await fetch(request);
+        if ((url.pathname === "/field" || url.pathname === FIELD_HOME_URL)
+          && response.ok
+          && ["/field", FIELD_HOME_URL].includes(new URL(response.url).pathname)
+          && response.headers.get("content-type")?.includes("text/html")) {
+          const cache = await caches.open(SHELL_CACHE);
+          await cache.put(FIELD_HOME_CACHE_KEY, response.clone());
+        }
+        if (url.pathname === FIELD_ENTRIES_URL
+          && response.ok
+          && new URL(response.url).pathname === FIELD_ENTRIES_URL
+          && response.headers.get("content-type")?.includes("text/html")) {
+          const cache = await caches.open(SHELL_CACHE);
+          await cache.put(FIELD_ENTRIES_CACHE_KEY, response.clone());
+        }
         if (url.pathname === "/field/new-entry" && response.ok
           && new URL(response.url).pathname === "/field/new-entry"
           && response.headers.get("content-type")?.includes("text/html")) {
           const cache = await caches.open(STATIC_CACHE);
           await cache.put(OFFLINE_FORM_CACHE_KEY, response.clone());
         }
+        if (url.pathname.startsWith("/field/")
+          && ![OFFLINE_URL, OFFLINE_ENTRIES_URL].includes(url.pathname)
+          && response.ok
+          && new URL(response.url).pathname === url.pathname
+          && response.headers.get("content-type")?.includes("text/html")) {
+          const cache = await caches.open(SHELL_CACHE);
+          await cache.put(request, response.clone());
+        }
         return response;
       } catch (_error) {
-        if (url.pathname === "/field" || url.pathname === "/field/" || url.pathname === "/field/entries") {
+        if (url.pathname === "/field" || url.pathname === FIELD_HOME_URL) {
+          const homePage = await caches.match(FIELD_HOME_CACHE_KEY);
+          if (homePage) return homePage;
+        }
+        if (url.pathname === "/field/entries") {
+          const entriesPage = await caches.match(FIELD_ENTRIES_CACHE_KEY);
+          if (entriesPage) return entriesPage;
           const draftsPage = await caches.match(OFFLINE_ENTRIES_URL);
           if (draftsPage) return draftsPage;
         }
@@ -171,6 +215,8 @@ self.addEventListener("fetch", event => {
           const savedForm = await caches.match(OFFLINE_FORM_CACHE_KEY);
           if (savedForm) return savedForm;
         }
+        const savedPage = await caches.match(request);
+        if (savedPage) return savedPage;
         const offlinePage = await caches.match(OFFLINE_URL);
         return offlinePage || new Response("You are offline. Reconnect to open the field app.", {
           status: 503,
@@ -196,6 +242,27 @@ self.addEventListener("fetch", event => {
 });
 
 self.addEventListener("message", event => {
+  if (event.data?.type === "CACHE_FIELD_APP_PAGES") {
+    event.waitUntil((async () => {
+      const pages = [FIELD_HOME_URL, FIELD_ENTRIES_URL, "/field/projects"];
+      await Promise.all(pages.map(async path => {
+        try {
+          const response = await fetch(path, { credentials: "same-origin", cache: "no-store" });
+          const responsePath = new URL(response.url).pathname;
+          const expectedPaths = path === FIELD_HOME_URL ? ["/field", FIELD_HOME_URL] : [path];
+          if (response.ok && expectedPaths.includes(responsePath)
+            && response.headers.get("content-type")?.includes("text/html")) {
+            const cache = await caches.open(SHELL_CACHE);
+            const cacheKey = path === FIELD_HOME_URL
+              ? FIELD_HOME_CACHE_KEY
+              : new URL(path, self.location.origin).href;
+            await cache.put(cacheKey, response);
+          }
+        } catch (_error) { /* Keep the last saved field pages available offline. */ }
+      }));
+    })());
+    return;
+  }
   if (event.data?.type !== "CACHE_NEW_ENTRY_SHELL") return;
   event.waitUntil((async () => {
     const cache = await caches.open(STATIC_CACHE);

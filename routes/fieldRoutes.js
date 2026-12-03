@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const fieldMediaStorage = require("./fieldMediaStorage");
+const { isValidJpeg, servePhoto } = require("./fieldPhoto");
 
 const validEntryTypes = new Set(["visit", "people served", "business metrics", "story"]);
 const validDate = value => {
@@ -20,6 +21,8 @@ function validateSubmission(body) {
   if (!/^\d+$/.test(String(body.project || "")) || Number(body.project) < 1) return "Choose a valid project.";
   if (!validEntryTypes.has(body.entryType)) return "Choose a valid entry type.";
   if (!validDate(body.entryDate)) return "Enter a valid activity date.";
+  const today = new Date().toISOString().slice(0, 10);
+  if (body.entryDate > today) return "The activity date cannot be after today.";
   if (body.hasPhoto != null && typeof body.hasPhoto !== "boolean") return "The photo status is invalid.";
   if (body.entryType === "people served" && !validNonNegative(body.peopleServed, true)) return "Enter the number of people served.";
   if (body.entryType === "business metrics") {
@@ -34,6 +37,7 @@ function validateSubmission(body) {
     if (body.hasPhoto === true && body.consentGiven !== true) return "Photo upload requires consent.";
     if (!String(body.consentName || "").trim()) return "Enter the consenter’s name.";
     if (!validDate(body.consentDate)) return "Enter a valid consent date.";
+    if (body.consentDate > today) return "The consent date cannot be after today.";
     if (body.consentIsMinor !== true && body.consentIsMinor !== false) return "Record whether the person is a minor.";
     if (body.consentIsMinor && !String(body.guardianName || "").trim()) return "Enter the guardian’s name.";
   }
@@ -64,7 +68,7 @@ async function loadProjects(db) {
   if (!db) return [];
   const rows = await db("projects_businesses as p")
     .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
-    .select("p.project_id", "p.project_name", "p.project_start_date", "p.self_sustaining_progress", "pil.pillar_name")
+    .select("p.project_id", "p.project_name", "p.project_start_date", "p.self_sustaining_progress", "p.project_public_description", "pil.pillar_name")
     .orderBy("p.project_name");
 
   return rows.map(row => ({
@@ -76,7 +80,8 @@ async function loadProjects(db) {
     startDate: row.project_start_date instanceof Date
       ? row.project_start_date.toISOString().slice(0, 10)
       : String(row.project_start_date).slice(0, 10),
-    progress: row.self_sustaining_progress
+    progress: row.self_sustaining_progress,
+    description: row.project_public_description || ""
   }));
 }
 
@@ -254,6 +259,9 @@ router.post("/api/entries", async (req, res) => {
   const db = req.app.locals.db;
   const staffId = req.session?.staff?.id;
   if (!db || !staffId) return res.status(503).json({ error: "Field sync is unavailable." });
+  if (req.body?.userId != null && String(req.body.userId) !== String(staffId)) {
+    return res.status(403).json({ error: "This saved entry belongs to a different staff account. Sign in with the account that created it." });
+  }
 
   const validationError = validateSubmission(req.body);
   if (validationError) return res.status(400).json({ error: validationError });
@@ -297,11 +305,12 @@ router.post("/api/entries", async (req, res) => {
 
       let media = await trx("media_consent").where({ entry_id: entryId, media_num: 1 }).first("media_id");
       const consentNeeded = body.entryType === "story" || body.hasPhoto === true;
-      if (!media && consentNeeded) {
+      if (!duplicate && consentNeeded) {
         [media] = await trx("media_consent").insert({
           entry_id: entryId,
           media_num: 1,
           file_url: null,
+          photo_expected: body.hasPhoto === true,
           consent_given: body.consentGiven,
           consenter_name: String(body.consentName).trim(),
           is_minor: body.consentIsMinor,
@@ -335,38 +344,58 @@ router.post("/api/entries/:submissionId/photo", express.raw({ type: "image/jpeg"
   const staffId = req.session?.staff?.id;
   const submissionId = req.params.submissionId;
   if (!db || !staffId || !isUuid(submissionId)) return res.status(404).json({ error: "This entry is not available." });
-  if (!Buffer.isBuffer(req.body) || req.body.length < 4 || req.body.length > 850 * 1024
-    || req.body[0] !== 0xff || req.body[1] !== 0xd8 || req.body[2] !== 0xff) {
+  if (!req.is("image/jpeg") || !isValidJpeg(req.body)) {
     return res.status(400).json({ error: "Choose a valid compressed JPG photo." });
   }
-
-  let entry;
   try {
-    entry = await db("field_entries as e")
-      .join("media_consent as m", "m.entry_id", "e.entry_id")
-      .where({ "e.client_submission_id": submissionId, "e.recorded_by_user_id": staffId, "m.media_num": 1 })
-      .whereNull("m.withdrawn_at")
-      .first("e.entry_id", "e.review_status", "m.media_id", "m.storage_key");
-  } catch (error) {
-    console.error("Field photo sync lookup failed:", error.code || error.name);
-    return res.status(500).json({ error: "The photo upload could not be prepared." });
-  }
-  if (!entry) return res.status(404).json({ error: "The entry or its consent record was not found." });
-  if (entry.review_status !== "pending") return res.status(409).json({ error: "This entry is no longer waiting for upload." });
+    const result = await db.transaction(async trx => {
+      // Use the same entry lock as review and withdrawal.
+      const entry = await trx("field_entries").where({
+        client_submission_id: submissionId, recorded_by_user_id: staffId
+      }).forUpdate().first("entry_id", "review_status");
+      if (!entry) return { status: 404, error: "This entry is not available." };
+      const media = await trx("media_consent").where({
+        entry_id: entry.entry_id, media_num: 1, consent_given: true
+      }).whereNull("withdrawn_at").first("media_id", "storage_key", "file_url", "photo_expected");
+      if (!media || entry.review_status === "withdrawn") {
+        return { status: 404, error: "The entry or its active consent record was not found." };
+      }
+      if (media.storage_key || media.file_url) return { status: 200, mediaId: media.media_id };
+      if (media.photo_expected === false) return { status: 409, error: "This entry did not include a photo." };
+      if (entry.review_status !== "pending") return { status: 409, error: "This entry is no longer waiting for upload." };
 
-  const storageKey = entry.storage_key || `${entry.media_id}.jpg`;
-  try {
-    await fieldMediaStorage.put(storageKey, req.body);
-    await db("media_consent").where({ media_id: entry.media_id, entry_id: entry.entry_id }).update({
-      storage_key: storageKey,
-      file_url: `/field-media/${entry.media_id}`,
-      file_content_type: "image/jpeg",
-      file_size_bytes: req.body.length
+      const storageKey = fieldMediaStorage.keyFor(media.media_id);
+      if (!await fieldMediaStorage.put(storageKey, req.body)) {
+        return { status: 409, error: "A different photo was already uploaded for this entry." };
+      }
+      await trx("media_consent").where({ media_id: media.media_id }).update({
+        storage_key: storageKey,
+        file_url: `/field-media/${media.media_id}`,
+        file_content_type: "image/jpeg",
+        file_size_bytes: req.body.length
+      });
+      return { status: 201, mediaId: media.media_id };
     });
-    return res.status(201).json({ uploaded: true, mediaId: entry.media_id });
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    return res.status(result.status).json({ uploaded: true, mediaId: result.mediaId });
   } catch (error) {
     console.error("Field photo storage failed:", error.code || error.name);
     return res.status(503).json({ error: "The photo could not be uploaded. It remains saved on this device and will be retried." });
+  }
+});
+router.get("/photos/:mediaId", async (req, res) => {
+  const db = req.app.locals.db;
+  const staffId = req.session?.staff?.id;
+  if (!db || !staffId || !/^\d{1,10}$/.test(req.params.mediaId) || Number(req.params.mediaId) > 2147483647) return res.sendStatus(404);
+  try {
+    const photo = await db("media_consent as m").join("field_entries as e", "e.entry_id", "m.entry_id")
+      .where({ "m.media_id": Number(req.params.mediaId), "e.recorded_by_user_id": staffId, "m.consent_given": true })
+      .whereNull("m.withdrawn_at").whereNot("e.review_status", "withdrawn")
+      .first("m.storage_key", "m.file_url");
+    return await servePhoto(res, photo, { allowExternal: true });
+  } catch (error) {
+    console.error("Field photo unavailable:", error.code || error.name);
+    return res.sendStatus(503);
   }
 });
 router.get("/entries/:entryId", async (req, res) => {
@@ -390,7 +419,7 @@ router.get("/entries/:entryId", async (req, res) => {
     const consent = await db("media_consent")
       .where({ entry_id: entryId })
       .whereNull("withdrawn_at")
-      .select("file_url", "caption", "consent_given", "consenter_name", "is_minor", "guardian_name", "consent_date")
+      .select("media_id", "file_url", "storage_key", "caption", "consent_given", "consenter_name", "is_minor", "guardian_name", "consent_date")
       .orderBy("media_num");
     const date = entry.entry_date instanceof Date
       ? entry.entry_date.toISOString().slice(0, 10)
@@ -420,7 +449,10 @@ router.get("/new-entry", async (req, res) => {
     projectDataUnavailable = true;
     console.error("Field entry projects unavailable:", error.code || error.name);
   }
-  res.render("field/new-entry", { title: "Field Entry", projects, projectDataUnavailable });
+  res.render("field/new-entry", {
+    title: "Field Entry", projects, projectDataUnavailable,
+    staffUserId: req.session?.staff?.id ?? ""
+  });
 });
 
 module.exports = router;

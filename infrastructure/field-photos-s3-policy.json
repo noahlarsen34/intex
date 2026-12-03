@@ -1,0 +1,29 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ListFieldPhotoObjects",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::srca-field-photos-4-10",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "field-photos/",
+            "field-photos/*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ManageFieldPhotoObjects",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": "arn:aws:s3:::srca-field-photos-4-10/field-photos/*"
+    }
+  ]
+}

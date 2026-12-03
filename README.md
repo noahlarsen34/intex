@@ -63,6 +63,7 @@ credentials in this README or commit `.env.local`.
    - `database/sql/add-cognito-staff-identity.sql`
    - `database/sql/add-field-worker.sql`
    - `database/sql/add-field-review-workflow.sql`
+   - `database/sql/add-field-photo-deletion.sql`
    - `database/sql/add-public-impact-map.sql`
 
    `setup.sql` already includes the Cognito, Field Worker, and field sync schema
@@ -89,9 +90,141 @@ Existing drafts are copied from `localStorage` into IndexedDB on the next field
 app visit.
 
 For local development, photo files use disk storage under `var/field-media/`
-(ignored by Git). `FIELD_PHOTO_STORAGE=local` selects this mode explicitly.
-The production S3 adapter has not been connected; do not deploy photo syncing
-until the AWS owner confirms the existing bucket integration and credentials.
+(ignored by Git). `FIELD_PHOTO_STORAGE=local` selects this mode explicitly, and
+the app defaults to local storage outside production. Elastic Beanstalk uses
+`.ebextensions/field-photos.config` to select S3 and set the existing bucket and
+region. The S3 client uses the EC2 instance profile credentials; do not set
+long-lived AWS keys in application environment variables. Keep the bucket
+private. App object keys are generated as `field-photos/<media-id>.jpg`.
+
+Attach the policy in `infrastructure/field-photos-s3-policy.json` to the
+Elastic Beanstalk EC2 role `srca-eb-ec2-role`. The app uses prefix-scoped
+`s3:PutObject`, `s3:GetObject`, and `s3:DeleteObject`; it does not need to list
+the bucket. Uploads use conditional writes so retries cannot replace an existing
+photo. Apply `database/sql/add-field-photo-deletion.sql` before deploying. Consent
+withdrawal commits before object deletion. If deletion fails, use **Retry photo
+deletion** on the withdrawn entry in Field Review. For versioned buckets, ordinary
+deletion hides the current object; historical versions require a separate purge
+or lifecycle policy consistent with your retention requirements.
+Uploads remain server-side, so S3 CORS is not needed for the field app. The
+field app keeps compressed photos in IndexedDB and removes them only after both
+the entry and its photo upload succeed, or when the user removes the saved
+draft/photo. Retries reuse the same media ID and object key.
+
+### Field photo rollout to RDS
+
+Run the following read-only checks in the production application database as
+the database administrator:
+
+```sql
+SELECT current_database(), current_user, inet_server_addr();
+
+SELECT to_regclass('public.field_project_assignments') AS assignments;
+
+SELECT table_name, column_name, data_type, is_nullable, column_default
+FROM information_schema.columns
+WHERE table_schema = 'public'
+  AND (table_name, column_name) IN (
+    ('field_entries', 'client_submission_id'),
+    ('field_entries', 'review_note'),
+    ('field_entries', 'reviewed_at'),
+    ('media_consent', 'file_url'),
+    ('media_consent', 'consent_given'),
+    ('media_consent', 'consent_scope'),
+    ('media_consent', 'withdrawn_at'),
+    ('media_consent', 'storage_key'),
+    ('media_consent', 'file_content_type'),
+    ('media_consent', 'file_size_bytes'),
+    ('media_consent', 'photo_expected'),
+    ('media_consent', 'photo_deleted_at'),
+    ('projects_businesses', 'project_is_published')
+  )
+ORDER BY table_name, column_name;
+
+SELECT tablename, indexname, indexdef
+FROM pg_indexes
+WHERE schemaname = 'public'
+  AND indexname IN ('uq_field_project_assignment_active',
+    'uq_field_entries_client_submission_id', 'uq_media_consent_storage_key',
+    'field_entries_review_queue_idx');
+
+SELECT conname, pg_get_constraintdef(oid) AS definition
+FROM pg_constraint
+WHERE conrelid = 'public.field_entries'::regclass
+  AND conname = 'field_entries_review_status_check';
+```
+
+Apply the missing scripts in this order, as the database administrator:
+
+1. `database/sql/migrations/001_field_offline_foundation.sql` if the
+   assignments table, UUID column, or corresponding unique indexes are absent.
+2. `database/sql/migrations/002_field_consent_capture.sql` if `file_url` is
+   still required or `consent_given` is absent, nullable, or has a default.
+3. `database/sql/migrations/003_field_photo_storage.sql` if the storage
+   metadata columns or unique storage key index are absent.
+4. `database/sql/add-field-review-workflow.sql` if review columns, consent
+   scope, or the review queue index are absent, or the status constraint lacks
+   `changes_requested` and `withdrawn`.
+5. `database/sql/add-field-photo-deletion.sql` for `photo_expected` and
+   `photo_deleted_at`, unless both columns are already present.
+
+The baseline `setup.sql` already incorporates steps 1–3 and the two new
+columns in step 5. It still needs step 4. Existing databases that ran the
+previous combined upgrade should only need step 5 for this change. Do not run
+`setup.sql` against production. Legacy consent rows may have a null
+`photo_expected` because the original submission did not record that flag.
+
+This change introduces no new database privilege if `srca_app` already has
+table-level privileges for the Field sync and review workflows. Those privileges
+cover the two added columns. After migration, verify the effective privileges:
+
+```sql
+SELECT
+  has_schema_privilege('srca_app', 'public', 'USAGE') AS schema_usage,
+  has_table_privilege('srca_app', 'public.projects_businesses', 'SELECT') AS projects_read,
+  has_table_privilege('srca_app', 'public.field_entries', 'SELECT') AS entries_read,
+  has_table_privilege('srca_app', 'public.field_entries', 'INSERT') AS entries_insert,
+  has_table_privilege('srca_app', 'public.field_entries', 'UPDATE') AS entries_update,
+  has_table_privilege('srca_app', 'public.media_consent', 'SELECT') AS media_read,
+  has_table_privilege('srca_app', 'public.media_consent', 'INSERT') AS media_insert,
+  has_table_privilege('srca_app', 'public.media_consent', 'UPDATE') AS media_update,
+  has_table_privilege('srca_app', 'public.audit_logs', 'INSERT') AS audit_insert,
+  has_sequence_privilege('srca_app',
+    pg_get_serial_sequence('public.field_entries', 'entry_id'), 'USAGE') AS entry_ids,
+  has_sequence_privilege('srca_app',
+    pg_get_serial_sequence('public.media_consent', 'media_id'), 'USAGE') AS media_ids,
+  has_sequence_privilege('srca_app',
+    pg_get_serial_sequence('public.audit_logs', 'log_id'), 'USAGE') AS audit_ids;
+```
+
+If missing, grant only the applicable permissions for these operations. The
+sequence names below are the defaults from `setup.sql`:
+
+```sql
+GRANT USAGE ON SCHEMA public TO srca_app;
+GRANT SELECT ON public.projects_businesses TO srca_app;
+GRANT SELECT, INSERT, UPDATE ON public.field_entries, public.media_consent TO srca_app;
+GRANT INSERT ON public.audit_logs TO srca_app;
+GRANT USAGE ON SEQUENCE public.field_entries_entry_id_seq,
+  public.media_consent_media_id_seq, public.audit_logs_log_id_seq TO srca_app;
+```
+
+There is no new Beanstalk variable. Verify `FIELD_PHOTO_STORAGE=s3`,
+`S3_BUCKET_NAME=srca-field-photos-4-10`, and `S3_REGION=ap-southeast-2`.
+For local testing, set `FIELD_PHOTO_STORAGE=local`.
+
+- **Local:** Save a photo offline, reconnect, and retry sync. Confirm one entry,
+  one consent row, and one photo on disk. Verify a corrupt JPEG or an image over
+  850 KiB is rejected. Confirm the owner and Admin can preview, another field
+  worker cannot, and public access requires approval, a published project, and
+  public-display consent. Withdraw and check that all photo routes return 404
+  and the local file is gone.
+- **Production:** After migration and deployment, use a non-sensitive
+  test photo on a test project. Verify the permanent key in PostgreSQL, the
+  private object under `field-photos/`, and the same access rules. Withdraw
+  consent, confirm the routes return 404, and verify deletion in S3 with an
+  authorized operator account. If deletion is pending, fix the S3 permission
+  or connectivity issue and use **Retry photo deletion** in Field Review.
 
 5. Configure Cognito staff sign-in in `.env.local`:
    To add a project to the public map, set `project_public_description`,

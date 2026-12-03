@@ -1,6 +1,8 @@
 const express = require("express");
 const { randomBytes } = require("node:crypto");
 const router = express.Router();
+const fieldMediaStorage = require("./fieldMediaStorage");
+const { servePhoto } = require("./fieldPhoto");
 router.use("/content", require("./aboutAdmin"));
 router.use("/users-roles", require("./staffAccounts"));
 router.use("/inquiries", require("./crm"));
@@ -344,7 +346,12 @@ async function getReviewQueueEntries(db) {
       this.on("mc.entry_id", "e.entry_id").andOn("mc.media_num", db.raw("?", [1]));
     })
     .select("e.entry_id", "e.entry_type", "e.entry_date", "e.people_served", "e.employees_count", "e.hours_worked", "e.monthly_revenue", "e.field_note", "e.review_status", "e.review_note", "e.submitted_at", "p.project_name", "u.first_name", "u.last_name", "mc.consenter_name", "mc.consent_date", "mc.is_minor", "mc.guardian_name", "mc.consent_scope")
-    .select(db.raw("mc.file_url IS NOT NULL AS has_photo"))
+    .select(db.raw("(mc.file_url IS NOT NULL OR mc.storage_key IS NOT NULL) AND mc.withdrawn_at IS NULL AND mc.consent_given IS TRUE AND e.review_status <> 'withdrawn' AS has_photo"))
+    .select(db.raw(`exists (
+      select 1 from media_consent m where m.entry_id = e.entry_id
+        and m.withdrawn_at is not null and m.photo_deleted_at is null
+        and (m.storage_key is not null or (m.file_url is null and m.photo_expected is not false))
+    ) as photo_deletion_pending`))
     .orderBy("e.submitted_at", "desc");
   return rows.map(row => ({
     id: String(row.entry_id),
@@ -362,6 +369,7 @@ async function getReviewQueueEntries(db) {
     requestNote: row.review_note || "",
     consent: row.review_status === "withdrawn" ? "Withdrawn" : row.consenter_name ? "Recorded" : row.entry_type === "story" ? "Needs checking" : "",
     hasPhoto: row.has_photo === true,
+    photoDeletionPending: row.photo_deletion_pending === true,
     detailTitle: row.entry_type === "story" ? "Story" : "Entry details",
     detail: row.field_note || "No notes provided.",
     fields: [
@@ -388,19 +396,11 @@ router.get("/field-review/:id/photo", async (req, res) => {
   const db = req.app.locals.db;
   if (!db || !/^\d+$/.test(req.params.id)) return res.sendStatus(404);
   try {
-    const row = await db("media_consent").where({ entry_id: Number(req.params.id), media_num: 1 }).first("file_url");
-    if (!row?.file_url) return res.sendStatus(404);
-    const match = row.file_url.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+=*)$/);
-    if (match) {
-      const image = Buffer.from(match[2], "base64");
-      if (image.length > 900 * 1024) return res.sendStatus(413);
-      res.set("X-Content-Type-Options", "nosniff");
-      return res.type(match[1]).send(image);
-    }
-    let photoUrl;
-    try { photoUrl = new URL(row.file_url); } catch { return res.sendStatus(404); }
-    if (!["http:", "https:"].includes(photoUrl.protocol)) return res.sendStatus(404);
-    res.redirect(302, photoUrl.toString());
+    const photo = await db("media_consent as m").join("field_entries as e", "e.entry_id", "m.entry_id")
+      .where({ "m.entry_id": Number(req.params.id), "m.media_num": 1, "m.consent_given": true })
+      .whereNull("m.withdrawn_at").whereNot("e.review_status", "withdrawn")
+      .first("m.file_url", "m.storage_key");
+    return await servePhoto(res, photo, { allowExternal: true });
   } catch (error) {
     console.error("Field review photo unavailable:", error.code || error.name);
     res.sendStatus(503);
@@ -412,9 +412,13 @@ router.get("/field-review/:id", async (req, res) => {
   if (!db) return res.status(503).json({ error: "Review records are unavailable." });
   if (!/^\d+$/.test(req.params.id)) return res.sendStatus(400);
   try {
-    const row = await db("media_consent").where({ entry_id: Number(req.params.id), media_num: 1 }).first("file_url as photo");
-    if (!row) return res.sendStatus(404);
-    res.json({ photo: row.photo || "" });
+    const row = await db("media_consent as m").join("field_entries as e", "e.entry_id", "m.entry_id")
+      .where({ "m.entry_id": Number(req.params.id), "m.media_num": 1, "m.consent_given": true })
+      .whereNull("m.withdrawn_at").whereNot("e.review_status", "withdrawn")
+      .first("m.file_url", "m.storage_key");
+    res.set("Cache-Control", "no-store").json({
+      photo: row?.file_url || row?.storage_key ? `/admin/field-review/${Number(req.params.id)}/photo` : ""
+    });
   } catch (error) {
     console.error("Field review detail unavailable:", error.code || error.name);
     res.status(503).json({ error: "The entry could not be loaded." });
@@ -434,25 +438,32 @@ router.post("/field-review/:id/decision", async (req, res) => {
   }
   try {
     const entryId = Number(req.params.id);
-    const current = await db("field_entries").where({ entry_id: entryId }).first("review_status", "entry_type");
-    if (!current) return res.sendStatus(404);
-    if (["approve", "request_changes"].includes(action) && !["pending", "changes_requested"].includes(current.review_status)) {
-      return res.status(409).json({ error: "This entry is no longer waiting for review." });
-    }
-    if (action === "approve") {
-      const consent = await db("media_consent").where({ entry_id: entryId }).whereNull("withdrawn_at").first("consenter_name", "file_url");
-      if ((current.entry_type === "story" || consent?.file_url) && !consent?.consenter_name) {
-        return res.status(409).json({ error: "This story or photo cannot be approved until its consent record is complete." });
+    const result = await db.transaction(async trx => {
+      const current = await trx("field_entries").where({ entry_id: entryId }).forUpdate().first("review_status", "entry_type");
+      if (!current) return { status: 404 };
+      if (["approve", "request_changes"].includes(action) && !["pending", "changes_requested"].includes(current.review_status)) {
+        return { status: 409, error: "This entry is no longer waiting for review." };
       }
-    }
-    if (action === "return_to_review" && current.review_status !== "approved") return res.status(409).json({ error: "Only an approved entry can be returned to review." });
-    const fields = action === "approve" ? { review_status: "approved", reviewed_by_user_id: user.id, reviewed_at: db.fn.now(), review_note: null }
-      : action === "request_changes" ? { review_status: "changes_requested", reviewed_by_user_id: user.id, reviewed_at: db.fn.now(), review_note: note }
-        : { review_status: "pending", reviewed_by_user_id: null, reviewed_at: null, review_note: null };
-    await db.transaction(async trx => {
+      if (action === "approve") {
+        const consent = await trx("media_consent").where({ entry_id: entryId, media_num: 1 }).whereNull("withdrawn_at")
+          .first("consenter_name", "file_url", "storage_key", "photo_expected");
+        if ((current.entry_type === "story" || consent?.file_url || consent?.storage_key) && !consent?.consenter_name) {
+          return { status: 409, error: "This story or photo cannot be approved until its consent record is complete." };
+        }
+        if (consent?.photo_expected && !consent.storage_key && !consent.file_url) {
+          return { status: 409, error: "Wait for the field worker’s photo to finish syncing before approving this entry." };
+        }
+      }
+      if (action === "return_to_review" && current.review_status !== "approved") return { status: 409, error: "Only an approved entry can be returned to review." };
+      const fields = action === "approve" ? { review_status: "approved", reviewed_by_user_id: user.id, reviewed_at: db.fn.now(), review_note: null }
+        : action === "request_changes" ? { review_status: "changes_requested", reviewed_by_user_id: user.id, reviewed_at: db.fn.now(), review_note: note }
+          : { review_status: "pending", reviewed_by_user_id: null, reviewed_at: null, review_note: null };
       await trx("field_entries").where({ entry_id: entryId }).update(fields);
       await trx("audit_logs").insert({ user_id: user.id, action_type: action === "approve" ? "Field entry approved" : action === "request_changes" ? "Field changes requested" : "Field entry returned to review", target_table: "field_entries", target_record_id: entryId });
+      return { status: 200 };
     });
+    if (result.status === 404) return res.sendStatus(404);
+    if (result.error) return res.status(result.status).json({ error: result.error });
     res.json({ ok: true });
   } catch (error) {
     console.error("Field review decision failed:", error.code || error.name);
@@ -468,14 +479,35 @@ router.post("/field-review/:id/withdraw-consent", async (req, res) => {
   if (!/^\d+$/.test(req.params.id)) return res.sendStatus(400);
   try {
     const entryId = Number(req.params.id);
-    await db.transaction(async trx => {
-      const consent = await trx("media_consent").where({ entry_id: entryId }).whereNull("withdrawn_at").first("media_id");
-      if (!consent) throw Object.assign(new Error("No active consent record was found."), { status: 404 });
-      await trx("media_consent").where({ entry_id: entryId }).whereNull("withdrawn_at").update({ withdrawn_at: trx.fn.now() });
-      await trx("field_entries").where({ entry_id: entryId }).update({ review_status: "withdrawn", review_note: "Consent withdrawn; removed from public display.", reviewed_by_user_id: user.id, reviewed_at: trx.fn.now() });
-      await trx("audit_logs").insert({ user_id: user.id, action_type: "Story/photo consent withdrawn", target_table: "field_entries", target_record_id: entryId });
+    const pending = await db.transaction(async trx => {
+      const entry = await trx("field_entries").where({ entry_id: entryId }).forUpdate().first("entry_id");
+      const consent = entry && await trx("media_consent").where({ entry_id: entryId }).first("media_id");
+      if (!consent) throw Object.assign(new Error("No consent record was found."), { status: 404 });
+      const changed = await trx("media_consent").where({ entry_id: entryId }).whereNull("withdrawn_at")
+        .update({ withdrawn_at: trx.fn.now() });
+      if (changed) {
+        await trx("field_entries").where({ entry_id: entryId }).update({ review_status: "withdrawn", review_note: "Consent withdrawn; removed from public display.", reviewed_by_user_id: user.id, reviewed_at: trx.fn.now() });
+        await trx("audit_logs").insert({ user_id: user.id, action_type: "Story/photo consent withdrawn", target_table: "field_entries", target_record_id: entryId });
+      }
+      return trx("media_consent").where({ entry_id: entryId }).whereNotNull("withdrawn_at")
+        .whereNull("photo_deleted_at")
+        .where(q => q.whereNotNull("storage_key").orWhere(orphan =>
+          orphan.whereNull("file_url").whereRaw("photo_expected IS NOT FALSE")))
+        .select("media_id", "storage_key");
     });
-    res.json({ ok: true });
+    // Commit revocation first. A repeated request retries any unfinished deletion.
+    const deleted = await Promise.all(pending.map(async photo => {
+      try {
+        await fieldMediaStorage.remove(fieldMediaStorage.keyFor(photo.media_id, photo.storage_key));
+        await db("media_consent").where({ media_id: photo.media_id }).whereNotNull("withdrawn_at")
+          .whereNull("photo_deleted_at").update({ photo_deleted_at: db.fn.now() });
+        return true;
+      } catch (error) {
+        console.error("Withdrawn field photo deletion failed:", { mediaId: photo.media_id, code: error.code || error.name });
+        return false;
+      }
+    }));
+    res.json({ ok: true, deletionPending: deleted.includes(false) });
   } catch (error) {
     if (error.status) return res.status(error.status).json({ error: error.message });
     console.error("Consent withdrawal failed:", error.code || error.name);

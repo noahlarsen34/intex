@@ -129,6 +129,7 @@
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
         submissionId,
+        userId: draft.userId,
         project: draft.project,
         entryType: draft.entryType,
         entryDate: draft.entryDate,

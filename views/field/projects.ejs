@@ -35,24 +35,35 @@
         <% } %>
       </section>
     <% } else if (project) { %>
+      <% const projectProgressMatch = String(project.progress || '').match(/(\d+(?:\.\d+)?)\s*%/); %>
+      <% const projectProgress = projectProgressMatch ? Math.round(Math.min(100, Math.max(0, Number(projectProgressMatch[1])))) : null; %>
+      <% const projectStartDateLabel = project.startDate ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${project.startDate}T00:00:00Z`)) : 'Not recorded'; %>
       <a class="field-project-back" href="/field/projects">← All projects</a>
       <section class="field-section field-project-detail-section" aria-labelledby="summary">
         <div class="field-section-heading"><h2 id="summary">Project overview</h2></div>
         <div class="field-project-summary-card">
           <span class="project-icon <%= project.color %>-icon" aria-hidden="true"><%= project.icon %></span>
-          <p><strong>Pillar:</strong> <%= project.pillar %></p>
-          <p><strong>Start date:</strong> <%= project.startDate %></p>
-          <p><strong>Progress:</strong> <%= project.progress %></p>
+          <dl class="field-project-overview">
+            <div><dt>Pillar</dt><dd><%= project.pillar %></dd></div>
+            <div><dt>Start date</dt><dd><%= projectStartDateLabel %></dd></div>
+            <div class="field-project-progress"><dt>Self-sustaining progress</dt><dd<% if (projectProgress !== null) { %> class="has-meter"<% } %>><strong><%= project.progress || 'Not recorded' %></strong><% if (projectProgress !== null) { %><span class="field-project-progress-track" role="progressbar" aria-label="Self-sustaining progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= projectProgress %>"><span style="width: <%= projectProgress %>%"></span></span><% } %></dd></div>
+          </dl>
         </div>
       </section>
+      <% if (project.description) { %>
+        <section class="field-section field-project-detail-section" aria-labelledby="description">
+          <div class="field-section-heading"><h2 id="description">About this project</h2></div>
+          <p class="field-project-description"><%= project.description %></p>
+        </section>
+      <% } %>
       <section class="field-section field-project-detail-section" aria-labelledby="entries">
         <div class="field-section-heading"><h2 id="entries">Your entries</h2><span><%= project.reports.length %></span></div>
         <% if (project.reports.length) { %>
           <ul class="field-report-list">
             <% project.reports.forEach(report => { %>
               <li>
-                <div><strong><%= report.title %></strong><time datetime="<%= report.date %>"><%= report.label %></time></div>
-                <span class="report-status"><%= report.status === 'Waiting to upload' ? 'Not sent' : 'Submitted' %></span>
+                <div class="field-project-entry-copy"><strong><%= report.title %></strong><time datetime="<%= report.date %>"><%= report.label %></time></div>
+                <span class="report-status"><%= report.status %></span>
               </li>
             <% }); %>
           </ul>
