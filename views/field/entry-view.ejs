@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#195C78">
+  <title><%= title %> | SR&amp;C Field</title>
+  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/field-home.css">
+  <link rel="stylesheet" href="/css/field-report.css">
+</head>
+<body class="field-page">
+  <main class="field-app field-home-app field-report-app">
+    <header class="field-header field-home-header field-report-header">
+      <img class="field-logo" src="/images/brand/logo-full@2x.png" alt="Solomon Rise &amp; Care Association">
+      <div class="field-heading-copy">
+        <h1><%= title %></h1>
+        <small>Submitted entry · View only</small>
+      </div>
+    </header>
+    <section class="field-report-content">
+      <a class="field-back-link" href="/field/entries">← Back to Entries</a>
+      <div class="field-report-form" aria-label="Submitted field entry details">
+        <fieldset class="report-form-section">
+          <legend>About this entry</legend>
+          <dl class="entry-view-fields">
+            <div><dt>Project</dt><dd><%= entry.project_name %></dd></div>
+            <div><dt>Pillar</dt><dd><%= entry.pillar_name %></dd></div>
+            <div><dt>Entry type</dt><dd><%= title %></dd></div>
+            <div><dt>Date of activity</dt><dd><%= entry.dateLabel %></dd></div>
+            <div><dt>Status</dt><dd><%= ({ pending: 'Pending review', approved: 'Approved', rejected: 'Needs changes' })[entry.review_status] || 'Submitted' %></dd></div>
+          </dl>
+        </fieldset>
+        <% const metrics = [
+          ['people served', 'People served', entry.people_served],
+          ['employees count', 'Number of employees', entry.employees_count],
+          ['hours worked', 'Hours worked', entry.hours_worked],
+          ['monthly revenue', 'Monthly revenue', entry.monthly_revenue]
+        ].filter(([, , value]) => value != null); %>
+        <% if (metrics.length || entry.field_note) { %>
+          <fieldset class="report-form-section">
+            <legend>Entry information</legend>
+            <dl class="entry-view-fields">
+              <% metrics.forEach(([key, label, value]) => { %><div><dt><%= label %></dt><dd><%= value %><%= key === 'monthly revenue' ? ' SBD' : '' %></dd></div><% }); %>
+              <% if (entry.field_note) { %><div><dt>Notes</dt><dd class="entry-view-note"><%= entry.field_note %></dd></div><% } %>
+            </dl>
+          </fieldset>
+        <% } %>
+        <% if (consent.length) { %>
+          <fieldset class="report-form-section">
+            <legend>Media consent</legend>
+            <% consent.forEach(item => { %>
+              <% if (item.file_url) { %><figure class="entry-view-media"><img src="<%= item.file_url %>" alt="<%= item.caption || 'Field entry photo' %>" loading="lazy"><% if (item.caption) { %><figcaption><%= item.caption %></figcaption><% } %></figure><% } %>
+              <dl class="entry-view-fields">
+                <div><dt>Consent given</dt><dd><%= item.consent_given ? 'Yes' : 'No' %></dd></div>
+                <div><dt>Consenter</dt><dd><%= item.consenter_name %></dd></div>
+                <div><dt>Consent date</dt><dd><%= item.consent_date instanceof Date ? item.consent_date.toISOString().slice(0, 10) : String(item.consent_date).slice(0, 10) %></dd></div>
+                <div><dt>Person a minor</dt><dd><%= item.is_minor ? 'Yes' : 'No' %></dd></div>
+                <% if (item.guardian_name) { %><div><dt>Guardian</dt><dd><%= item.guardian_name %></dd></div><% } %>
+              </dl>
+            <% }); %>
+          </fieldset>
+        <% } %>
+      </div>
+    </section>
+  </main>
+  <%- include('project-nav', { active: 'entries' }) %>
+  <script src="/js/field-entry-store.js" defer></script>
+  <script src="/js/field-drafts.js" defer></script>
+  <script src="/js/register-field-sw.js" defer></script>
+  <script src="/js/field-sync.js" defer></script>
+</body>
+</html>

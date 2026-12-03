@@ -1,6 +1,7 @@
 (() => {
   const STORAGE_KEY = "srca-field-report-drafts-v1";
   const MEDIA_DB = "srca-field-entry-media-v1";
+  const storage = window.fieldEntryStore;
   const readDrafts = () => {
     try {
       const drafts = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
@@ -10,16 +11,69 @@
     }
   };
 
-  const writeDrafts = (drafts) => localStorage.setItem(STORAGE_KEY, JSON.stringify(drafts));
-  const makeId = () => window.crypto?.randomUUID?.() || `draft-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const requestBackgroundSync = async () => {
+    if (!("serviceWorker" in navigator) || !storage?.getUploadableDrafts) return false;
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      if (!registration.sync?.register || !(await storage.getUploadableDrafts()).length) return false;
+      await registration.sync.register("field-entry-sync");
+      return true;
+    } catch (_error) {
+      return false;
+    }
+  };
+  const refreshDraftMirror = async () => {
+    if (!storage) return false;
+    const drafts = await storage.migrateLegacyDrafts(readDrafts());
+    const previous = JSON.stringify(readDrafts());
+    const current = JSON.stringify(drafts);
+    if (previous !== current) {
+      localStorage.setItem(STORAGE_KEY, current);
+      window.dispatchEvent(new Event("field-drafts-changed"));
+    }
+    return previous !== current;
+  };
+  const ready = refreshDraftMirror().then(changed => {
+    if (changed && location.pathname !== "/field/new-entry") window.location.reload();
+    return changed;
+  }).catch(error => {
+    console.error("Field draft storage initialization failed:", error);
+    return false;
+  });
+  const writeDrafts = async (drafts, { schedule = true } = {}) => {
+    await ready;
+    drafts.forEach(ensureSubmissionId);
+    if (storage) await storage.replaceDrafts(drafts);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(drafts));
+    window.dispatchEvent(new Event("field-drafts-changed"));
+    if (schedule) await requestBackgroundSync();
+  };
+  const makeId = () => {
+    if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+    const bytes = new Uint8Array(16);
+    if (window.crypto?.getRandomValues) window.crypto.getRandomValues(bytes);
+    else for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = [...bytes].map(byte => byte.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  };
+  const isUuid = value => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value || "");
+  const ensureSubmissionId = draft => {
+    if (isUuid(draft.submissionId)) return draft.submissionId;
+    draft.submissionId = isUuid(draft.id) ? draft.id : makeId();
+    return draft.submissionId;
+  };
   const openMediaDb = () => new Promise((resolve, reject) => {
     if (!window.indexedDB) {
       reject(new Error("Photo storage is not available in this browser."));
       return;
     }
-    const request = window.indexedDB.open(MEDIA_DB, 1);
+    const request = window.indexedDB.open(MEDIA_DB, 2);
     request.onupgradeneeded = () => {
       if (!request.result.objectStoreNames.contains("photos")) request.result.createObjectStore("photos", { keyPath: "id" });
+      if (!request.result.objectStoreNames.contains("drafts")) request.result.createObjectStore("drafts", { keyPath: "id" });
+      if (!request.result.objectStoreNames.contains("meta")) request.result.createObjectStore("meta", { keyPath: "key" });
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error("Could not open photo storage."));
@@ -63,6 +117,45 @@
     "business metrics": "Business update",
     story: "Community story"
   }[type] || "New entry");
+  const assessDraft = (draft = {}) => {
+    const missing = [];
+    if (!String(draft.project || "").trim()) missing.push("Project");
+    if (!["visit", "people served", "business metrics", "story"].includes(draft.entryType)) missing.push("Entry type");
+    const validDate = value => {
+      const date = String(value || "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+      const parsed = new Date(`${date}T00:00:00Z`);
+      return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
+    };
+    if (!validDate(draft.entryDate)) missing.push("Date of activity");
+
+    const validNumber = (value, integer = false) => String(value ?? "").trim() !== ""
+      && Number.isFinite(Number(value)) && Number(value) >= 0 && (!integer || Number.isInteger(Number(value)));
+    if (draft.entryType === "people served" && !validNumber(draft.peopleServed, true)) missing.push("People served");
+    if (draft.entryType === "business metrics") {
+      if (!validNumber(draft.employeesCount, true)) missing.push("Number of employees");
+      if (!validNumber(draft.hoursWorked) || Math.abs(Number(draft.hoursWorked) * 100 - Math.round(Number(draft.hoursWorked) * 100)) > 1e-7) missing.push("Hours worked");
+      if (!validNumber(draft.monthlyRevenue) || Math.abs(Number(draft.monthlyRevenue) * 100 - Math.round(Number(draft.monthlyRevenue) * 100)) > 1e-7) missing.push("Monthly revenue");
+    }
+
+    if (draft.entryType === "story" || draft.hasPhoto) {
+      if (draft.hasPhoto && draft.consentGiven !== true) missing.push("Consent for the photo");
+      if (!String(draft.consentName || "").trim()) missing.push("Consenter's name");
+      if (!validDate(draft.consentDate)) missing.push("Consent date");
+      if (draft.consentIsMinor !== true && draft.consentIsMinor !== false) missing.push("Is the person a minor?");
+      if (draft.consentIsMinor === true && !String(draft.guardianName || "").trim()) missing.push("Guardian's name");
+    }
+    return { complete: missing.length === 0, missing };
+  };
+  const resolvePhotoState = async draft => {
+    if (typeof draft.hasPhoto === "boolean") return draft.hasPhoto;
+    try { return Boolean(await getPhoto(draft.id)); }
+    catch (_error) { return true; }
+  };
+  const getUploadableDrafts = async () => {
+    await ready;
+    return storage.getUploadableDrafts();
+  };
 
   const homeList = document.querySelector("[data-field-draft-list]");
   if (homeList) {
@@ -102,8 +195,10 @@
     const localDrafts = readDrafts().sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
     if (draftEntriesList) {
       localDrafts.forEach((draft) => {
-        const card = document.createElement("article");
+        const card = document.createElement("a");
         card.className = "report-feed-card draft-report-card";
+        card.href = `/field/new-entry?draftId=${encodeURIComponent(draft.id)}`;
+        card.setAttribute("aria-label", `Open draft: ${draft.title || entryTypeName(draft.entryType)}`);
         const updatedAt = new Date(draft.updatedAt || "");
         const hasDate = !Number.isNaN(updatedAt.getTime());
         card.dataset.entryDate = hasDate ? updatedAt.toISOString() : "";
@@ -128,13 +223,29 @@
         status.className = "report-feed-status pending";
         status.textContent = "Not sent";
 
+        const completion = document.createElement("span");
+        const readiness = assessDraft({ ...draft, hasPhoto: typeof draft.hasPhoto === "boolean" ? draft.hasPhoto : true });
+        completion.className = `report-feed-completion ${readiness.complete ? "complete" : "incomplete"}`;
+        completion.textContent = readiness.complete ? "✓ Ready" : "× Incomplete";
+        completion.setAttribute("aria-label", readiness.complete ? "Complete and ready" : `Incomplete; missing ${readiness.missing.join(", ")}`);
+        completion.title = readiness.complete ? "All required fields are complete" : `Missing: ${readiness.missing.join(", ")}`;
+        if (typeof draft.hasPhoto !== "boolean") {
+          resolvePhotoState(draft).then(hasPhoto => {
+            const resolved = assessDraft({ ...draft, hasPhoto });
+            completion.className = `report-feed-completion ${resolved.complete ? "complete" : "incomplete"}`;
+            completion.textContent = resolved.complete ? "✓ Ready" : "× Incomplete";
+            completion.setAttribute("aria-label", resolved.complete ? "Complete and ready" : `Incomplete; missing ${resolved.missing.join(", ")}`);
+            completion.title = resolved.complete ? "All required fields are complete" : `Missing: ${resolved.missing.join(", ")}`;
+          });
+        }
+
         const date = document.createElement("time");
         date.textContent = hasDate
           ? updatedAt.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
           : "Saved";
         if (hasDate) date.dateTime = updatedAt.toISOString();
 
-        meta.append(status, date);
+        meta.append(completion, status, date);
         card.append(icon, copy, meta);
         draftEntriesList.append(card);
       });
@@ -161,5 +272,11 @@
     window.addEventListener("offline", updateOfflineEntryLimit);
   }
 
-  window.fieldEntryDrafts = { STORAGE_KEY, readDrafts, writeDrafts, makeId, entryTypeName, savePhoto, getPhoto, removePhoto };
+  window.fieldEntryDrafts = {
+    STORAGE_KEY, readDrafts, writeDrafts, makeId, ensureSubmissionId, entryTypeName,
+    assessDraft, getUploadableDrafts, savePhoto, getPhoto, removePhoto, ready,
+    refreshDraftMirror, requestBackgroundSync,
+    setLastSuccessfulSync: value => storage.setLastSuccessfulSync(value),
+    getLastSuccessfulSync: () => storage.getLastSuccessfulSync()
+  };
 })();

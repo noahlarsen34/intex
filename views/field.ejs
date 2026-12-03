@@ -1,5 +1,5 @@
 <%# Field home dashboard rendered by routes/fieldRoutes.js at /field. %>
-<% const drafts = projects.flatMap(project => project.reports.filter(report => report.status === 'Waiting to upload').map(report => ({ project, report }))); %>
+<% const drafts = []; %>
 <!doctype html>
 <html lang="en">
 <head>
@@ -57,19 +57,25 @@
 
     <section class="field-section field-projects-section" aria-labelledby="projects-heading">
       <div class="field-section-heading">
-        <h2 id="projects-heading">My projects</h2>
+        <h2 id="projects-heading">Projects</h2>
       </div>
-      <%- include('field/project-list', { projects: projects.slice(0, 4) }) %>
-      <a class="field-see-all" href="/field/projects">See all projects</a>
+      <% if (projects.length) { %>
+        <%- include('field/project-list', { projects: projects.slice(0, 4) }) %>
+        <a class="field-see-all" href="/field/projects">See all projects</a>
+      <% } else { %>
+        <p class="field-empty-drafts"><%= projectDataUnavailable ? 'Project data is currently unavailable.' : 'No projects are available yet.' %></p>
+      <% } %>
     </section>
 
-    <p class="field-mock-note">Sample project and entry data</p>
     <a class="field-fab" href="/field/new-entry"><span aria-hidden="true">＋</span> New entry</a>
   </main>
 
   <%- include('field/project-nav', { active: 'home' }) %>
-  <div class="toast" role="status">Sync preview complete. Entries have not been uploaded.</div>
+  <div class="toast" role="status">Drafts stay on this device while offline.</div>
   <script src="/js/site.js" defer></script>
+  <script src="/js/field-entry-store.js" defer></script>
   <script src="/js/field-drafts.js" defer></script>
+  <script src="/js/register-field-sw.js" defer></script>
+  <script src="/js/field-sync.js" defer></script>
 </body>
 </html>

@@ -51,6 +51,7 @@ credentials in this README or commit `.env.local`.
    pgAdmin's Query Tool or `psql`:
 
    - `database/sql/setup.sql`
+   - `database/sql/add-app-sessions.sql`
    - `database/sql/migrations/001_field_offline_foundation.sql`
    - `database/sql/migrations/002_field_consent_capture.sql`
    - `database/sql/migrations/003_field_photo_storage.sql`
@@ -61,6 +62,7 @@ credentials in this README or commit `.env.local`.
    - `database/sql/extend-page-content.sql`
    - `database/sql/add-cognito-staff-identity.sql`
    - `database/sql/add-field-worker.sql`
+   - `database/sql/add-field-review-workflow.sql`
    - `database/sql/add-public-impact-map.sql`
 
    `setup.sql` already includes the Cognito, Field Worker, and field sync schema
@@ -70,8 +72,26 @@ credentials in this README or commit `.env.local`.
    Cognito sign-in on a database created before those columns were added.
 
    For pgAdmin, open the `intex` database, open **Query Tool**, then open and run
-   each file in order. The session table, `app_sessions`, is created automatically
-   the first time the app saves a session.
+   each file in order. Apply `add-app-sessions.sql` before starting the app.
+
+## Field draft sync
+
+Completed drafts are stored in IndexedDB alongside photos and posted to the
+authenticated field API when the sync server and database are reachable. The
+app probes `/health/ready` on startup, when connectivity returns, when it becomes
+visible, and once per minute while open. On browsers with one-off Background
+Sync, the service worker can also retry the queue after the app closes; browsers
+control when this happens, so the in-app retry remains as a fallback. Incomplete
+drafts stay on the device. Server inserts use a stable submission UUID so retries
+do not create duplicate entries. Photos remain in IndexedDB until upload succeeds,
+and a retry sends the whole compressed photo again rather than resuming partway.
+Existing drafts are copied from `localStorage` into IndexedDB on the next field
+app visit.
+
+For local development, photo files use disk storage under `var/field-media/`
+(ignored by Git). `FIELD_PHOTO_STORAGE=local` selects this mode explicitly.
+The production S3 adapter has not been connected; do not deploy photo syncing
+until the AWS owner confirms the existing bucket integration and credentials.
 
 5. Configure Cognito staff sign-in in `.env.local`:
    To add a project to the public map, set `project_public_description`,
@@ -130,12 +150,53 @@ credentials in this README or commit `.env.local`.
 ## Staff sessions
 
 The app signs an HTTP-only `connect.sid` cookie that contains only a session ID;
-staff session data is stored in PostgreSQL in the `app_sessions` table. The app
-creates that table when it first needs to save a session. Set `SESSION_SECRET`
+staff session data is stored in PostgreSQL in `public.app_sessions`. Set `SESSION_SECRET`
 to a long, random value in each environment. The existing `SECRET` variable is
 still accepted for compatibility. Production cookies are marked `Secure` and
 assume the app is behind one trusted TLS-terminating proxy. Sessions expire
-after eight hours. `server.js` owns the Express app, Cognito staff sign-in, and
-PostgreSQL-backed production sessions. `npm start` and package imports resolve to
-that app without starting an HTTP listener. `index.js` remains a small compatibility
-export for code that imports that file directly.
+after eight hours. The main `server.js` entry point uses its configured
+PostgreSQL connection for sessions. The importable `index.js` entry point uses
+an in-memory store in development only when `DATABASE_URL` is not set.
+
+### Production database provisioning
+
+Run `database/sql/add-app-sessions.sql` against the app's RDS database as the
+database administrator before deploying. The script can be rerun against an
+existing compatible session table and preserves its rows. Then ensure the app
+role has database connection access and the following permissions:
+
+```sql
+GRANT USAGE ON SCHEMA public TO srca_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.app_sessions TO srca_app;
+```
+
+The session store requires no schema `CREATE`, table ownership, or sequence
+grants. Keep the app's existing permissions for its other tables and run
+schema migrations separately as an administrator.
+
+## Lite CRM
+
+Apply `database/sql/add-lite-crm.sql` to the database used by the app, after the
+base schema. Open **Admin → Relationships**. Admins and Editors can manage records
+and assign active Admins or Editors. Viewers have read-only access. Admins alone
+can export filtered results and permanently delete relationships.
+
+Staff can record a first response separately from changing status. The inbox
+flags unanswered active records after five Monday–Friday business days in
+Solomon Islands time. Public holidays are not excluded. Use **Needs attention**
+to also see unassigned new records and due follow-ups.
+
+To enable email, set `CRM_EMAIL_FROM` to a verified SES sender and configure
+AWS credentials with `ses:SendEmail`. The region defaults to Sydney unless
+`AWS_REGION` is set. Set `CRM_DEFAULT_OWNER_ID` to an active Admin or Editor's
+database user ID to auto-assign new public inquiries. Otherwise they enter the
+unassigned queue. Email is attempted after the database commits and delivery
+errors are logged. The contact form limits attempts per IP and normalized email
+in each running app process.
+
+To track university project brief applications, apply
+`database/sql/add-university-application-tracking.sql` after `add-lite-crm.sql`.
+The **Apply for This Brief** links preselect a brief on the university inquiry form.
+Submitted applications appear in Relationships with their brief ID and title, can
+be filtered by brief, and use the existing inquiry statuses (`New`, `Contacted`,
+`In conversation`, `Partner/Donor`, and `Closed`) for follow-up.

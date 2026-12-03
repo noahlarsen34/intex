@@ -34,6 +34,7 @@
   <section class="inquiry-form-section" aria-labelledby="inquiry-form-title">
     <div class="form-section-heading"><span class="eyebrow">Inquiry details</span><h2 id="inquiry-form-title">Tell us what you have in mind.</h2><p>Fields marked with an asterisk are required.</p></div>
     <form class="professional-inquiry-form" action="/contact" method="post" data-inquiry-form>
+      <div hidden><label>Leave this field blank <input name="website_url" tabindex="-1" autocomplete="off"></label></div>
       <input type="hidden" name="inquiry_type" value="<%= selectedType %>">
       <div class="inquiry-field-grid">
         <label>First name <span class="required-mark">*</span><input name="first_name" type="text" autocomplete="given-name" required></label>
@@ -46,6 +47,7 @@
         <label>State / province / region <span class="required-mark">*</span><input name="state_region" type="text" list="inquiry-regions" autocomplete="address-level1" placeholder="Choose a country first" required><datalist id="inquiry-regions"></datalist></label>
         <% if (selectedType === 'university') { %>
         <label class="inquiry-full-field">University and program <span class="required-mark">*</span><input name="university_program" type="text" required></label>
+        <% if (selectedBrief) { %><div class="inquiry-full-field"><strong>Project brief:</strong> <%= selectedBrief.id %> — <%= selectedBrief.title %><input type="hidden" name="university_brief_id" value="<%= selectedBrief.id %>"></div><% } %>
         <% } %>
       </div>
       <fieldset class="interest-fieldset required-choice-group" data-required-choice-group><legend>Pillars of interest <span class="required-mark">*</span></legend><p>Select all areas you’d like to discuss.</p><div class="interest-options"><label><input type="checkbox" name="pillars_of_interest" value="education"><span>Education</span></label><label><input type="checkbox" name="pillars_of_interest" value="basic-human-needs"><span>Basic human needs</span></label><label><input type="checkbox" name="pillars_of_interest" value="job-creation"><span>Job creation</span></label></div><small class="choice-error" aria-live="polite"></small></fieldset>
