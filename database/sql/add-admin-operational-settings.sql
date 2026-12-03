@@ -10,9 +10,12 @@ CREATE TABLE IF NOT EXISTS app_settings (
     inquiry_ack_email_body TEXT NOT NULL DEFAULT 'Thank you for getting in touch with Solomon Rise & Care Association. Our team will review your inquiry.',
     owner_assignment_email_subject VARCHAR(150) NOT NULL DEFAULT 'New SRCA inquiry',
     owner_assignment_email_body TEXT NOT NULL DEFAULT 'Inquiry #{{inquiry_id}} from {{contact_name}} was assigned to you. Open the Admin portal and select Relationships to review it.',
+    crm_response_templates JSONB NOT NULL DEFAULT '{}'::jsonb,
     updated_by_user_id INT REFERENCES users(user_id) ON DELETE SET NULL,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS crm_response_templates JSONB NOT NULL DEFAULT '{}'::jsonb;
 
 INSERT INTO app_settings (settings_id) VALUES (1)
 ON CONFLICT (settings_id) DO NOTHING;

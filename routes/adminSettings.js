@@ -23,7 +23,9 @@ async function loadPageData(db, values = {}) {
       .orderBy("a.created_at", "desc").orderBy("a.log_id", "desc").limit(50)
   ]);
   return {
-    settings: { ...settings, ...values }, owners, auditHistory,
+    settings: { ...settings, ...values,
+      crmResponseTemplates: { ...defaults.crmResponseTemplates, ...(settings.crmResponseTemplates || {}), ...(values.crmResponseTemplates || {}) }
+    }, owners, auditHistory,
     token: "", title: "Settings"
   };
 }
@@ -60,15 +62,19 @@ router.post("/", async (req, res) => {
     inquiryAckSubject: text(req.body.inquiry_ack_email_subject, 150),
     inquiryAckBody: text(req.body.inquiry_ack_email_body, 5000),
     ownerAssignmentSubject: text(req.body.owner_assignment_email_subject, 150),
-    ownerAssignmentBody: text(req.body.owner_assignment_email_body, 5000)
+    ownerAssignmentBody: text(req.body.owner_assignment_email_body, 5000),
+    crmResponseTemplates: Object.fromEntries(["Donor", "Funder", "University", "Business", "Volunteer/Mentor", "Other"].map(type => [type, [
+      text(req.body[`crm_response_${type}_subject`], 150), text(req.body[`crm_response_${type}_body`], 5000)
+    ]]))
   };
   if ((ownerValue && !ownerId) || (ownerId && !await db("users as u").join("roles as r", "r.role_id", "u.role_id")
     .where({ "u.user_id": ownerId, "u.is_active": true }).whereIn("r.role_name", ["Admin", "Editor"]).first("u.user_id"))) {
     return renderSettings(req, res, "Choose an active Admin or Editor as the default owner, or select no default owner.", 422, values);
   }
   if (!Number.isInteger(slaDays) || slaDays < 1 || slaDays > 30 || !values.inquiryAckSubject ||
-    !values.inquiryAckBody || !values.ownerAssignmentSubject || !values.ownerAssignmentBody) {
-    return renderSettings(req, res, "Set a response target from 1 to 30 business days and complete both email templates.", 422, values);
+    !values.inquiryAckBody || !values.ownerAssignmentSubject || !values.ownerAssignmentBody ||
+    Object.values(values.crmResponseTemplates).some(([subject, body]) => !subject || !body)) {
+    return renderSettings(req, res, "Set a response target from 1 to 30 business days and complete all email templates.", 422, values);
   }
   try {
     await db.transaction(async trx => {
@@ -82,6 +88,7 @@ router.post("/", async (req, res) => {
         inquiry_ack_email_body: values.inquiryAckBody,
         owner_assignment_email_subject: values.ownerAssignmentSubject,
         owner_assignment_email_body: values.ownerAssignmentBody,
+        crm_response_templates: JSON.stringify(values.crmResponseTemplates),
         updated_by_user_id: req.session.staff.id,
         updated_at: trx.fn.now()
       }).onConflict("settings_id").merge();

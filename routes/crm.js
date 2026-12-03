@@ -1,11 +1,13 @@
 const router = require("express").Router();
+const multer = require("multer");
 const { randomBytes } = require("node:crypto");
-const { sendCrmEmail } = require("./crmEmail");
+const { sendCrmEmail, sendCrmEmailWithAttachments } = require("./crmEmail");
 const { day, isResponseOverdue } = require("./crmResponseDeadline");
 const universityBriefs = require("./universityBriefs");
 const { loadOperationalSettings, renderEmailTemplate, appendSignature } = require("./operationalSettings");
 
 const types = ["Donor", "Funder", "University", "Business", "Volunteer/Mentor", "Other"];
+const inquiryTypes = ["Donor", "Funder", "University", "Business", "Volunteer/Mentor", "Other"];
 const statuses = ["New", "Contacted", "In conversation", "Partner/Donor", "Closed"];
 const supportTypes = ["Funding", "Student projects", "Mentoring", "Expertise", "In-kind"];
 const triagePillars = ["Education", "Basic Human Needs", "Job Creation"];
@@ -14,6 +16,24 @@ const base = "/admin/inquiries";
 const text = (value, max) => typeof value === "string" ? value.trim().slice(0, max) : "";
 const id = value => /^\d+$/.test(value || "") && Number(value) <= 2147483647 ? Number(value) : null;
 const list = value => Array.isArray(value) ? value : value ? [value] : [];
+const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Guadalcanal", year: "numeric", month: "2-digit", day: "2-digit" });
+const documentTypes = ["Annual reports", "Financial summaries", "Audit records", "Charitable registration documents", "Constitution and governing documents", "Governance policies", "Impact reports", "Project information", "Other"];
+const documentReplyTemplates = Object.fromEntries(documentTypes.map(type => [type, [
+  `Requested ${type.toLowerCase()} from SR&C`,
+  `Hello {{name}},\n\nThank you for your request for {{document_type}}. Please find the requested document(s) attached.\n\nIf you have any trouble opening the files or need anything else, please reply to this email.\n\nKind regards,`
+]]));
+const documentUpload = multer({ storage: multer.memoryStorage(), limits: { files: 5, fileSize: 8 * 1024 * 1024 }, fileFilter: (_req, file, cb) => {
+  cb(null, ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"].includes(file.mimetype));
+} }).array("attachments", 5);
+
+function responseDue(submittedAt, businessDays = 5) {
+  const date = new Date(day.format(new Date(submittedAt)) + "T00:00:00Z");
+  for (let weekdays = 0; weekdays < businessDays;) {
+    date.setUTCDate(date.getUTCDate() + 1);
+    if (date.getUTCDay() !== 0 && date.getUTCDay() !== 6) weekdays++;
+  }
+  return date.toISOString().slice(0, 10);
+}
 
 function owners(db) {
   return db("users as u").join("roles as r", "r.role_id", "u.role_id")
@@ -38,7 +58,7 @@ router.use((req, res, next) => {
   res.locals.isAdmin = role === "Admin";
   res.locals.canEdit = role !== "Viewer";
   if (req.method === "POST" && (!res.locals.canEdit || !req.session.crmToken ||
-    req.body?.token !== req.session.crmToken)) return res.sendStatus(403);
+    (!req.is("multipart/form-data") && req.body?.token !== req.session.crmToken))) return res.sendStatus(403);
   if (!req.app.locals.db) return res.status(503).send("The CRM database is unavailable.");
   req.session.crmToken ??= randomBytes(32).toString("base64url");
   Object.assign(res.locals, { base, types, statuses, supportTypes, token: req.session.crmToken, actor: req.session.staff.id });
@@ -189,14 +209,20 @@ async function emailComposer(req, res, error = "", status = 200, values = {}) {
   const row = inquiryId ? await records(req.app.locals.db).where("i.inquiry_id", inquiryId).first() : null;
   if (!row) return res.sendStatus(404);
   const operationalSettings = await loadOperationalSettings(req.app.locals.db);
+  const responseTemplates = operationalSettings.crmResponseTemplates || {};
+  const template = responseTemplates[row.inquiry_type] || responseTemplates.Other || ["Thank you for contacting SR&C", "Hello {{first}},\n\nThank you for contacting Solomon Rise & Care Association. Our team will review your inquiry and follow up.\n\nWarm regards,"];
+  const first = row.contact_first || "there";
+  const fill = value => value.replaceAll("{{first}}", first);
   return res.status(status).render("admin/crm-email", {
     title: `Email ${row.contact_first} ${row.contact_last}`,
     row,
     sender: process.env.CRM_EMAIL_FROM || "",
     signature: operationalSettings.crmEmailSignature,
     error,
-    subject: values.subject || "",
-    message: values.message || ""
+    subject: values.subject ?? fill(template[0]),
+    message: values.message ?? fill(template[1]),
+    responseTemplates: inquiryTypes.map(name => { const content = responseTemplates[name] || responseTemplates.Other || template; return { name, subject: fill(content[0]), message: encodeURIComponent(fill(content[1])) }; }),
+    selectedTemplate: inquiryTypes.includes(row.inquiry_type) ? row.inquiry_type : "Other"
   });
 }
 
@@ -420,7 +446,8 @@ router.post("/:id/delete", async (req, res) => {
   res.redirect(303, base);
 });
 
-router.post(["/:id/:kind", "/:id/:kind/:item"], async (req, res) => {
+router.post(["/:id/:kind", "/:id/:kind/:item"], async (req, res, next) => {
+  if (req.params.id === "document-requests") return next();
   const { kind } = req.params;
   if (!["notes", "contacts"].includes(kind)) return res.sendStatus(404);
   const inquiryId = id(req.params.id);
@@ -463,6 +490,42 @@ router.post(["/:id/:kind", "/:id/:kind/:item"], async (req, res) => {
     throw error;
   }
   res.redirect(303, `${base}/${inquiryId}#${kind}`);
+});
+
+router.get("/document-requests/:id/respond", async (req, res) => {
+  if (!res.locals.isAdmin) return res.sendStatus(403);
+  const requestId = /^\d{1,18}$/.test(req.params.id) ? req.params.id : null;
+  const request = requestId ? await req.app.locals.db("accountability_document_requests").where("request_id", requestId).first() : null;
+  if (!request) return res.sendStatus(404);
+  const template = documentReplyTemplates[request.requested] || documentReplyTemplates.Other;
+  const fill = value => value.replaceAll("{{name}}", request.name).replaceAll("{{document_type}}", request.requested);
+  res.render("admin/document-request-email", { title: "Respond to document request", request, token: req.session.crmToken,
+    sender: process.env.CRM_EMAIL_FROM || "", subject: fill(template[0]), message: fill(template[1]), documentTypes,
+    templates: Object.entries(documentReplyTemplates).map(([type, content]) => ({ type,
+      subject: content[0].replaceAll("{{document_type}}", type),
+      message: encodeURIComponent(content[1].replaceAll("{{name}}", request.name).replaceAll("{{document_type}}", type))
+    })) });
+});
+
+router.post("/document-requests/:id/respond", (req, res, next) => {
+  if (!res.locals.isAdmin || req.body?.token !== req.session.crmToken) return res.sendStatus(403);
+  documentUpload(req, res, error => error ? res.status(400).send(error.code === "LIMIT_FILE_SIZE" ? "Each attachment must be 8 MB or smaller." : "Use up to five PDF, DOCX, or XLSX attachments.") : next());
+}, async (req, res) => {
+  const requestId = /^\d{1,18}$/.test(req.params.id) ? req.params.id : null;
+  const db = req.app.locals.db;
+  const request = requestId ? await db("accountability_document_requests").where("request_id", requestId).first() : null;
+  if (!request) return res.sendStatus(404);
+  const subject = text(req.body.subject, 150), message = text(req.body.message, 10000);
+  const files = req.files || [];
+  if (!subject || !message || !files.length || files.some(file => !file.mimetype.match(/^(application\/pdf|application\/vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet))$/)) || files.reduce((sum, file) => sum + file.size, 0) > 7 * 1024 * 1024) {
+    return res.status(422).send("Enter a subject and message, attach at least one PDF, DOCX, or XLSX file, and keep total attachments under 7 MB.");
+  }
+  if (!process.env.CRM_EMAIL_FROM) return res.status(503).send("SR&C email sending is not configured.");
+  const settings = await loadOperationalSettings(db);
+  const body = appendSignature(message, settings.crmEmailSignature);
+  if (!await sendCrmEmailWithAttachments(request.email, subject, body, files)) return res.status(502).send("The email could not be sent. Check SES configuration and try again.");
+  await db("accountability_document_requests").where("request_id", requestId).update({ status: "completed" });
+  res.redirect(303, `${base}?documentsent=1#document-requests`);
 });
 
 module.exports = router;
