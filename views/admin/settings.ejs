@@ -38,6 +38,29 @@
     </fieldset>
     <div class="crm-wide crm-actions"><button type="submit">Save settings</button></div>
   </form>
+  <details class="crm-panel audit-history">
+    <summary><strong>Recent audit history</strong> <small>(latest 50 recorded actions)</small></summary>
+    <p>Shows actions the system records. It may not include every change made elsewhere in the admin site.</p>
+    <% if (auditHistory.length) { %>
+      <div class="crm-table">
+        <table>
+          <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Record</th></tr></thead>
+          <tbody>
+            <% auditHistory.forEach(item => { %>
+              <tr>
+                <td><time datetime="<%= new Date(item.created_at).toISOString() %>"><%= new Date(item.created_at).toLocaleString('en-US', { timeZone: 'UTC' }) %> UTC</time></td>
+                <td><%= [item.first_name, item.last_name].filter(Boolean).join(' ') || item.email %></td>
+                <td><%= item.action_type %></td>
+                <td><%= item.target_table || '—' %><%= item.target_record_id ? ` #${item.target_record_id}` : '' %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } else { %>
+      <p>No audit events have been recorded yet.</p>
+    <% } %>
+  </details>
 </main></div>
 </body>
 </html>

@@ -50,6 +50,10 @@
 .crm-settings-section { display: grid; gap: .9rem; padding: 1rem; border: 1px solid #cbd5e1; border-radius: .5rem; }
 .crm-settings-section legend { padding: 0 .4rem; font-weight: 700; }
 .crm-settings-section p, .crm-settings-section small { margin: 0; color: #526170; }
+.audit-history { margin-top: 1rem; }
+.audit-history summary { cursor: pointer; }
+.audit-history summary small { color: #526170; font-weight: 400; }
+.audit-history > p { color: #526170; }
 .crm table { width: 100%; border-collapse: collapse; min-width: 600px; }
 .crm th, .crm td { text-align: left; vertical-align: top; padding: .7rem; border-bottom: 1px solid #dbe3ed; }
 .crm thead { background: #e9f0f3; }
