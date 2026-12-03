@@ -62,6 +62,21 @@
 .business-gallery-slot{position:relative;display:flex;min-height:190px;align-items:end;padding:1rem;overflow:hidden;background:#e6e8df;color:#6e7b71}
 .business-gallery-slot:nth-child(2){background:#e8e2d2}.business-gallery-slot:nth-child(3){background:#dce6e5}
 .business-gallery-slot span{position:relative;z-index:1;font-size:.7rem;font-weight:850;letter-spacing:.1em;text-transform:uppercase}
+.impact-business-profile .business-gallery-slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.impact-business-profile .business-gallery-slot figcaption{position:relative;z-index:1;padding:.45rem .6rem;background:rgba(255,255,255,.88);color:var(--charcoal);font-size:.72rem}
+.impact-business-profile{padding-bottom:clamp(3rem,7vw,6rem)}
+.impact-business-profile .project-profile-hero,.impact-business-profile .business-metrics,.impact-business-profile .business-detail-content,.impact-business-profile .business-gallery,.impact-business-profile .impact-project-sites{width:min(100% - 4rem,70rem);margin-inline:auto}
+.project-profile-hero{display:block;min-height:0;padding:clamp(3rem,6vw,5rem) 0;background:var(--shell);color:var(--charcoal)}
+.project-profile-hero .work-wrap{width:min(100%,80rem);margin:auto;padding-inline:clamp(1.25rem,5vw,3.5rem)}
+.project-profile-hero .eyebrow{color:var(--green)}
+.project-profile-hero h1{max-width:48rem;margin:.2rem 0 1rem;font:500 clamp(2.8rem,5.3vw,5.1rem)/1.02 var(--business-display);letter-spacing:-.04em}
+.project-profile-hero .work-lead{max-width:48rem;margin:0;color:var(--muted);font:400 1.08rem/1.7 var(--business-sans)}
+.project-profile-hero .businesses-back-link{margin:0 0 1.5rem;padding:.55rem .85rem;border:1px solid var(--line);border-radius:.4rem;background:#fff;color:var(--blue);font-family:var(--business-sans);text-decoration:none}
+.project-profile-hero .businesses-back-link:hover,.project-profile-hero .businesses-back-link:focus-visible{background:var(--blue);color:#fff}
+.impact-business-profile .business-metrics{gap:1rem;margin-bottom:clamp(2.5rem,5vw,4rem)}
+.impact-business-profile .business-detail-content{gap:clamp(2rem,6vw,6rem)}
+.impact-business-profile .impact-project-sites{padding-block:2rem}
+@media(max-width:560px){.impact-business-profile .project-profile-hero,.impact-business-profile .business-metrics,.impact-business-profile .business-detail-content,.impact-business-profile .business-gallery,.impact-business-profile .impact-project-sites{width:min(100% - 2.5rem,70rem)}}
 @media(max-width:760px){.businesses-hero,.business-detail-hero{grid-template-columns:1fr}.business-list-heading{display:block}.business-list-heading>p{margin-top:1rem}.business-collaboration-section,.business-detail-content{grid-template-columns:1fr}}
 @media(max-width:560px){.businesses-hero,.business-list-section,.business-collaboration-section,.business-detail-hero,.business-metrics,.business-detail-content,.business-gallery{width:min(100% - 1.5rem,78rem)}.business-card-grid,.business-metrics{grid-template-columns:1fr}.business-card-media{min-height:190px}.business-detail-image{min-height:230px}.business-gallery-grid{grid-template-columns:1fr}.business-gallery-slot{min-height:160px}.business-facts dl>div{grid-template-columns:1fr}.business-facts dd{text-align:left}}
 @media(prefers-reduced-motion:reduce){.business-card,.collaboration-card{transition:none}}
