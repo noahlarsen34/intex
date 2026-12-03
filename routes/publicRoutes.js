@@ -153,12 +153,6 @@ router.get("/our-work", async (req, res, next) => {
   }
   return renderPublic("work-index", { pillars, workProjects })(req, res, next);
 });
-router.get("/our-work/:pillar", (req, res) => {
-  const { pillar } = req.params;
-  // Reject unlisted slugs so links cannot invent a focus area that the site lacks.
-  if (!pillars.includes(pillar)) return res.status(404).render("public/not-found", { title: "Page not found" });
-  return renderPublic("work-pillar", { title: pillar.replaceAll("-", " "), pillar })(req, res);
-});
 router.get("/our-businesses", async (req, res, next) => {
   try {
     const projects = await req.app.locals.db("projects_businesses as p")
