@@ -26,6 +26,7 @@
   const completionIndicator = form.querySelector("[data-entry-completion]");
   const locationStatus = form.querySelector("[data-location-status]");
   const locationCoordinates = form.querySelector("[data-location-coordinates]");
+  const locationHelp = form.querySelector("[data-location-help]");
   const updateLocationButton = form.querySelector("[data-update-location]");
   let savedPhotoExists = false;
   let savedPhotoBytes = 0;
@@ -95,6 +96,7 @@
 
   const renderLocation = () => {
     if (!locationStatus || !updateLocationButton) return;
+    if (locationHelp) locationHelp.hidden = !locationInfo;
     updateLocationButton.disabled = locationState === "locating";
     updateLocationButton.textContent = locationState === "locating" ? "Locating…" : "Update coordinates";
     locationStatus.dataset.state = locationState === "captured" ? "captured"

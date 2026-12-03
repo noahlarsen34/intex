@@ -76,9 +76,10 @@
           <div class="report-field entry-location" data-entry-location>
             <span class="report-field-label">Recorded location</span>
             <p class="entry-location-status" data-location-status role="status" aria-live="polite">Location will be requested the first time this draft is saved.</p>
-            <p class="entry-location-coordinates" data-location-coordinates hidden></p>
-            <button class="entry-location-update" type="button" data-update-location>Update coordinates</button>
-            <small class="entry-location-help">Location is optional. Saving changes will not update captured coordinates.</small>
+            <div class="entry-location-controls">
+              <button class="entry-location-update" type="button" data-update-location>Update coordinates</button>
+              <p class="entry-location-coordinates" data-location-coordinates hidden></p>
+            </div>
           </div>
 
           <div class="report-field">
@@ -163,6 +164,7 @@
           <button class="report-delete-button" type="button" data-delete-field-draft hidden>Delete draft</button>
           <a class="report-cancel-link" href="/field/">Cancel</a>
         </div>
+        <small class="entry-location-help" data-location-help hidden>Location is optional. Saving changes will not update captured coordinates.</small>
       </form>
     </section>
   </main>
