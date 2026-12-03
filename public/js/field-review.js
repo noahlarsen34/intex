@@ -30,13 +30,22 @@
   };
   const loadSelectedPhoto = async () => {
     if (!selectedId) return;
+    const selectedEntry = entries.find(entry => entry.id === selectedId);
+    if (!selectedEntry?.hasPhoto) return;
+    const showPhotoError = () => {
+      const placeholder = detail.querySelector(".preview-placeholder");
+      const caption = placeholder?.querySelector("small");
+      placeholder?.setAttribute("aria-label", "Submitted photo could not be loaded");
+      if (caption) caption.textContent = "The submitted photo could not be loaded. Refresh the page to retry.";
+    };
     try {
       const response = await fetch(`/admin/field-review/${encodeURIComponent(selectedId)}`, { credentials: "same-origin" });
-      if (!response.ok) return;
+      if (!response.ok) { showPhotoError(); return; }
       const data = await response.json();
       const image = detail.querySelector(".real-entry-photo");
       if (image && data.photo) { image.src = data.photo; image.hidden = false; detail.querySelector(".preview-placeholder").hidden = true; }
-    } catch { /* Entry text remains available if its photo cannot load. */ }
+      else showPhotoError();
+    } catch { showPhotoError(); }
   };
   const postDecision = async (id, action, note = "") => {
     const response = await fetch(`/admin/field-review/${encodeURIComponent(id)}/decision`, {
@@ -62,7 +71,7 @@
       <article class="submission-card ${entry.id === selectedId ? "selected" : ""}" id="submission-${esc(entry.id)}">
         <div class="submission-thumb ${entry.type.includes("Business") ? "thumb-business" : entry.type.includes("story") || entry.type.includes("Story") ? "thumb-home" : entry.type.includes("People") ? "thumb-school" : "thumb-water"}" aria-hidden="true">${entry.hasPhoto ? `<img src="/admin/field-review/${encodeURIComponent(entry.id)}/photo" alt="" loading="lazy">` : ""}<span>${esc(entry.label)}</span></div>
         <div class="submission-copy"><div class="submission-kicker"><span class="content-type">${esc(entry.type)}</span>${entry.consent ? `<span class="consent-status ${entry.consent === "Recorded" ? "consent-check" : "consent-missing"}">${esc(entry.consent === "Recorded" ? "Consent recorded" : "Consent needs checking")}</span>` : ""}</div>
-          <h2>${esc(entry.title)}</h2><p class="submission-project">${esc(entry.project)} <span>&middot;</span> ${esc(entry.location)}</p><p class="submission-summary">${esc(entry.summary)}</p><div class="submission-meta"><span>Submitted by ${esc(entry.submittedBy)}</span><span>${esc(entry.submitted)}</span></div>
+          <h2>${esc(entry.title)}</h2><p class="submission-project">${esc(entry.project)}${entry.location ? ` <span>&middot;</span> ${esc(entry.location)}` : ""}</p><p class="submission-summary">${esc(entry.summary)}</p><div class="submission-meta"><span>Submitted by ${esc(entry.submittedBy)}</span><span>${esc(entry.submitted)}</span></div>
           ${entry.requestNote ? `<p class="followup-note"><strong>Changes requested:</strong> ${esc(entry.requestNote)}</p>` : ""}</div>
         <div class="submission-action"><span class="review-status ${entry.status === "followup" ? "status-attention" : ""}">${entry.status === "approved" ? "Approved" : entry.status === "followup" ? "Needs follow-up" : esc(entry.review)}</span><button class="button ${entry.id === selectedId ? "button-dark" : "button-outline"}" type="button" data-review="${esc(entry.id)}">${entry.status === "approved" ? "View approved entry" : "Review item"}</button></div>
       </article>`).join("") : `<div class="empty-review"><strong>No entries here yet</strong><p>When an item is ${activeStatus === "pending" ? "waiting for review" : activeStatus === "approved" ? "approved" : "marked for follow-up"}, it will appear in this tab.</p></div>`;
@@ -72,7 +81,7 @@
     const fields = selected.fields.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join("");
     const isApproved = selected.status === "approved";
     detail.innerHTML = `<div class="detail-heading"><div><span class="eyebrow">${isApproved ? "APPROVED ENTRY" : selected.status === "followup" ? "FOLLOW-UP REQUESTED" : "SELECTED SUBMISSION"}</span><h2 id="detail-title">${esc(selected.title)}</h2><p>${esc(selected.project)} &middot; Submitted by ${esc(selected.submittedBy)} &middot; ${esc(selected.submitted)}</p></div><span class="detail-pending ${isApproved ? "approved-badge" : ""}">${isApproved ? "Approved" : selected.status === "followup" ? "Awaiting update" : "Awaiting your decision"}</span></div>
-      <div class="detail-grid"><div class="detail-preview"><div class="preview-placeholder" role="img" aria-label="No attachment is available"><span>${esc(selected.label)} entry</span><small>Any submitted photo will appear here</small></div><img class="real-entry-photo" alt="Photo submitted with this field entry" hidden><h3>${esc(selected.detailTitle)}</h3><p>${esc(selected.detail)}</p><dl class="metric-summary">${fields}</dl></div><aside class="consent-panel"><h3>${selected.consent ? "Consent check" : "Review checklist"}</h3><p class="consent-intro">${selected.consent ? "Confirm permission details before approving this item." : "Confirm the entry is accurate and belongs to this project."}</p><dl><div><dt>Project</dt><dd>${esc(selected.project)}</dd></div><div><dt>Entry type</dt><dd>${esc(selected.type)}</dd></div><div><dt>Recorded by</dt><dd>${esc(selected.submittedBy)}</dd></div>${fields}</dl></aside></div>
+      <div class="detail-grid"><div class="detail-preview"><div class="preview-placeholder" role="img" aria-label="${selected.hasPhoto ? "Submitted photo loading" : "No photo submitted"}"><span>${esc(selected.label)} entry</span><small>${selected.hasPhoto ? "Loading submitted photo…" : "No photo was submitted"}</small></div><img class="real-entry-photo" alt="Photo submitted with this field entry" hidden><h3>${esc(selected.detailTitle)}</h3><p>${esc(selected.detail)}</p><dl class="metric-summary">${fields}</dl></div><aside class="consent-panel"><h3>${selected.consent ? "Consent check" : "Review checklist"}</h3><p class="consent-intro">${selected.consent ? "Confirm permission details before approving this item." : "Confirm the entry is accurate and belongs to this project."}</p><dl><div><dt>Project</dt><dd>${esc(selected.project)}</dd></div><div><dt>Entry type</dt><dd>${esc(selected.type)}</dd></div><div><dt>Recorded by</dt><dd>${esc(selected.submittedBy)}</dd></div>${fields}</dl></aside></div>
       ${isApproved ? `<div class="review-decision approved-decision"><p>This entry is approved and appears in the Approved tab.</p>${canReview ? `<div><button type="button" class="button button-outline" data-unapprove="${esc(selected.id)}">Return to review</button>${selected.consent === "Recorded" ? `<button type="button" class="button button-outline" data-withdraw="${esc(selected.id)}">Withdraw consent &amp; unpublish</button>` : ""}</div>` : ""}</div>` : canReview ? `<div class="review-decision"><p>Approval makes eligible data available to public reporting.</p><div><button type="button" class="button button-outline" data-show-request="${esc(selected.id)}">Request changes</button><button type="button" class="button button-approve" data-approve="${esc(selected.id)}">Approve entry</button></div></div><form class="request-form" data-request-form="${esc(selected.id)}" hidden><label for="request-note">What needs to be corrected or clarified?</label><textarea id="request-note" name="requestNote" rows="3" required maxlength="500" placeholder="Give the field worker a clear, specific note.">${esc(selected.requestNote)}</textarea><div><button type="button" class="button button-outline" data-cancel-request>Cancel</button><button type="submit" class="button button-dark">Send change request</button></div></form>` : "<div class=\"review-decision\"><p>Read-only access. An Admin or Editor can record the review decision.</p></div>"}`;
   };
 
