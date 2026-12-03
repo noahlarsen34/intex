@@ -22,6 +22,7 @@
   const consentMinorInput = form.querySelector("[data-consenter-is-minor]");
   const guardianField = form.querySelector("[data-consent-guardian]");
   const guardianNameInput = form.querySelector("[data-guardian-name]");
+  const consentNameLabel = form.querySelector("[data-consent-name-label]");
   const deleteDraftButton = form.querySelector("[data-delete-field-draft]");
   const completionIndicator = form.querySelector("[data-entry-completion]");
   const locationStatus = form.querySelector("[data-location-status]");
@@ -248,6 +249,8 @@
     const isMinor = consentMinorInput.value === "true";
     guardianField.hidden = !consentNeeded || !isMinor;
     guardianNameInput.required = consentNeeded && isMinor;
+    consentNameLabel.firstChild.textContent = isMinor ? "Minor's name " : "Consenter's name ";
+    if (!isMinor) guardianNameInput.value = "";
     if (consentNeeded && !consentDateInput.value) setTodayFor(consentDateInput);
     updateCompletion();
   };

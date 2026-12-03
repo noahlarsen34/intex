@@ -55,7 +55,7 @@
 .entry-photo-preview > div { display: grid; justify-items: start; gap: .35rem; min-width: 0; }
 .entry-photo-preview span { overflow-wrap: anywhere; color: var(--field-muted); font-size: .7rem; }
 .entry-photo-preview button { min-height: 38px; padding: .4rem .6rem; border: 1px solid #cbd4d1; border-radius: 5px; background: #fff; color: var(--field-ink); font: inherit; font-size: .72rem; font-weight: 700; cursor: pointer; }
-.entry-consent-field { min-width: 0; margin: 0; padding: .7rem; border: 1px solid #dce2df; border-radius: 7px; background: #f8f9f5; }
+.entry-consent-field { display: grid; gap: 1rem; min-width: 0; margin: 0; padding: .9rem; border: 1px solid #dce2df; border-radius: 7px; background: #f8f9f5; }
 .entry-consent-field legend { padding: 0 .2rem; color: var(--field-ink); font-size: .78rem; font-weight: 700; }
 .entry-consent-field > label:not(.report-field) { display: flex; align-items: flex-start; gap: .55rem; color: var(--field-ink); font-size: .76rem; line-height: 1.45; }
 .entry-consent-field input[type="checkbox"] { width: 20px; height: 20px; flex: 0 0 20px; margin: 0; accent-color: var(--field-teal); }
