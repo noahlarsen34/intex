@@ -43,3 +43,5 @@
 .admin-project-card p { line-height: 1.5; }
 .admin-project-card dt { font-weight: 700; }
 .admin-project-card dd { margin: 0 0 .65rem; }
+
+.project-create-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;padding:1.4rem}.project-create-form label{display:grid;gap:.4rem;font-weight:700;font-size:.85rem}.project-create-form input,.project-create-form select,.project-create-form textarea{width:100%;min-height:44px;padding:.65rem;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--charcoal);font:inherit}.project-create-form textarea{resize:vertical}.project-create-form small,.form-note{color:var(--muted);font-size:.75rem}.project-create-form .wide{grid-column:1/-1}.project-create-form .publish-check{display:flex;align-items:center;gap:.6rem}.project-create-form .publish-check input{width:18px;min-height:18px}.form-actions{display:flex;align-items:center;justify-content:space-between}.form-actions>a{color:var(--blue);text-decoration:underline}@media(max-width:650px){.project-create-form{grid-template-columns:1fr}.project-create-form .wide{grid-column:auto}}

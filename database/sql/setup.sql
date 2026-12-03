@@ -141,11 +141,26 @@ INSERT INTO app_settings (settings_id) VALUES (1);
 CREATE TABLE projects_businesses (
     project_id SERIAL PRIMARY KEY,
     pillar_id INT NOT NULL REFERENCES pillars(pillar_id) ON DELETE RESTRICT,
+    hub_id INT,
     project_name VARCHAR(150) NOT NULL UNIQUE,
     project_start_date DATE NOT NULL,
     self_sustaining_progress VARCHAR(100) NOT NULL,
     project_is_published BOOLEAN NOT NULL DEFAULT FALSE
 );
+
+CREATE TABLE project_hubs (
+    hub_id SERIAL PRIMARY KEY,
+    hub_name VARCHAR(150) NOT NULL UNIQUE,
+    location_name VARCHAR(180) NOT NULL,
+    area VARCHAR(100),
+    latitude DECIMAL(9, 6) NOT NULL CHECK (latitude BETWEEN -13 AND -4),
+    longitude DECIMAL(9, 6) NOT NULL CHECK (longitude BETWEEN 154 AND 171),
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_by_user_id INT REFERENCES users(user_id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+ALTER TABLE projects_businesses ADD CONSTRAINT projects_businesses_hub_fk
+    FOREIGN KEY (hub_id) REFERENCES project_hubs(hub_id) ON DELETE SET NULL;
 
 -- Field workers can be assigned to several projects over time. Preserve the
 -- assignment history while allowing only one active assignment per pair.
@@ -190,6 +205,26 @@ CREATE TABLE field_entries (
 CREATE UNIQUE INDEX uq_field_entries_client_submission_id
     ON field_entries (client_submission_id)
     WHERE client_submission_id IS NOT NULL;
+
+CREATE TABLE project_sites (
+    site_id SERIAL PRIMARY KEY,
+    project_id INT NOT NULL REFERENCES projects_businesses(project_id) ON DELETE CASCADE,
+    site_name VARCHAR(150) NOT NULL,
+    site_type VARCHAR(60) NOT NULL,
+    location_name VARCHAR(180) NOT NULL,
+    public_description TEXT NOT NULL,
+    latitude DECIMAL(9, 6) NOT NULL CHECK (latitude BETWEEN -13 AND -4),
+    longitude DECIMAL(9, 6) NOT NULL CHECK (longitude BETWEEN 154 AND 171),
+    site_status VARCHAR(40) NOT NULL DEFAULT 'In progress',
+    is_published BOOLEAN NOT NULL DEFAULT FALSE,
+    source_entry_id INT UNIQUE REFERENCES field_entries(entry_id) ON DELETE SET NULL,
+    created_by_user_id INT REFERENCES users(user_id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE UNIQUE INDEX uq_project_sites_project_name ON project_sites (project_id, site_name);
+
+ALTER TABLE field_entries ADD COLUMN site_id INT REFERENCES project_sites(site_id) ON DELETE SET NULL;
 
 CREATE TABLE media_consent (
     media_id SERIAL PRIMARY KEY,

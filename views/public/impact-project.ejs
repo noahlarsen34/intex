@@ -1,0 +1,14 @@
+<%- include('../partials/public-header', { impactPage: true }) %>
+<section class="impact-project-detail section-pad">
+  <a class="text-link" href="/impact#impact-map">← Back to the project map</a>
+  <header class="impact-project-heading"><span class="eyebrow"><%= project.pillar_name %></span><h1><%= project.project_name %></h1><p><%= project.project_public_status %><% if (project.location) { %> · Based at <%= project.location %><% } %><% if (project.area) { %>, <%= project.area %><% } %></p></header>
+  <% if (images.length) { %><section class="impact-project-gallery" aria-label="Approved project photos"><% images.forEach(image => { %><figure><img src="<%= image.file_url %>" alt="<%= image.caption || project.project_name %>" loading="lazy"><% if (image.caption) { %><figcaption><%= image.caption %></figcaption><% } %></figure><% }) %></section><% } %>
+  <section class="panel impact-project-description"><h2>About this project</h2><p><%= project.project_public_description %></p><p><strong>Started:</strong> <%= new Date(project.project_start_date).toLocaleDateString() %></p></section>
+  <section class="impact-project-metrics" aria-label="Approved project impact"><article><span>People served</span><strong><%= Number(metrics.people_served || 0).toLocaleString() %></strong></article><article><span>Local employees</span><strong><%= Number(metrics.employees_count || 0).toLocaleString() %></strong></article><article><span>Approved reports</span><strong><%= Number(metrics.approved_entries || 0).toLocaleString() %></strong></article></section>
+  <% if (sites.length) { %>
+    <section class="impact-project-sites"><div class="section-heading"><span class="eyebrow">Project sites</span><h2>Work locations</h2><p>These published locations are linked to this project. Its central hub is shown separately on the map.</p></div>
+      <div class="impact-site-grid"><% sites.forEach(site => { %><article class="panel"><span class="project-category"><%= site.site_type %></span><h3><%= site.site_name %></h3><p class="map-detail-location"><%= site.location_name %></p><p><%= site.public_description %></p><span class="map-project-card-status"><%= site.site_status %></span></article><% }) %></div>
+    </section>
+  <% } %>
+</section>
+<%- include('../partials/public-footer') %>

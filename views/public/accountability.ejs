@@ -2,8 +2,9 @@
 <%- include('../partials/public-header', { impactPage: true }) %>
 <%- include('../partials/content-preview') %>
 <% const publicMapProjects = typeof mapProjects === 'undefined' ? [] : mapProjects; %>
+<% const publicMapSites = typeof mapSites === 'undefined' ? [] : mapSites; %>
 <% const projectMapState = typeof mapDataState === 'string' ? mapDataState : 'no-published-projects'; %>
-<% const mapAreas = [...new Set(publicMapProjects.map(project => String(project.area || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)); %>
+<% const mapLocations = [...new Set(publicMapProjects.map(project => String(project.location || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)); %>
 <% const mapPillars = [...new Set(publicMapProjects.map(project => String(project.pillar_name || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)); %>
 <div class="impact-page-content">
 <header class="impact-hero">
@@ -35,26 +36,33 @@
     <aside class="map-project-detail" aria-label="Browse and filter map projects">
       <div class="map-project-browser-heading"><span class="eyebrow">Browse projects</span><h3>Projects on the map</h3><p id="map-project-count" role="status" aria-live="polite"><%= publicMapProjects.length ? `Showing all ${publicMapProjects.length} projects` : 'No published projects yet' %></p></div>
       <div class="map-project-filters">
-        <label for="map-area-filter">Area<select id="map-area-filter"><option value="">All areas</option><% mapAreas.forEach(area => { %><option value="<%= area %>"><%= area %></option><% }); %></select></label>
-        <label for="map-pillar-filter">Pillar<select id="map-pillar-filter"><option value="">All pillars</option><% mapPillars.forEach(pillar => { %><option value="<%= pillar %>"><%= pillar %></option><% }); %></select></label>
+        <label for="map-area-filter">Location<select id="map-area-filter"><option value="">All locations</option><% mapLocations.forEach(location => { %><option value="<%= location %>"><%= location %></option><% }); %></select></label>
+        <label for="map-pillar-filter">Project Type<select id="map-pillar-filter"><option value="">All project types</option><% ['Clean Water', 'Education', 'Job Creation', 'Shelter Improvement'].forEach(type => { %><option value="<%= type %>"><%= type %></option><% }); %></select></label>
       </div>
       <div class="map-project-results" id="map-project-results" aria-label="Projects matching the selected filters">
         <% publicMapProjects.forEach((project) => { %>
-          <button class="map-project-card" type="button" data-project-id="<%= project.project_id %>" data-area="<%= project.area || '' %>" data-pillar="<%= project.pillar_name || '' %>" aria-pressed="false">
-            <span class="map-project-card-heading"><span class="project-category"><%= project.pillar_name %></span><span class="map-project-card-status"><%= project.status %></span></span>
+          <article class="map-project-item" data-project-item="<%= project.project_id %>">
+          <button class="map-project-card" type="button" data-project-id="<%= project.project_id %>" data-location="<%= project.location || '' %>" data-project-type="<%= project.project_type %>" aria-pressed="false">
+            <span class="map-project-card-heading"><span class="project-category"><%= project.project_type %></span><span class="map-project-card-status"><%= project.status %></span></span>
             <% if (project.image_url) { %><img class="map-project-card-image" src="<%= project.image_url %>" alt="" loading="lazy" decoding="async"><% } %>
             <strong class="map-project-card-title"><%= project.project_name %></strong>
             <span class="map-project-card-description"><%= project.description %></span>
             <span class="map-project-card-location"><%= project.area ? `${project.location} · ${project.area}` : project.location %></span>
             <span class="map-project-card-metrics"><% if (project.people_served !== null && project.people_served !== undefined) { %><span><strong><%= project.people_served %></strong> people served</span><% } %><% if (project.employees_count !== null && project.employees_count !== undefined) { %><span><strong><%= project.employees_count %></strong> local employees</span><% } %><% if (project.last_updated) { %><span>Updated <%= new Date(project.last_updated).toLocaleDateString('en-US', { timeZone: 'UTC' }) %></span><% } %></span>
-            <span class="map-project-card-action">View on map <span aria-hidden="true">→</span></span>
           </button>
+          <div class="map-project-actions">
+            <button class="map-action-button map-view-on-map" type="button" data-select-project="<%= project.project_id %>">View on map</button>
+            <% if (publicMapSites.filter(site => String(site.project_id) === String(project.project_id)).length > 1) { %><button class="map-action-button map-sites-toggle" type="button" data-site-project-id="<%= project.project_id %>" aria-pressed="false">Show Individual Sites</button><% } %>
+            <a class="map-action-button map-project-info" href="<%= project.business_slug ? `/our-businesses/${project.business_slug}` : `/impact/projects/${project.project_id}` %>">View Project Info</a>
+          </div>
+          </article>
         <% }); %>
         <p class="map-project-empty" id="map-project-empty"<%= publicMapProjects.length ? ' hidden' : '' %>><%= projectMapState === 'database-migration-needed' ? 'Run the impact map migration to load projects.' : projectMapState === 'database-unavailable' ? 'The project database is currently unavailable.' : 'No projects match these filters.' %></p>
       </div>
     </aside>
   </div>
   <script type="application/json" id="impact-map-project-data"><%- JSON.stringify(publicMapProjects).replace(/</g, '\\u003c') %></script>
+  <script type="application/json" id="impact-map-site-data"><%- JSON.stringify(publicMapSites).replace(/</g, '\\u003c') %></script>
   <script src="/js/impact-map.js" defer></script>
 </section>
 <section class="featured-impact section-pad">

@@ -1,53 +1,20 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SR&amp;C Admin Overview</title>
-  <link rel="stylesheet" href="/css/site.css">
-  <link rel="stylesheet" href="/css/admin-overview.css">
-</head>
-<body class="admin-page admin-overview-page">
-  <a class="skip-link" href="#admin-main">Skip to content</a>
-  <%- include('partials/admin-sidebar', { staffRole: profile.role_name }) %>
-  <div class="admin-shell">
-    <header class="admin-header">
-      <button class="icon-button sidebar-toggle" aria-label="Toggle navigation" aria-expanded="false">Menu</button>
-      <div class="header-search"><input type="search" placeholder="Search projects, contacts, entries" aria-label="Search"></div>
-      <div class="profile-summary"><b><%= profile.first_name %> <%= profile.last_name %></b><small><%= profile.role_name %></small></div>
-    </header>
-    <main id="admin-main" class="admin-main">
-      <div class="admin-title">
-        <div><span class="eyebrow">ADMIN OVERVIEW</span><h1>Welcome, <%= profile.first_name %>.</h1><p>Current field submission status from the review queue.</p></div>
-        <a class="button button-dark" href="/admin/field-review">Open review queue</a>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SR&amp;C Admin Dashboard</title><link rel="stylesheet" href="/css/site.css"></head>
+<body class="admin-page"><a class="skip-link" href="#admin-main">Skip to content</a>
+<%- include('partials/admin-sidebar', { projectsActive: false, staffRole: profile.role_name }) %>
+<div class="admin-shell"><main id="admin-main" class="admin-main">
+  <div class="admin-title"><div><span class="eyebrow"><%= new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) %></span><h1>Good morning, <%= profile.first_name %>.</h1><p>Here is what needs your attention today.</p></div><button class="button button-dark">+ Add new</button></div>
+  <% if (dashboardError) { %><div class="mock-banner" role="alert"><%= dashboardError %></div><% } %>
+  <section class="action-strip" aria-label="Priority tasks"><article class="priority-card priority-yellow"><span class="priority-icon">✓</span><div><strong><%= dashboardCounts ? dashboardCounts.pending : '—' %> field entries</strong><p>Waiting for review</p></div><a href="/admin/field-review">Review now</a></article><article class="priority-card"><span class="priority-icon">✉</span><div><strong>3 new inquiries</strong><p>Need an owner</p></div><a href="/admin/inquiries">Assign</a></article><article class="priority-card"><span class="priority-icon">!</span><div><strong>2 sync issues</strong><p>From field devices</p></div><a href="/field">Resolve</a></article></section>
+  <div class="admin-grid">
+    <section id="review" class="panel review-panel"><div class="panel-heading"><div><h2>Review queue</h2><p>Approve field data before it appears in public reporting.</p></div><a href="/admin/field-review">View all <%= dashboardCounts ? dashboardCounts.pending : '—' %></a></div>
+      <div class="queue-list">
+        <% if (recentSubmissions.length) { recentSubmissions.forEach((entry, index) => { %>
+          <article><span class="queue-icon <%= ['icon-blue','icon-green','icon-yellow'][index % 3] %>"><%= ['⌂','◉','↗'][index % 3] %></span><div><h3><%= ({ visit: 'Project visit', 'people served': 'People served', 'business metrics': 'Business update', story: 'Community story' })[entry.entry_type] || 'Field entry' %></h3><p><%= entry.project_name %></p></div><time><%= new Date(entry.entry_date).toLocaleDateString() %></time><span class="tag <%= entry.review_status === 'approved' ? 'icon-green' : 'tag-yellow' %>"><%= entry.review_status === 'approved' ? 'Approved' : entry.review_status === 'rejected' ? 'Needs follow-up' : 'Pending' %></span><a href="/admin/field-review" aria-label="Open field review">›</a></article>
+        <% }) } else { %><p class="empty-review"><%= dashboardError ? 'Submission data could not be loaded.' : 'No field submissions have been recorded yet.' %></p><% } %>
       </div>
-      <% if (dashboardError) { %><p class="mock-banner" role="alert"><%= dashboardError %></p><% } %>
-      <section class="metric-grid" aria-label="Field submission totals">
-        <div class="metric"><p>All submissions</p><strong><%= dashboardCounts ? dashboardCounts.total : '—' %></strong></div>
-        <div class="metric"><p>Needs review</p><strong><%= dashboardCounts ? dashboardCounts.pending : '—' %></strong></div>
-        <div class="metric"><p>Approved</p><strong><%= dashboardCounts ? dashboardCounts.approved : '—' %></strong></div>
-        <div class="metric"><p>Needs follow-up</p><strong><%= dashboardCounts ? dashboardCounts.followup : '—' %></strong></div>
-      </section>
-      <section id="review" class="panel review-panel">
-        <div class="panel-heading"><div><h2>Recent field submissions</h2><p>These are the latest records shown in the review queue.</p></div><a href="/admin/field-review">View queue</a></div>
-        <% if (recentSubmissions.length) { %>
-          <div class="queue-list">
-            <% recentSubmissions.forEach(entry => { %>
-              <article>
-                <span class="queue-icon icon-blue" aria-hidden="true"><%= entry.label %></span>
-                <div><h3><%= entry.title %></h3><p><%= entry.project %> · <%= entry.type %></p></div>
-                <time><%= entry.submitted %></time>
-                <span class="tag <%= entry.status === 'approved' ? 'tag-green' : entry.status === 'followup' ? 'tag-yellow' : 'tag-yellow' %>"><%= entry.status === 'approved' ? 'Approved' : entry.status === 'followup' ? 'Needs follow-up' : 'Needs review' %></span>
-                <a href="/admin/field-review">Open queue</a>
-              </article>
-            <% }); %>
-          </div>
-        <% } else if (!dashboardError) { %>
-          <p class="empty-review">No field submissions have been recorded yet.</p>
-        <% } %>
-      </section>
-    </main>
+    </section>
+    <aside class="panel activity-panel"><div class="panel-heading"><div><h2>Recent activity</h2><p>Across the organization</p></div></div><ol class="activity-list"><li><span>✓</span><p><b>Entry approved</b><br>School supply delivery</p><time>24m</time></li><li><span>✉</span><p><b>Inquiry received</b><br>University partnership</p><time>2h</time></li><li><span>◤</span><p><b>Project updated</b><br>West Honiara Housing</p><time>5h</time></li><li><span>◇</span><p><b>Contact note added</b><br>Pacific Development Group</p><time>1d</time></li></ol></aside>
   </div>
-  <script src="/js/site.js" defer></script>
-</body>
-</html>
+  <section class="panel operations-panel"><div class="panel-heading"><div><h2>Operations snapshot</h2><p>Current submission totals</p></div></div><div class="metric-grid"><div><span class="metric-icon icon-blue">◤</span><p>All submissions</p><strong><%= dashboardCounts ? dashboardCounts.total : '—' %></strong></div><div><span class="metric-icon icon-green">✓</span><p>Approved entries</p><strong><%= dashboardCounts ? dashboardCounts.approved : '—' %></strong></div><div><span class="metric-icon icon-yellow">◇</span><p>Needs follow-up</p><strong><%= dashboardCounts ? dashboardCounts.followup : '—' %></strong></div><div><span class="metric-icon icon-light">◉</span><p>Active assignments</p><strong><%= projects.length %></strong></div></div></section>
+  <section class="panel"><div class="panel-heading"><div><h2>Projects assigned to you</h2><p>Active assignments for your staff profile.</p></div></div><% if (projects.length) { %><ul><% projects.forEach(project => { %><li><strong><%= project.project_name %></strong> · <%= project.pillar_name %></li><% }) %></ul><% } else { %><p>No active project assignments are linked to your profile.</p><% } %></section>
+</main></div><script src="/js/site.js" defer></script></body></html>

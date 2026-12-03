@@ -64,29 +64,24 @@ app.get("/admin", async (req, res) => {
     .where({ "users.user_id": staffId, "users.is_active": true })
     .first("users.first_name", "users.last_name", "users.email", "roles.role_name");
   if (!profile) return res.redirect(303, "/login");
+  let dashboardCounts = null, recentSubmissions = [], dashboardError = null;
   try {
-    const entries = await adminRoutes.getReviewQueueEntries(db);
-    const count = status => entries.filter(entry => entry.status === status).length;
-    res.render("admin", {
-      profile,
-      dashboardCounts: {
-        total: entries.length,
-        pending: count("pending"),
-        approved: count("approved"),
-        followup: count("followup")
-      },
-      recentSubmissions: entries.slice(0, 5),
-      dashboardError: null
-    });
+    [dashboardCounts, recentSubmissions] = await Promise.all([
+      db("field_entries").select(
+        db.raw("COUNT(*)::int AS total"),
+        db.raw("COUNT(*) FILTER (WHERE review_status = 'pending')::int AS pending"),
+        db.raw("COUNT(*) FILTER (WHERE review_status = 'approved')::int AS approved"),
+        db.raw("COUNT(*) FILTER (WHERE review_status = 'rejected')::int AS followup")
+      ).first(),
+      db("field_entries as e").join("projects_businesses as p", "p.project_id", "e.project_id")
+        .select("e.entry_id", "e.entry_type", "e.entry_date", "e.review_status", "p.project_name")
+        .orderBy("e.submitted_at", "desc").limit(3)
+    ]);
   } catch (error) {
-    console.error("Admin overview review data unavailable:", error.code || error.name);
-    res.status(503).render("admin", {
-      profile,
-      dashboardCounts: null,
-      recentSubmissions: [],
-      dashboardError: "Submission data is temporarily unavailable. Check the database and review workflow migration."
-    });
+    dashboardError = "Submission data is currently unavailable.";
+    console.error("Admin dashboard submission query failed:", error.code || error.name);
   }
+  res.render("admin", { profile, projects, dashboardCounts, recentSubmissions, dashboardError });
 });
 app.get("/admin/profile", async (req, res) => {
   const profile = await db("users").join("roles", "users.role_id", "roles.role_id")
