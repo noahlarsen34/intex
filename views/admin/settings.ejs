@@ -4,7 +4,7 @@
 <body class="admin-page">
 <%- include('../partials/admin-sidebar', { settingsActive: true }) %>
 <div class="admin-shell"><main class="crm admin-settings">
-  <header class="crm-header"><div><h1>Admin settings</h1><p>Set CRM ownership, reply targets, and operational email content.</p></div></header>
+  <header class="crm-header"><div><h1>Response Settings</h1><p>Set CRM ownership, reply targets, and operational email content.</p></div></header>
   <% if (success) { %><p class="crm-panel" role="status">Settings saved.</p><% } %>
   <% if (error) { %><p class="crm-panel crm-alert" role="alert"><%= error %></p><% } %>
   <form class="crm-panel crm-grid" method="post" action="/admin/settings">
@@ -23,6 +23,17 @@
       <label>Subject<input name="inquiry_ack_email_subject" type="text" maxlength="150" value="<%= settings.inquiryAckSubject %>" required></label>
       <label>Message<textarea name="inquiry_ack_email_body" maxlength="5000" rows="5" required><%= settings.inquiryAckBody %></textarea></label>
       <small>Template variables: <code>{{inquiry_id}}</code> and <code>{{contact_name}}</code>.</small>
+    </fieldset>
+    <fieldset class="crm-wide crm-settings-section">
+      <legend>Inquiry response templates</legend>
+      <p>Starting drafts shown to staff when they choose Email contact. Staff can edit the draft before sending. Template variable: <code>{{first}}</code>.</p>
+      <% for (const type of ['Donor', 'Funder', 'University', 'Business', 'Volunteer/Mentor', 'Other']) { const template = settings.crmResponseTemplates?.[type] || ['Thank you for contacting SR&C', 'Hello {{first}},\n\nThank you for contacting Solomon Rise & Care Association. Our team will review your inquiry and follow up.\n\nWarm regards,']; %>
+        <details>
+          <summary><strong><%= type %></strong></summary>
+          <label>Subject<input name="crm_response_<%= type %>_subject" type="text" maxlength="150" value="<%= template[0] %>" required></label>
+          <label>Message<textarea name="crm_response_<%= type %>_body" maxlength="5000" rows="6" required><%= template[1] %></textarea></label>
+        </details>
+      <% } %>
     </fieldset>
     <fieldset class="crm-wide crm-settings-section">
       <legend>Staff assignment notification</legend>

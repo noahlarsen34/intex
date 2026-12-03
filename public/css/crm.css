@@ -36,7 +36,12 @@
 .crm button.crm-danger { background: #8b302b; }
 .crm a:not(.crm-button) { color: var(--blue); text-decoration: underline; }
 .crm-table { overflow-x: auto; }
-.document-request-message { min-width: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.document-request-message { width: 10rem; max-width: 10rem; white-space: normal; overflow-wrap: anywhere; }
+.document-request-message details { width: 100%; max-width: 100%; overflow: hidden; }
+.document-request-message summary { display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; cursor: pointer; }
+.document-request-message summary span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.document-request-message summary small { flex: 0 0 auto; color: #315b48; text-decoration: underline; }
+.document-request-message details p { margin: .5rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .crm-row-actions { text-align: right; white-space: nowrap; }
 .crm-email-form textarea { min-height: 14rem; }
 .crm-section-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }

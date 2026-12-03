@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<%- include('../partials/crm-head') %>
+<body class="admin-page">
+<%- include('../partials/admin-sidebar', { inquiriesActive: true }) %>
+<div class="admin-shell"><main class="crm">
+  <header class="crm-header"><div>
+    <a href="/admin/inquiries#document-requests">← Back to document requests</a>
+    <h1><%= title %></h1>
+    <p>Reply to <strong><%= request.name %></strong> at <%= request.email %> about <strong><%= request.requested %></strong>.</p>
+    <% if (request.organization) { %><p><%= request.organization %></p><% } %>
+    <p><%= request.message %></p>
+  </div></header>
+  <% if (!sender) { %><p class="crm-panel crm-alert">Email sending is not configured for this environment.</p><% } %>
+  <section class="crm-panel">
+    <form class="crm-email-form" method="post" enctype="multipart/form-data" action="/admin/inquiries/document-requests/<%= request.request_id %>/respond">
+      <input type="hidden" name="token" value="<%= token %>">
+      <div class="crm-grid">
+        <label class="crm-wide">Response template<select id="document-template"><% for (const template of templates) { %><option value="<%= template.type %>" data-subject="<%= template.subject %>" data-message="<%= template.message %>" <%= template.type === request.requested ? 'selected' : '' %>><%= template.type %></option><% } %></select><small>Choose a document specific starting message, then edit it as needed.</small></label>
+        <label>From<input value="<%= sender || 'SR&C sender not configured' %>" readonly></label>
+        <label>To<input value="<%= request.email %>" readonly></label>
+        <label class="crm-wide">Subject<input name="subject" maxlength="150" value="<%= subject %>" required></label>
+        <label class="crm-wide">Message<textarea name="message" maxlength="10000" rows="12" required><%= message %></textarea></label>
+        <label class="crm-wide">Attachments<input type="file" name="attachments" accept=".pdf,.docx,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple required><small>Attach up to five PDF, DOCX, or XLSX files. Each file must be 8 MB or smaller; total attachments must be under 7 MB.</small></label>
+        <p class="crm-wide">The SR&C email signature is appended when sent. Sending marks this request completed.</p>
+        <div><button type="submit" <%= sender ? '' : 'disabled' %>>Send documents</button> <a href="/admin/inquiries#document-requests">Cancel</a></div>
+      </div>
+    </form>
+  </section>
+</main></div>
+<script>
+  document.getElementById('document-template')?.addEventListener('change', event => {
+    const option = event.target.selectedOptions[0];
+    document.querySelector('[name="subject"]').value = option.dataset.subject || '';
+    document.querySelector('[name="message"]').value = decodeURIComponent(option.dataset.message || '');
+  });
+</script>
+</body>
+</html>
