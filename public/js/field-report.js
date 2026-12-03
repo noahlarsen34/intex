@@ -113,7 +113,9 @@
         unsupported: "Location sensing is unavailable; keeping the previous coordinates. "
       };
       const warning = warnings[locationState] || "";
-      locationStatus.textContent = `${warning}Captured${accuracy}${capturedAt}.`;
+      locationStatus.textContent = locationState === "locating"
+        ? `Requesting a fresh fix; the previous coordinates remain saved${accuracy}${capturedAt}.`
+        : `${warning}Captured${accuracy}${capturedAt}.`;
     } else {
       locationCoordinates.hidden = true;
       locationCoordinates.textContent = "";
