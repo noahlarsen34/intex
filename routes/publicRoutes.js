@@ -107,7 +107,35 @@ router.get("/impact/projects/:id", async (req, res, next) => {
 
 router.get("/", renderPublic("home"));
 router.get("/about", renderPublic("about"));
-router.get("/our-work", renderPublic("work-index", { pillars }));
+router.get("/our-work", async (req, res, next) => {
+  const db = req.app.locals.db;
+  let workProjects = [];
+  if (db) {
+    try {
+      workProjects = await db("projects_businesses as p")
+        .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
+        .leftJoin("project_hubs as h", "h.hub_id", "p.hub_id")
+        .where("p.project_is_published", true)
+        .whereRaw("LOWER(BTRIM(p.project_public_status)) = 'in progress'")
+        .whereNotNull("p.project_public_description")
+        .select("p.project_id", "p.project_name", "p.project_public_description as description", "p.project_public_status as status", "pil.pillar_name",
+          db.raw("COALESCE(h.location_name, p.project_location_name) AS location"),
+          db.raw("COALESCE(h.area, p.project_area) AS area"))
+        .orderBy("p.project_name");
+      workProjects = workProjects.map(project => {
+        const projectText = `${project.project_name} ${project.description || ""}`.toLocaleLowerCase();
+        const businessSlug = /cafe|caf[eé]|shave ice/.test(projectText) ? "cafe-and-shave-ice"
+          : /farm|garden|poultry|coconut oil/.test(projectText) ? "farming-and-gardens"
+          : /her project|menstrual|reusable pad/.test(projectText) ? "her-project" : null;
+        return { ...project, infoUrl: businessSlug ? `/our-businesses/${businessSlug}` : `/impact/projects/${project.project_id}` };
+      });
+    } catch (error) {
+      if (!["42P01", "42703", "ECONNREFUSED", "ECONNRESET", "ENOTFOUND", "EAI_AGAIN", "ETIMEDOUT", "28P01"].includes(error.code)) return next(error);
+      console.error("Public in-progress project list unavailable:", error.code || error.name);
+    }
+  }
+  return renderPublic("work-index", { pillars, workProjects })(req, res, next);
+});
 router.get("/our-work/:pillar", (req, res) => {
   const { pillar } = req.params;
   // Reject unlisted slugs so links cannot invent a focus area that the site lacks.
@@ -300,18 +328,39 @@ router.get("/accountability", async (req, res, next) => {
       console.error("Public accountability metrics unavailable:", error.code || error.name);
     }
   }
-  return renderPublic("impact", { publicMetrics })(req, res, next);
+  return renderPublic("impact", {
+    publicMetrics,
+    requestSubmitted: req.query.request === "submitted"
+  })(req, res, next);
+});
+router.post("/accountability/document-requests", async (req, res, next) => {
+  const db = req.app.locals.db;
+  const name = String(req.body.name || "").trim().slice(0, 160);
+  const email = String(req.body.email || "").trim().slice(0, 254);
+  const organization = String(req.body.organization || "").trim().slice(0, 200);
+  const requested = String(req.body.requested || "").trim().slice(0, 160);
+  const message = String(req.body.message || "").trim().slice(0, 5000);
+  const allowed = ["Annual reports", "Financial summaries", "Audit records", "Charitable registration documents", "Constitution and governing documents", "Governance policies", "Impact reports", "Project information", "Other"];
+  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !allowed.includes(requested) || !message) {
+    return res.status(400).send("Please provide your name, a valid email, a document type, and a message.");
+  }
+  if (!db) return res.status(503).send("Document requests are temporarily unavailable.");
+  try {
+    await db("accountability_document_requests").insert({ name, email, organization: organization || null, requested, message });
+    return res.redirect(303, "/accountability?request=submitted#impact-request");
+  } catch (error) { return next(error); }
 });
 router.get("/impact", (_req, res) => res.redirect(301, "/accountability"));
 router.get("/get-involved", (req, res) => {
   const requestedType = String(req.query.type || "").toLowerCase();
   const selectedType = inquiryTypes.includes(requestedType) ? requestedType : "";
   const requestedBrief = String(req.query.brief || "");
-  const selectedBrief = selectedType === "university" ? projectBriefLabels.find(brief => brief.id === requestedBrief) || null : null;
+  const openUniversityBriefs = projectBriefs.filter(brief => brief.status === "Open");
+  const selectedBrief = selectedType === "university" ? openUniversityBriefs.find(brief => brief.id === requestedBrief) || null : null;
   const showForm = (req.query.step === "form" || Boolean(selectedBrief)) && Boolean(selectedType);
   if (!showForm) return renderPublic("get-involved")(req, res);
   return renderPublic("contact", {
-    inquiryTypes, selectedType, showForm, sourcePage: "/get-involved", selectedBrief,
+    inquiryTypes, selectedType, showForm, sourcePage: "/get-involved", selectedBrief, openUniversityBriefs,
     submitted: req.query.submitted === "1", formError: ""
   })(req, res);
 });
@@ -405,7 +454,8 @@ router.post("/contact", async (req, res) => {
   const universityName = text(body.university_name, 150);
   const universityProgram = text(body.university_program, 150);
   const requestedBriefId = text(body.university_brief_id, 32);
-  const selectedBrief = typeKey === "university" ? projectBriefLabels.find(brief => brief.id === requestedBriefId) || null : null;
+  const openUniversityBriefs = projectBriefs.filter(brief => brief.status === "Open");
+  const selectedBrief = typeKey === "university" ? openUniversityBriefs.find(brief => brief.id === requestedBriefId) || null : null;
   const consent = body.consent_to_contact === "on";
   const newsletterOptIn = body.newsletter_opt_in === "on";
   const allowedGivingRanges = ["Under 500", "500–999", "1,000–4,999", "5,000–9,999", "10,000 or more", "Prefer not to say"];
@@ -425,13 +475,14 @@ router.post("/contact", async (req, res) => {
           : needsGivingRange && !allowedGivingRanges.includes(givingRange)
             ? "Choose a valid giving range when selecting funding."
             : typeKey === "university" && (!universityName || !universityProgram)
-              ? "Please enter your university and program." : "";
+              ? "Please enter your university and program."
+              : typeKey === "university" && requestedBriefId && !selectedBrief ? "Choose an open project brief." : "";
   const sourcePages = ["/", "/get-involved", "/accountability", "/impact-map", "/projects-map", "/our-work", "/university-projects", "/our-businesses", "/about"];
   const sourcePage = sourcePages.includes(text(body.source_page, 255)) ? text(body.source_page, 255) : "/contact";
   const renderError = (status, message) => {
     res.status(status);
     return renderPublic("contact", {
-      inquiryTypes: Object.keys(inquiryTypes), selectedType, showForm: true, sourcePage, selectedBrief,
+      inquiryTypes: Object.keys(inquiryTypes), selectedType, showForm: true, sourcePage, selectedBrief, openUniversityBriefs,
       submitted: false, formError: message
     })(req, res);
   };

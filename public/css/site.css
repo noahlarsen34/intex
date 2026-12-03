@@ -105,7 +105,7 @@
 .contact-aside address{display:grid;gap:.35rem;margin-top:.75rem;font-style:normal}
 .contact-aside address a,.contact-aside address p{margin:0;color:var(--blue);font-size:.82rem;font-weight:750;line-height:1.55;overflow-wrap:anywhere}
 .contact-aside address p{margin-top:.35rem;color:var(--muted);font-weight:400}
-.inquiry-form-section{display:grid;grid-template-columns:.65fr 1.35fr;gap:6%;padding:clamp(1.5rem,4vw,3rem);background:#fff;border:1px solid var(--line)}
+.inquiry-form-section{display:grid;grid-template-columns:.65fr 1.35fr;gap:6%;padding:clamp(1.5rem,4vw,3rem);background:#fff;border:1px solid var(--line);border-radius:1.5rem}
 .form-section-heading h2{margin:.2rem 0}.form-section-heading p{font-size:.8rem;color:var(--muted)}
 .professional-inquiry-form{display:grid;gap:1.4rem}
 .inquiry-field-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}

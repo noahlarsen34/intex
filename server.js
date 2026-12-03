@@ -66,6 +66,7 @@ app.get("/admin", async (req, res) => {
   if (!profile) return res.redirect(303, "/login");
   let dashboardCounts = null, recentSubmissions = [], unassignedNewInquiries = null, dashboardError = null;
   let projects = [], projectListError = null;
+  let dashboardCounts = null, recentSubmissions = [], unassignedNewInquiries = null, dashboardError = null, documentRequests = [];
 
   try {
     projects = await db("field_project_assignments as a")
@@ -99,6 +100,13 @@ app.get("/admin", async (req, res) => {
   }
 
   try {
+    documentRequests = await db("accountability_document_requests")
+      .select("request_id", "name", "email", "organization", "requested", "message", "submitted_at")
+      .where("status", "new").orderBy("submitted_at", "desc").limit(5);
+  } catch (error) {
+    console.error("Admin document requests query failed:", error.code || error.name);
+  }
+  try {
     const inquiryCount = await db("inquiries")
       .where({ inquiry_status: "New" })
       .whereNull("assigned_owner_id")
@@ -116,7 +124,8 @@ app.get("/admin", async (req, res) => {
     dashboardCounts,
     recentSubmissions,
     unassignedNewInquiries,
-    dashboardError
+    dashboardError,
+    documentRequests
   });
 });
 app.get("/admin/profile", async (req, res) => {

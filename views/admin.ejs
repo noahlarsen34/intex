@@ -1,6 +1,5 @@
-<!doctype html>
-<html lang="en">
-<head>
+<!doctype html><html lang="en">
+ <head>
   <link rel="icon" type="image/svg+xml" href="/images/brand/logo-full.svg">
   <link rel="icon" type="image/png" sizes="1012x1012" href="/favicon.png">
   <meta charset="utf-8">
@@ -8,20 +7,29 @@
   <title>SR&amp;C Admin Dashboard</title>
   <link rel="stylesheet" href="/css/site.css">
 </head>
-<body class="admin-page">
-  <a class="skip-link" href="#admin-main">Skip to content</a>
-  <%- include('partials/admin-sidebar', { projectsActive: false, staffRole: profile.role_name }) %>
-  <div class="admin-shell">
-    <main id="admin-main" class="admin-main">
-      <div class="admin-title">
-        <div>
-          <span class="eyebrow"><%= new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) %></span>
-          <h1>Good morning, <%= profile.first_name %>.</h1>
-          <p>Here is what needs your attention today.</p>
-        </div>
-        <% if (profile.role_name === 'Admin' || profile.role_name === 'Editor') { %>
-          <a class="button button-dark" href="/admin/inquiries/new">+ Add relationship</a>
-        <% } %>
+<body class="admin-page"><a class="skip-link" href="#admin-main">Skip to content</a>
+<%- include('partials/admin-sidebar', { projectsActive: false, staffRole: profile.role_name }) %>
+<div class="admin-shell"><main id="admin-main" class="admin-main">
+  <div class="admin-title"><div><span class="eyebrow"><%= new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) %></span><h1>Good morning, <%= profile.first_name %>.</h1><p>Here is what needs your attention today.</p></div><% if (profile.role_name === 'Admin' || profile.role_name === 'Editor') { %><a class="button button-dark" href="/admin/inquiries/new">+ Add relationship</a><% } %></div>
+  <% if (dashboardError) { %><div class="mock-banner" role="alert"><%= dashboardError %></div><% } %>
+  <section class="action-strip" aria-label="Priority tasks">
+    <article class="priority-card priority-yellow"><span class="priority-icon">✓</span><div><strong><%= dashboardCounts ? dashboardCounts.pending : '—' %> field entries</strong><p>Waiting for review</p></div><a href="/admin/field-review">Review now</a></article>
+    <article class="priority-card"><span class="priority-icon">✉</span><div><strong><%= unassignedNewInquiries == null ? '—' : unassignedNewInquiries %> inquiries</strong><p>New and unassigned</p></div><a href="/admin/inquiries?status=New&amp;assigned=unassigned">Assign</a></article>
+    <article class="priority-card"><span class="priority-icon">!</span><div><strong><%= dashboardCounts ? dashboardCounts.followup : '—' %> field entries</strong><p>Need follow-up</p></div><a href="/admin/field-review">Review follow-ups</a></article>
+  </section>
+  <% const dashboardDocumentRequests = typeof documentRequests === 'undefined' ? [] : documentRequests; %>
+  <section class="panel"><div class="panel-heading"><div><h2>Document requests</h2><p>Latest requests submitted from the accountability page.</p></div></div>
+    <% if (dashboardDocumentRequests.length) { %><div class="queue-list"><% dashboardDocumentRequests.forEach(request => { %>
+      <article><span class="queue-icon icon-blue">D</span><div><h3><%= request.requested %></h3><p><%= request.name %> · <a href="mailto:<%= request.email %>"><%= request.email %></a><%= request.organization ? ` · ${request.organization}` : '' %></p><p><%= request.message %></p></div><time><%= new Date(request.submitted_at).toLocaleDateString() %></time></article>
+    <% }); %></div><% } else { %><p>No new document requests.</p><% } %>
+  </section>
+  <div class="admin-grid">
+    <section id="review" class="panel review-panel"><div class="panel-heading"><div><h2>Recent field entries</h2><p>Latest submissions and their review status.</p></div><a href="/admin/field-review">Open review queue</a></div>
+      <div class="queue-list">
+        <% if (recentSubmissions.length) { recentSubmissions.forEach((entry, index) => { %>
+          <% const needsFollowup = ['rejected', 'changes_requested', 'withdrawn'].includes(entry.review_status); %>
+          <article><span class="queue-icon <%= ['icon-blue','icon-green','icon-yellow'][index % 3] %>"><%= ['⌂','◉','↗'][index % 3] %></span><div><h3><%= ({ visit: 'Project visit', 'people served': 'People served', 'business metrics': 'Business update', story: 'Community story' })[entry.entry_type] || 'Field entry' %></h3><p><%= entry.project_name %></p></div><time><%= new Date(entry.submitted_at).toLocaleDateString() %></time><span class="tag <%= entry.review_status === 'approved' ? 'icon-green' : 'tag-yellow' %>"><%= entry.review_status === 'approved' ? 'Approved' : needsFollowup ? 'Needs follow-up' : 'Pending' %></span><a href="/admin/field-review" aria-label="Open field review">›</a></article>
+        <% }) } else { %><p class="empty-review"><%= dashboardError ? 'Submission data could not be loaded.' : 'No field submissions have been recorded yet.' %></p><% } %>
       </div>
 
       <% if (dashboardError) { %><div class="mock-banner" role="alert"><%= dashboardError %></div><% } %>
