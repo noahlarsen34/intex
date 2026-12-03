@@ -274,7 +274,34 @@ router.get(["/impact-map", "/projects-map"], async (req, res, next) => {
     googleMapsMapId: process.env.GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID"
   })(req, res);
 });
-router.get("/accountability", renderPublic("impact"));
+router.get("/accountability", async (req, res, next) => {
+  const db = req.app.locals.db;
+  let publicMetrics = { projects: 0, reports: 0, peopleServed: 0, hoursWorked: 0, lastUpdated: null, available: false };
+  if (db) {
+    try {
+      const metricRow = await db("field_entries as e")
+        .join("projects_businesses as p", "p.project_id", "e.project_id")
+        .where({ "e.review_status": "approved", "p.project_is_published": true })
+        .count("e.entry_id as reports")
+        .countDistinct("p.project_id as projects")
+        .sum("e.people_served as people_served")
+        .sum("e.hours_worked as hours_worked")
+        .max("e.entry_date as last_updated")
+        .first();
+      publicMetrics = {
+        projects: Number(metricRow?.projects || 0),
+        reports: Number(metricRow?.reports || 0),
+        peopleServed: Number(metricRow?.people_served || 0),
+        hoursWorked: Number(metricRow?.hours_worked || 0),
+        lastUpdated: metricRow?.last_updated || null,
+        available: true
+      };
+    } catch (error) {
+      console.error("Public accountability metrics unavailable:", error.code || error.name);
+    }
+  }
+  return renderPublic("impact", { publicMetrics })(req, res, next);
+});
 router.get("/impact", (_req, res) => res.redirect(301, "/accountability"));
 router.get("/get-involved", (req, res) => {
   const requestedType = String(req.query.type || "").toLowerCase();

@@ -66,12 +66,6 @@ app.get("/admin", async (req, res) => {
   if (!profile) return res.redirect(303, "/login");
   let dashboardCounts = null, recentSubmissions = [], unassignedNewInquiries = null, dashboardError = null;
   let projects = [], projectListError = null;
-  let dashboardCounts = null;
-  let recentSubmissions = [];
-  let unassignedNewInquiries = null;
-  let dashboardError = null;
-  let projects = [];
-  let projectListError = null;
 
   try {
     projects = await db("field_project_assignments as a")
