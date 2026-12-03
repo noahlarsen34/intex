@@ -3,7 +3,9 @@
   const list = document.querySelector("#submission-list");
   const detail = document.querySelector("#review-detail");
   const projectFilter = document.querySelector("#project-filter");
-  const canReview = document.querySelector("#review-main")?.dataset.canReview === "true";
+  const reviewData = document.querySelector("#review-main")?.dataset;
+  const canReview = reviewData?.canReview === "true";
+  const reviewHeaders = { "X-Field-Review-Token": reviewData?.reviewToken || "" };
   if (!list || !detail) return;
 
   let entries = [];
@@ -55,7 +57,8 @@
   };
   const postDecision = async (id, action, note = "") => {
     const response = await fetch(`/admin/field-review/${encodeURIComponent(id)}/decision`, {
-      method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, note })
+      method: "POST", credentials: "same-origin",
+      headers: { ...reviewHeaders, "Content-Type": "application/json" }, body: JSON.stringify({ action, note })
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data.ok !== true) throw new Error(data.error || "Could not save the review decision.");
@@ -111,7 +114,9 @@
       const button = retryDelete || withdraw;
       const id = button.dataset.retryPhotoDelete || button.dataset.withdraw;
       button.disabled = true;
-      fetch(`/admin/field-review/${encodeURIComponent(id)}/withdraw-consent`, { method: "POST", credentials: "same-origin" })
+      fetch(`/admin/field-review/${encodeURIComponent(id)}/withdraw-consent`, {
+        method: "POST", credentials: "same-origin", headers: reviewHeaders
+      })
         .then(async response => {
           const data = await response.json().catch(() => ({}));
           if (!response.ok || data.ok !== true) throw new Error(data.error || "Could not withdraw consent.");
