@@ -1,6 +1,6 @@
 const CACHE_PREFIX = "srca-field-";
-const SHELL_CACHE = `${CACHE_PREFIX}shell-v17`;
-const STATIC_CACHE = `${CACHE_PREFIX}static-v17`;
+const SHELL_CACHE = `${CACHE_PREFIX}shell-v18`;
+const STATIC_CACHE = `${CACHE_PREFIX}static-v18`;
 const FIELD_SYNC_TAG = "field-entry-sync";
 importScripts("/js/field-entry-store.js");
 const OFFLINE_URL = "/field/offline.html";
@@ -82,6 +82,10 @@ const submitQueuedDraft = async draft => {
       project: draft.project,
       entryType: draft.entryType,
       entryDate: draft.entryDate,
+      gpsLat: draft.gpsLat,
+      gpsLong: draft.gpsLong,
+      gpsAccuracyM: draft.gpsAccuracyM,
+      gpsCapturedAt: draft.gpsCapturedAt,
       peopleServed: draft.peopleServed,
       employeesCount: draft.employeesCount,
       hoursWorked: draft.hoursWorked,

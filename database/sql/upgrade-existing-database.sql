@@ -315,6 +315,11 @@ ALTER TABLE projects_businesses
 
 CREATE INDEX IF NOT EXISTS projects_businesses_hub_idx ON projects_businesses (hub_id);
 
+-- migrations/007_field_gps_capture.sql
+ALTER TABLE field_entries
+    ADD COLUMN IF NOT EXISTS gps_accuracy_m DECIMAL(8, 2),
+    ADD COLUMN IF NOT EXISTS gps_captured_at TIMESTAMPTZ;
+
 -- add-public-impact-map.sql
 -- Public map metadata is maintained by administrators. A project appears only
 -- when it is published and its project-level location and public description

@@ -23,6 +23,26 @@ function validateSubmission(body) {
   if (!validDate(body.entryDate)) return "Enter a valid activity date.";
   const today = new Date().toISOString().slice(0, 10);
   if (body.entryDate > today) return "The activity date cannot be after today.";
+  const hasLatitude = body.gpsLat != null && body.gpsLat !== "";
+  const hasLongitude = body.gpsLong != null && body.gpsLong !== "";
+  if (hasLatitude !== hasLongitude) return "A location must include both latitude and longitude.";
+  if (hasLatitude) {
+    if (!Number.isFinite(Number(body.gpsLat)) || Number(body.gpsLat) < -90 || Number(body.gpsLat) > 90
+      || !Number.isFinite(Number(body.gpsLong)) || Number(body.gpsLong) < -180 || Number(body.gpsLong) > 180) {
+      return "Enter valid GPS coordinates.";
+    }
+    if (body.gpsAccuracyM != null && body.gpsAccuracyM !== ""
+      && (!Number.isFinite(Number(body.gpsAccuracyM)) || Number(body.gpsAccuracyM) < 0 || Number(body.gpsAccuracyM) > 999999.99)) {
+      return "Enter a valid GPS accuracy.";
+    }
+    if (body.gpsCapturedAt != null && (typeof body.gpsCapturedAt !== "string"
+      || body.gpsCapturedAt.length > 40 || Number.isNaN(Date.parse(body.gpsCapturedAt)))) {
+      return "Enter a valid GPS capture time.";
+    }
+  } else if ((body.gpsAccuracyM != null && body.gpsAccuracyM !== "")
+    || (body.gpsCapturedAt != null && body.gpsCapturedAt !== "")) {
+    return "GPS accuracy and capture time require coordinates.";
+  }
   if (body.hasPhoto != null && typeof body.hasPhoto !== "boolean") return "The photo status is invalid.";
   if (body.entryType === "people served" && !validNonNegative(body.peopleServed, true)) return "Enter the number of people served.";
   if (body.entryType === "business metrics") {
@@ -268,6 +288,8 @@ router.post("/api/entries", async (req, res) => {
 
   try {
     const body = req.body;
+    const hasGpsLocation = body.gpsLat != null && body.gpsLat !== ""
+      && body.gpsLong != null && body.gpsLong !== "";
     const result = await db.transaction(async trx => {
       const project = await trx("projects_businesses").where({ project_id: Number(body.project) }).first("project_id");
       if (!project) return { error: "That project is no longer available." };
@@ -275,8 +297,9 @@ router.post("/api/entries", async (req, res) => {
       const insert = await trx.raw(`
         INSERT INTO field_entries (
           client_submission_id, project_id, recorded_by_user_id, entry_type, entry_date,
+          gps_lat, gps_long, gps_accuracy_m, gps_captured_at,
           people_served, employees_count, hours_worked, monthly_revenue, field_note, review_status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
         ON CONFLICT (client_submission_id) WHERE client_submission_id IS NOT NULL DO NOTHING
         RETURNING entry_id
       `, [
@@ -285,6 +308,10 @@ router.post("/api/entries", async (req, res) => {
         staffId,
         body.entryType,
         body.entryDate,
+        hasGpsLocation ? optionalNumber(body.gpsLat) : null,
+        hasGpsLocation ? optionalNumber(body.gpsLong) : null,
+        hasGpsLocation ? optionalNumber(body.gpsAccuracyM) : null,
+        hasGpsLocation ? body.gpsCapturedAt || null : null,
         body.entryType === "people served" ? optionalNumber(body.peopleServed) : null,
         body.entryType === "business metrics" ? optionalNumber(body.employeesCount) : null,
         body.entryType === "business metrics" ? optionalNumber(body.hoursWorked) : null,
@@ -412,6 +439,7 @@ router.get("/entries/:entryId", async (req, res) => {
       .first(
         "e.entry_id", "e.entry_type", "e.entry_date", "e.people_served", "e.employees_count",
         "e.hours_worked", "e.monthly_revenue", "e.field_note", "e.review_status",
+        "e.gps_lat", "e.gps_long", "e.gps_accuracy_m", "e.gps_captured_at",
         "p.project_name", "pil.pillar_name"
       );
     if (!entry) return res.sendStatus(404);

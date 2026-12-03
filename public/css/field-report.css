@@ -12,6 +12,14 @@
 .report-field select, .report-field input, .report-field textarea { width: 100%; min-height: 46px; padding: .65rem .7rem; border: 1px solid #cbd4d1; border-radius: 6px; background: #fff; color: var(--field-ink); font: inherit; font-size: .82rem; }
 .report-field textarea { min-height: 112px; resize: vertical; line-height: 1.45; }
 .entry-photo-input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+.entry-location { padding: .75rem; border: 1px solid #dce2df; border-radius: 7px; background: #f8f9f5; }
+.entry-location-status, .entry-location-coordinates, .entry-location-help { margin: 0; color: var(--field-muted); font-size: .75rem; line-height: 1.45; }
+.entry-location-status[data-state="captured"] { color: var(--field-green); font-weight: 700; }
+.entry-location-status[data-state="error"] { color: #963f38; }
+.entry-location-coordinates { color: var(--field-ink); font-variant-numeric: tabular-nums; }
+.entry-location-update { width: fit-content; min-height: 40px; padding: .45rem .7rem; border: 1px solid #9eb8b7; border-radius: 5px; background: #fff; color: var(--field-teal); font: inherit; font-size: .75rem; font-weight: 700; cursor: pointer; }
+.entry-location-update:disabled { opacity: .6; cursor: wait; }
+.entry-location-update:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
 .entry-photo-add { display: flex; width: 100%; min-height: 54px; align-items: center; justify-content: center; gap: .4rem; border: 1px dashed #9eb8b7; border-radius: 8px; background: #f8fbf8; color: var(--field-teal); font-size: .75rem; font-weight: 700; cursor: pointer; }
 .entry-photo-add > span:first-child { font-size: 1.5rem; font-weight: 400; line-height: 1; }
 .entry-photo-input:focus-visible + .entry-photo-add { outline: 3px solid rgba(8, 97, 125, .28); outline-offset: 2px; }

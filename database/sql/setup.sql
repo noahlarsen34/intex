@@ -192,6 +192,8 @@ CREATE TABLE field_entries (
     entry_date DATE NOT NULL,
     gps_lat DECIMAL(9, 6),
     gps_long DECIMAL(9, 6),
+    gps_accuracy_m DECIMAL(8, 2),
+    gps_captured_at TIMESTAMPTZ,
     people_served INT CHECK (people_served >= 0),
     employees_count INT CHECK (employees_count >= 0),
     hours_worked DECIMAL(10, 2) CHECK (hours_worked >= 0),

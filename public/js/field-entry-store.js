@@ -141,7 +141,7 @@
       const photo = await readPhoto(draft.id).catch(() => null);
       const hasPhoto = Boolean(draft.hasPhoto || photo?.blob);
       return { ...draft, hasPhoto, photoMissing: hasPhoto && !photo?.blob };
-    })).then(items => items.filter(draft => !draft.photoMissing && assessDraft(draft).complete));
+    })).then(items => items.filter(draft => !draft.photoMissing && !draft.locationCapturePending && assessDraft(draft).complete));
   };
 
   globalThis.fieldEntryStore = {

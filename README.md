@@ -61,6 +61,7 @@ credentials in this README or commit `.env.local`.
    - `database/sql/migrations/005_inquiry_ai_triage.sql`
    - `database/sql/migrations/005_project_sites.sql`
    - `database/sql/migrations/006_project_hubs.sql`
+   - `database/sql/migrations/007_field_gps_capture.sql`
    - `database/sql/add-about-content.sql`
    - `database/sql/extend-page-content.sql`
    - `database/sql/add-cognito-staff-identity.sql`
@@ -95,6 +96,17 @@ do not create duplicate entries. Photos remain in IndexedDB until upload succeed
 and a retry sends the whole compressed photo again rather than resuming partway.
 Existing drafts are copied from `localStorage` into IndexedDB on the next field
 app visit.
+
+Field entries request a location fix the first time a draft is saved. Staff can
+see the coordinates, reported accuracy, and capture time, then use **Update
+coordinates** to request a fresh fix. Ordinary draft saves preserve the last
+captured location. A denied permission or unavailable fix does not prevent saving;
+staff can retry from the button after enabling device/browser location. Location
+is captured by the browser's geolocation service while the app is open and may
+work without a network connection, depending on the device's location providers.
+Coordinates and fix metadata stay in the local draft until the existing sync
+uploads them to `field_entries`. Apply `database/sql/migrations/007_field_gps_capture.sql`
+to existing databases before deploying this sync change.
 
 For local development, photo files use disk storage under `var/field-media/`
 (ignored by Git). `FIELD_PHOTO_STORAGE=local` selects this mode explicitly, and
@@ -133,6 +145,10 @@ FROM information_schema.columns
 WHERE table_schema = 'public'
   AND (table_name, column_name) IN (
     ('field_entries', 'client_submission_id'),
+    ('field_entries', 'gps_lat'),
+    ('field_entries', 'gps_long'),
+    ('field_entries', 'gps_accuracy_m'),
+    ('field_entries', 'gps_captured_at'),
     ('field_entries', 'review_note'),
     ('field_entries', 'reviewed_at'),
     ('media_consent', 'file_url'),
@@ -174,9 +190,11 @@ Apply the missing scripts in this order, as the database administrator:
    `changes_requested` and `withdrawn`.
 5. `database/sql/add-field-photo-deletion.sql` for `photo_expected` and
    `photo_deleted_at`, unless both columns are already present.
+6. `database/sql/migrations/007_field_gps_capture.sql` for the GPS accuracy and
+   capture timestamp columns, unless both are already present.
 
-The baseline `setup.sql` already incorporates steps 1–3 and the two new
-columns in step 5. It still needs step 4. Existing databases that ran the
+The baseline `setup.sql` already incorporates steps 1–3, the two new columns in
+step 5, and the GPS metadata columns in step 6. It still needs step 4. Existing databases that ran the
 previous combined upgrade should only need step 5 for this change. Do not run
 `setup.sql` against production. Legacy consent rows may have a null
 `photo_expected` because the original submission did not record that flag.
