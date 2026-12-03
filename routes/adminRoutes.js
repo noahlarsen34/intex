@@ -388,7 +388,7 @@ router.get("/field-review/data", async (req, res) => {
     res.json({ entries: await getReviewQueueEntries(db) });
   } catch (error) {
     console.error("Field review list unavailable:", error.code || error.name);
-    res.status(503).json({ error: "Review records are temporarily unavailable. Apply database/sql/add-field-review-workflow.sql and try again." });
+    res.status(503).json({ error: "Review records are blocked by missing database columns. Apply migrations/002_field_consent_capture.sql, migrations/003_field_photo_storage.sql, and add-field-photo-deletion.sql from database/sql to this app's database, then retry." });
   }
 });
 
