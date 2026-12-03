@@ -93,8 +93,20 @@ if (universityBriefs.some(brief => brief.id === filters.brief)) {
     ].map(row => row.map(cell).join(",")).join("\r\n"));
   }
   const [staff, pillars] = await Promise.all([owners(db), db("pillars").orderBy("pillar_name")]);
-  res.render("admin/inquiries", { title: "Relationships", rows, filters, owners: staff, pillars, universityBriefs,
+  let documentRequests = [], documentRequestError = null;
+  if (res.locals.isAdmin) {
+    try {
+      documentRequests = await db("accountability_document_requests")
+        .select("request_id", "name", "email", "organization", "requested", "message", "status", "submitted_at")
+        .orderBy("submitted_at", "desc");
+    } catch (error) {
+      documentRequestError = "Document requests are currently unavailable.";
+      console.error("Admin document requests query failed:", error.code || error.name);
+    }
+  }
+  res.render("admin/inquiries", { title: "Review Inquiry Forms", rows, filters, owners: staff, pillars, universityBriefs,
     responseSlaDays: operationalSettings.crmResponseSlaDays,
+    documentRequests, documentRequestError,
     exportQuery: new URLSearchParams(filters).toString() });
 }
 

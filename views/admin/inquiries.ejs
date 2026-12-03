@@ -4,8 +4,10 @@
 <body class="admin-page">
 <%- include('../partials/admin-sidebar', { inquiriesActive: true }) %>
 <div class="admin-shell"><main class="crm">
+  <% const adminDocumentRequests = typeof documentRequests === 'undefined' ? [] : documentRequests; %>
+  <% const adminDocumentRequestError = typeof documentRequestError === 'undefined' ? null : documentRequestError; %>
   <header class="crm-header">
-    <div><h1>Relationships</h1><p>Manage donors, partners, and public inquiries.</p></div>
+    <div><h1>Review Inquiry Forms</h1><p>Manage donors, partners, and public inquiries.</p></div>
     <div class="crm-actions">
       <% if (isAdmin) { %><a href="<%= base %>/export.csv?<%= exportQuery %>">Export filtered CSV</a><% } %>
       <% if (canEdit) { %><a class="crm-button" href="<%= base %>/new">Add relationship</a><% } %>
@@ -35,6 +37,34 @@
       <div class="crm-actions"><button>Apply filters</button><a href="<%= base %>">Reset</a></div>
     </form>
   </section>
+  <% if (isAdmin) { %>
+  <section class="crm-panel document-request-panel">
+    <h2>Document Requests <small><%= adminDocumentRequests.length %></small></h2>
+    <p>Requests submitted from the public accountability page. Email a requester to follow up.</p>
+    <% if (adminDocumentRequestError) { %>
+      <p role="status"><%= adminDocumentRequestError %></p>
+    <% } else if (!adminDocumentRequests.length) { %>
+      <p>No document requests have been submitted.</p>
+    <% } else { %>
+      <div class="crm-table"><table>
+        <thead><tr><th>Received</th><th>Requester</th><th>Organization</th><th>Document requested</th><th>Request details</th><th>Request status</th><th class="crm-row-actions">Action</th></tr></thead>
+        <tbody>
+          <% for (const request of adminDocumentRequests) { %>
+            <tr>
+              <td><%= new Date(request.submitted_at).toLocaleDateString('en-GB', { timeZone: 'Pacific/Guadalcanal' }) %></td>
+              <th scope="row"><%= request.name %><br><small><a href="mailto:<%= request.email %>"><%= request.email %></a></small></th>
+              <td><%= request.organization || '—' %></td>
+              <td><%= request.requested %></td>
+              <td class="document-request-message"><%= request.message %></td>
+              <td><%= request.status.replaceAll('_', ' ') %></td>
+              <td class="crm-row-actions"><a class="crm-button" href="mailto:<%= request.email %>?subject=Document%20request%20follow-up">Email requester</a></td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table></div>
+    <% } %>
+  </section>
+  <% } %>
   <section class="crm-panel">
     <h2>Inbox <small><%= rows.length %></small></h2>
     <p>Unanswered records are flagged after <%= responseSlaDays %> business days.</p>
