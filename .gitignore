@@ -1,5 +1,6 @@
 # Installed dependencies are recreated from package.json and package-lock.json.
 node_modules/
+/var/field-media/
 # Keep local environment files and credentials out of version control.
 .env
 .env.*

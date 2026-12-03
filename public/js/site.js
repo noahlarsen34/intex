@@ -11,64 +11,13 @@ if (sidebarToggle) sidebarToggle.addEventListener('click', () => {
   const open = document.body.classList.toggle('sidebar-open');
   sidebarToggle.setAttribute('aria-expanded', String(open));
 });
-// Field app preview: simulate sync feedback locally; this does not upload data.
+// Field app project filters.
 const projectFilters = document.querySelector('.project-filters');
 if (projectFilters) {
   for (const select of projectFilters.querySelectorAll('select')) {
     select.addEventListener('change', () => projectFilters.requestSubmit());
   }
 }
-const connectionCard = document.querySelector('.field-connection-card');
-const syncButton = document.querySelector('.field-connection-card .sync-button');
-const pendingDraftCount = document.querySelector('[data-pending-draft-count]');
-const lastSyncCheck = document.querySelector('[data-last-sync-check]');
-const LAST_SYNC_CHECK_KEY = 'srca-field-last-sync-check-v1';
-const refreshSyncDetails = () => {
-  if (pendingDraftCount) {
-    const drafts = window.fieldEntryDrafts?.readDrafts?.() || [];
-    pendingDraftCount.textContent = String(drafts.length);
-  }
-  if (lastSyncCheck) {
-    let checkedAt = null;
-    try { checkedAt = localStorage.getItem(LAST_SYNC_CHECK_KEY); } catch (_error) { /* Storage may be unavailable. */ }
-    const date = checkedAt ? new Date(checkedAt) : null;
-    lastSyncCheck.textContent = date && !Number.isNaN(date.getTime())
-      ? date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-      : 'Not checked yet';
-  }
-};
-if (connectionCard) {
-  const connectionLabel = connectionCard.querySelector('.connection-label');
-  const connectionDetail = connectionCard.querySelector('.connection-detail');
-  const updateConnection = () => {
-    const online = navigator.onLine;
-    connectionCard.classList.toggle('offline', !online);
-    connectionLabel.textContent = online ? 'Online' : 'Offline';
-    connectionDetail.textContent = online ? 'Connection available' : 'No network connection';
-    syncButton.disabled = !online;
-  };
-  updateConnection();
-  refreshSyncDetails();
-  window.addEventListener('online', updateConnection);
-  window.addEventListener('offline', updateConnection);
-}
-if (syncButton) syncButton.addEventListener('click', () => {
-  if (!navigator.onLine) return;
-  syncButton.classList.add('syncing'); syncButton.innerHTML = '<span>↻</span> Syncing';
-  window.setTimeout(() => {
-    syncButton.classList.remove('syncing');
-    syncButton.innerHTML = '<span>↻</span> Sync now';
-    if (lastSyncCheck) {
-      try { localStorage.setItem(LAST_SYNC_CHECK_KEY, new Date().toISOString()); } catch (_error) { /* Storage may be unavailable. */ }
-      refreshSyncDetails();
-    }
-    const toast = document.querySelector('.toast');
-    if (toast) {
-      toast.classList.add('show');
-      window.setTimeout(() => toast.classList.remove('show'), 3000);
-    }
-  }, 800);
-});
 
 const mapProjects = {
   honiara: { name: 'School fees and learning essentials', location: 'Honiara area, Guadalcanal (illustrative)', image: '/images/education.jpg', alt: 'Students gathered in a classroom', description: 'Example education project record showing support for fees, uniforms, books, and school supplies.', status: 'Sample record · Illustrative', updated: 'November 30, 2026 (sample date)', metrics: '977 children supported organization-wide; project-specific count not provided.' },

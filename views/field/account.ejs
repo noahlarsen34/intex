@@ -59,7 +59,7 @@
           </div>
           <div class="field-sync-details" aria-live="polite">
             <div><span>Saved drafts on this device</span><strong data-pending-draft-count>0</strong></div>
-            <div><span>Last sync check</span><strong data-last-sync-check>Not checked yet</strong></div>
+            <div><span>Last successful sync</span><strong data-last-sync-check>Not synced yet</strong></div>
           </div>
           <button class="sync-button" type="button"><span aria-hidden="true">↻</span> Sync now</button>
         </div>
@@ -74,8 +74,11 @@
   </main>
 
   <%- include('project-nav', { active: '' }) %>
-  <div class="toast" role="status">Sync preview complete. Entries have not been uploaded.</div>
+  <div class="toast" role="status">Drafts stay on this device while offline.</div>
+  <script src="/js/field-entry-store.js" defer></script>
   <script src="/js/field-drafts.js" defer></script>
   <script src="/js/site.js" defer></script>
+  <script src="/js/register-field-sw.js" defer></script>
+  <script src="/js/field-sync.js" defer></script>
 </body>
 </html>

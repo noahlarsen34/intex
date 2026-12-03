@@ -55,7 +55,7 @@
       </div>
       <div class="reports-feed" data-all-entries>
         <% submittedEntries.forEach(entry => { %>
-          <article class="report-feed-card" data-entry-date="<%= entry.date %>">
+          <a class="report-feed-card entry-view-link" href="/field/entries/<%= encodeURIComponent(entry.id) %>" data-entry-date="<%= entry.date %>" aria-label="View <%= entry.title %>">
             <span class="report-feed-icon <%= entry.project.color %>-icon" aria-hidden="true"><%= entry.project.icon %></span>
             <div class="report-feed-copy">
               <strong><%= entry.title %></strong>
@@ -65,7 +65,7 @@
               <span class="report-feed-status<% if (entry.status === 'Waiting to upload' || entry.status === 'Pending review') { %> pending<% } else if (entry.status === 'Needs changes') { %> needs-changes<% } %>"><%= entry.status === 'Waiting to upload' ? 'Not sent' : entry.status %></span>
               <time datetime="<%= entry.date %>"><%= entry.label %></time>
             </span>
-          </article>
+          </a>
         <% }); %>
         <% if (!submittedEntries.length) { %>
           <p class="field-reports-empty" data-all-empty><%= entryHistoryUnavailable ? 'Entry history is temporarily unavailable.' : 'You haven’t made any entries yet.' %></p>
@@ -78,8 +78,11 @@
     <a class="field-fab" href="/field/new-entry"><span aria-hidden="true">＋</span> New entry</a>
   </main>
   <%- include('project-nav', { active: 'entries' }) %>
-  <div class="toast" role="status">Sync preview complete. Entries have not been uploaded.</div>
+  <div class="toast" role="status">Drafts stay on this device while offline.</div>
   <script src="/js/site.js" defer></script>
+  <script src="/js/field-entry-store.js" defer></script>
   <script src="/js/field-drafts.js" defer></script>
+  <script src="/js/register-field-sw.js" defer></script>
+  <script src="/js/field-sync.js" defer></script>
 </body>
 </html>
