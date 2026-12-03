@@ -137,8 +137,107 @@ router.get("/entries", async (req, res) => {
 });
 router.get("/reports", (_req, res) => res.redirect("/field/entries"));
 router.get("/sync-queue", (_req, res) => res.redirect("/field/entries"));
-router.get("/new-entry", (req, res) => res.render("field/new-entry", {
-  title: "Field Entry", projects
-}));
+router.get("/new-entry", async (req, res) => {
+  let formProjects = projects;
+  const db = req.app.locals.db;
+  if (db) {
+    try {
+      formProjects = await db("projects_businesses")
+        .select("project_id as id", "project_name as name")
+        .orderBy("project_name");
+    } catch (error) {
+      console.error("Field entry projects unavailable:", error.code || error.name);
+    }
+  }
+  res.render("field/new-entry", { title: "Field Entry", projects: formProjects });
+});
+
+router.post("/entries", async (req, res) => {
+  const db = req.app.locals.db;
+  const staff = req.session?.staff;
+  if (!staff?.id || staff.role !== "Field Worker") return res.sendStatus(403);
+  if (!db) return res.status(503).json({ error: "Entries cannot be submitted while the database is unavailable." });
+
+  const body = req.body || {};
+  const projectId = Number(body.projectId);
+  const entryType = String(body.entryType || "");
+  const entryDate = String(body.entryDate || "");
+  const fieldNote = String(body.fieldNote || "").trim();
+  const validTypes = ["visit", "people served", "business metrics", "story"];
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(entryDate) && !Number.isNaN(Date.parse(`${entryDate}T00:00:00Z`));
+  if (!Number.isInteger(projectId) || projectId < 1 || !validTypes.includes(entryType) || !validDate || fieldNote.length > 5000) {
+    return res.status(400).json({ error: "Choose a project, entry type, and valid activity date. Notes must be under 5,000 characters." });
+  }
+  const peopleServed = body.peopleServed === "" || body.peopleServed == null ? null : Number(body.peopleServed);
+  const employeesCount = body.employeesCount === "" || body.employeesCount == null ? null : Number(body.employeesCount);
+  const hoursWorked = body.hoursWorked === "" || body.hoursWorked == null ? null : Number(body.hoursWorked);
+  const monthlyRevenue = body.monthlyRevenue === "" || body.monthlyRevenue == null ? null : Number(body.monthlyRevenue);
+  if ((entryType === "people served" && (!Number.isInteger(peopleServed) || peopleServed < 0)) ||
+      (entryType === "business metrics" && (!Number.isInteger(employeesCount) || employeesCount < 0 || !Number.isFinite(hoursWorked) || hoursWorked < 0 || !Number.isFinite(monthlyRevenue) || monthlyRevenue < 0))) {
+    return res.status(400).json({ error: "Enter valid non-negative values for the fields required by this entry type." });
+  }
+  const photoData = typeof body.photoData === "string" ? body.photoData : "";
+  if (photoData && !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(photoData)) {
+    return res.status(400).json({ error: "The photo must be a compressed JPEG." });
+  }
+  if (photoData && Buffer.byteLength(photoData, "utf8") > 1200000) {
+    return res.status(413).json({ error: "The photo is too large to submit. Choose a smaller photo." });
+  }
+  const consentRequired = entryType === "story" || Boolean(photoData);
+  const consentName = String(body.consentName || "").trim();
+  const consentDate = String(body.consentDate || "");
+  const isMinor = body.isMinor === true;
+  const guardianName = String(body.guardianName || "").trim();
+  if (consentRequired && (body.consent !== true || !consentName || consentName.length > 100 ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(consentDate) || (isMinor && !guardianName))) {
+    return res.status(400).json({ error: "Complete the consent details before submitting this story or photo." });
+  }
+
+  try {
+    const project = await db("projects_businesses").where({ project_id: projectId }).first("project_id");
+    if (!project) return res.status(400).json({ error: "That project is not available." });
+    const submissionId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(body.submissionId || ""))
+      ? String(body.submissionId) : null;
+
+    const result = await db.transaction(async trx => {
+      if (submissionId) {
+        const existing = await trx("field_entries").where({ client_submission_id: submissionId }).first("entry_id");
+        if (existing) return { entryId: existing.entry_id, duplicate: true };
+      }
+      const [entry] = await trx("field_entries").insert({
+        project_id: projectId,
+        recorded_by_user_id: staff.id,
+        entry_type: entryType,
+        entry_date: entryDate,
+        people_served: peopleServed,
+        employees_count: employeesCount,
+        hours_worked: hoursWorked,
+        monthly_revenue: monthlyRevenue,
+        field_note: fieldNote || null,
+        review_status: "pending",
+        client_submission_id: submissionId
+      }).returning("entry_id");
+      const entryId = entry.entry_id ?? entry;
+      if (consentRequired) {
+        await trx("media_consent").insert({
+          entry_id: entryId,
+          media_num: 1,
+          file_url: photoData || null,
+          caption: fieldNote || null,
+          consenter_name: consentName,
+          is_minor: isMinor,
+          guardian_name: isMinor ? guardianName : null,
+          consent_date: consentDate,
+          consent_scope: "Public story and photo"
+        });
+      }
+      return { entryId, duplicate: false };
+    });
+    res.status(result.duplicate ? 200 : 201).json({ ok: true, entryId: result.entryId, duplicate: result.duplicate });
+  } catch (error) {
+    console.error("Field entry submission failed:", error.code || error.name);
+    res.status(503).json({ error: "The entry could not be submitted. Keep the draft and try again." });
+  }
+});
 
 module.exports = router;
