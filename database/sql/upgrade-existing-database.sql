@@ -352,4 +352,8 @@ ALTER TABLE public.media_consent
     ADD COLUMN IF NOT EXISTS photo_expected BOOLEAN,
     ADD COLUMN IF NOT EXISTS photo_deleted_at TIMESTAMPTZ;
 
+-- add-crm-overdue-reminders.sql
+ALTER TABLE public.inquiries
+    ADD COLUMN IF NOT EXISTS overdue_reminder_sent_at TIMESTAMPTZ;
+
 COMMIT;
