@@ -112,7 +112,6 @@ router.get("/our-work/:pillar", (req, res) => {
   if (!pillars.includes(pillar)) return res.status(404).render("public/not-found", { title: "Page not found" });
   return renderPublic("work-pillar", { title: pillar.replaceAll("-", " "), pillar })(req, res);
 });
-router.get("/impact-map", (_req, res) => res.redirect(301, "/impact#impact-map"));
 const businessLandingLocals = { businesses: Object.values(businessProfiles) };
 router.get("/our-businesses", renderPublic("businesses-index", businessLandingLocals));
 router.get("/our-businesses/:slug", (req, res) => {
@@ -218,7 +217,7 @@ async function getPublishedProjectSites(db) {
   return result.map(site => ({ ...site, site_id: Number(site.site_id), project_id: Number(site.project_id), latitude: Number(site.latitude), longitude: Number(site.longitude) }));
 }
 
-router.get("/impact", async (req, res, next) => {
+router.get(["/impact-map", "/projects-map"], async (req, res, next) => {
   let mapProjects = [];
   let mapSites = [];
   let mapDataState = "ready";
@@ -242,7 +241,7 @@ router.get("/impact", async (req, res, next) => {
     }
   }
 
-  return renderPublic("impact", {
+  return renderPublic("impact-map", {
     mapProjects,
     mapSites,
     mapDataState,
@@ -250,7 +249,8 @@ router.get("/impact", async (req, res, next) => {
     googleMapsMapId: process.env.GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID"
   })(req, res);
 });
-router.get("/accountability", (_req, res) => res.redirect(301, "/impact"));
+router.get("/accountability", renderPublic("impact"));
+router.get("/impact", (_req, res) => res.redirect(301, "/accountability"));
 router.get("/get-involved", (req, res) => {
   const requestedType = String(req.query.type || "").toLowerCase();
   const selectedType = inquiryTypes.includes(requestedType) ? requestedType : "";
@@ -352,7 +352,7 @@ router.post("/contact", async (req, res) => {
             ? "Choose a valid giving range when selecting funding."
             : typeKey === "university" && (!universityName || !universityProgram)
               ? "Please enter your university and program." : "";
-  const sourcePages = ["/", "/get-involved", "/impact", "/our-work", "/university-projects", "/our-businesses", "/about"];
+  const sourcePages = ["/", "/get-involved", "/accountability", "/impact-map", "/projects-map", "/our-work", "/university-projects", "/our-businesses", "/about"];
   const sourcePage = sourcePages.includes(text(body.source_page, 255)) ? text(body.source_page, 255) : "/contact";
   const renderError = (status, message) => {
     res.status(status);

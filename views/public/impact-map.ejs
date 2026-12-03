@@ -1,6 +1,15 @@
-<%# /impact-map route: future approved project map and listing, framed by shared public navigation. %>
-<%- include('../partials/public-header') %>
+<%# Dedicated public project map and listing. %>
+<%- include('../partials/public-header', { impactPage: true }) %>
 <%- include('../partials/content-preview') %>
-<h1><%= content.impactMap %></h1><p><%= content.interactiveMapContainerForThe %></p>
-<h2><%= content.approvedFieldProjectsAndBusinesses %></h2><p><%= content.approvedListingWithGpsCoordinates %></p>
+<div class="impact-page-content">
+  <header class="impact-hero">
+    <img class="impact-hero-image" src="/images/home/well.webp" alt="" fetchpriority="high">
+    <div class="impact-hero-copy">
+      <span class="eyebrow eyebrow-light"><%= content.impactMap %></span>
+      <h1><%= content.approvedFieldProjectsAndBusinesses %></h1>
+      <p><%= content.interactiveMapContainerForThe %></p>
+    </div>
+  </header>
+  <%- include('../partials/impact-map-content') %>
+</div>
 <%- include('../partials/public-footer') %>
