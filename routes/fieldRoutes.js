@@ -359,7 +359,7 @@ router.post("/api/entries/:submissionId/photo", express.raw({ type: "image/jpeg"
   if (!entry) return res.status(404).json({ error: "The entry or its consent record was not found." });
   if (entry.review_status !== "pending") return res.status(409).json({ error: "This entry is no longer waiting for upload." });
 
-  const storageKey = entry.storage_key || `${entry.media_id}.jpg`;
+  const storageKey = fieldMediaStorage.keyFor(entry.media_id, entry.storage_key);
   try {
     await fieldMediaStorage.put(storageKey, req.body);
     await db("media_consent").where({ media_id: entry.media_id, entry_id: entry.entry_id }).update({

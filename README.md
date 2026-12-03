@@ -89,9 +89,21 @@ Existing drafts are copied from `localStorage` into IndexedDB on the next field
 app visit.
 
 For local development, photo files use disk storage under `var/field-media/`
-(ignored by Git). `FIELD_PHOTO_STORAGE=local` selects this mode explicitly.
-The production S3 adapter has not been connected; do not deploy photo syncing
-until the AWS owner confirms the existing bucket integration and credentials.
+(ignored by Git). `FIELD_PHOTO_STORAGE=local` selects this mode explicitly, and
+the app defaults to local storage outside production. Elastic Beanstalk uses
+`.ebextensions/field-photos.config` to select S3 and set the existing bucket and
+region. The S3 client uses the EC2 instance profile credentials; do not set
+long-lived AWS keys in application environment variables. Keep the bucket
+private. App object keys are generated as `field-photos/<media-id>.jpg`.
+
+Attach the policy in `infrastructure/field-photos-s3-policy.json` to the
+Elastic Beanstalk EC2 role `srca-eb-ec2-role`. It grants create, read, overwrite,
+delete, and prefix-scoped listing for field photo objects. The admin consent
+withdrawal flow deletes the stored object after recording the withdrawal.
+Uploads remain server-side, so S3 CORS is not needed for the field app. The
+field app keeps compressed photos in IndexedDB and removes them only after both
+the entry and its photo upload succeed, or when the user removes the saved
+draft/photo. Retries reuse the same media ID and object key.
 
 5. Configure Cognito staff sign-in in `.env.local`:
    To add a project to the public map, set `project_public_description`,
