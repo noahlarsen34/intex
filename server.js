@@ -65,7 +65,10 @@ app.get("/admin", async (req, res) => {
     .first("users.first_name", "users.last_name", "users.email", "roles.role_name");
   if (!profile) return res.redirect(303, "/login");
   try {
-    const entries = await adminRoutes.getReviewQueueEntries(db);
+    const [entries, pendingInquiries] = await Promise.all([
+      adminRoutes.getReviewQueueEntries(db),
+      db("inquiries").where("triage_review_status", "pending").count("inquiry_id as total").first()
+    ]);
     const count = status => entries.filter(entry => entry.status === status).length;
     res.render("admin", {
       profile,
@@ -73,7 +76,8 @@ app.get("/admin", async (req, res) => {
         total: entries.length,
         pending: count("pending"),
         approved: count("approved"),
-        followup: count("followup")
+        followup: count("followup"),
+        pendingInquiries: Number(pendingInquiries?.total || 0)
       },
       recentSubmissions: entries.slice(0, 5),
       dashboardError: null
@@ -84,7 +88,7 @@ app.get("/admin", async (req, res) => {
       profile,
       dashboardCounts: null,
       recentSubmissions: [],
-      dashboardError: "Submission data is temporarily unavailable. Check the database and review workflow migration."
+      dashboardError: "Submission data is temporarily unavailable. Check the database and apply the inquiry triage and review migrations."
     });
   }
 });

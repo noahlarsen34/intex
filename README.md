@@ -189,3 +189,13 @@ database user ID to auto-assign new public inquiries. Otherwise they enter the
 unassigned queue. Email is attempted after the database commits and delivery
 errors are logged. The contact form limits attempts per IP and normalized email
 in each running app process.
+
+For AI inquiry triage, apply `database/sql/migrations/005_inquiry_ai_triage.sql`
+after `database/sql/add-lite-crm.sql`. Set `GEMINI_API_KEY` in `.env.local` for local
+use and in the hosting environment for deployment. The app uses
+`gemini-3.5-flash-lite` by default; `GEMINI_MODEL` can override the model. New
+inquiries are saved for staff approval even when Gemini is unavailable.
+The type selected on the inquiry form is preserved and remains editable by
+staff. Gemini fills the pillar, likely value, spam flag, and owner fields before
+review. Staff edits those same fields; the override log retains the original
+values for future classification guidance.

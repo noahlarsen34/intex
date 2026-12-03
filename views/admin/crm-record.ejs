@@ -9,6 +9,13 @@
     <% if (row) { %><p>Record #<%= row.inquiry_id %> · <%= row.inquiry_status %> · <a href="mailto:<%= row.contact_email %>">Email contact</a></p><% } %>
   </div></header>
   <% if (error) { %><p class="crm-panel crm-alert" role="alert"><%= error %></p><% } %>
+  <% if (row?.triage_review_status === 'pending') { %>
+    <p class="crm-panel"><strong>Pending approval.</strong>
+      <% if (row.ai_triage_status === 'completed') { %>Gemini filled the triage fields below. Adjust any values and save before approving.<% } else { %>Gemini triage was unavailable; review the fallback values below and save before approving.<% } %>
+    </p>
+  <% } else if (row?.triage_review_status === 'approved') { %>
+    <p class="crm-panel"><strong>Inquiry triage approved.</strong></p>
+  <% } %>
   <section class="crm-panel">
     <h2>Contact and relationship</h2>
     <% if (history.length) { %><p>Contact details are shared with this person’s other records.</p><% } %>
@@ -26,6 +33,9 @@
         <% } %>
         <label>Type<select name="type"><% for (const type of types) { %><option <%= type === (row?.inquiry_type || 'Other') ? 'selected' : '' %>><%= type %></option><% } %></select></label>
         <label>Status<select name="status"><% for (const status of statuses) { %><option <%= status === row?.inquiry_status ? 'selected' : '' %>><%= status %></option><% } %></select></label>
+        <label>Pillar<select name="triage_pillar" required><option value="">Choose a pillar</option><% for (const pillar of triagePillars) { %><option value="<%= pillar %>" <%= pillar === row?.triage_pillar ? 'selected' : !row && pillar === 'Education' ? 'selected' : '' %>><%= pillar === 'Basic Human Needs' ? 'Clean water & shelter' : pillar %></option><% } %></select></label>
+        <label>Likely value<select name="triage_value" required><% for (const value of triageValues) { %><option value="<%= value %>" <%= value === (row?.triage_value || 'Unsure') ? 'selected' : '' %>><%= value %></option><% } %></select></label>
+        <label>Spam?<select name="triage_spam" required><option value="false" <%= row?.triage_spam ? '' : 'selected' %>>No</option><option value="true" <%= row?.triage_spam ? 'selected' : '' %>>Yes</option></select></label>
         <label>Owner<select name="owner"><option value="">Unassigned</option>
           <% if (row?.assigned_owner_id && !owners.some(owner => owner.user_id === row.assigned_owner_id)) { %>
             <option value="<%= row.assigned_owner_id %>" selected><%= row.assigned_name %> (unavailable)</option>
@@ -57,9 +67,25 @@
         <% if (canEdit) { %><div><button>Save relationship</button></div><% } %>
       </fieldset>
     </form>
+    <% if (row?.triage_review_status === 'pending' && canEdit) { %>
+      <form method="post" action="<%= base %>/<%= row.inquiry_id %>/approve" class="crm-actions">
+        <input type="hidden" name="token" value="<%= token %>">
+        <button type="submit">Approve inquiry</button>
+      </form>
+    <% } %>
     <% if (row?.university_program) { %><p>University and program: <%= row.university_program %></p><% } %>
   </section>
   <% if (row) { const recordUrl = base + '/' + row.inquiry_id; %>
+    <% if (triageOverrides.length) { %><section class="crm-panel">
+      <h2>Triage overrides</h2>
+      <p>Changes from Gemini’s suggestions are recorded for accuracy review.</p>
+      <% for (const change of triageOverrides) { %>
+        <article class="crm-entry"><strong><%= change.field_name %></strong>
+          <p>Suggested: <%= change.suggested_value || 'Unassigned' %> · Changed from: <%= change.previous_value || 'Unassigned' %> · Final: <%= change.final_value || 'Unassigned' %></p>
+          <small><%= change.first_name %> <%= change.last_name %> · <%= new Date(change.overridden_at).toLocaleString('en-GB', { timeZone: 'Pacific/Guadalcanal' }) %></small>
+        </article>
+      <% } %>
+    </section><% } %>
     <section class="crm-panel" id="notes">
       <h2>Internal notes</h2>
       <% if (!notes.length) { %><p>No notes yet.</p><% } %>

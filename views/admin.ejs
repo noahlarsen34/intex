@@ -28,6 +28,9 @@
         <div class="metric"><p>Approved</p><strong><%= dashboardCounts ? dashboardCounts.approved : '—' %></strong></div>
         <div class="metric"><p>Needs follow-up</p><strong><%= dashboardCounts ? dashboardCounts.followup : '—' %></strong></div>
       </section>
+      <section class="metric-grid" aria-label="Inquiry triage">
+        <div class="metric"><p><a href="/admin/inquiries?review=pending">Inquiries awaiting approval</a></p><strong><%= dashboardCounts ? dashboardCounts.pendingInquiries : '—' %></strong></div>
+      </section>
       <section id="review" class="panel review-panel">
         <div class="panel-heading"><div><h2>Recent field submissions</h2><p>These are the latest records shown in the review queue.</p></div><a href="/admin/field-review">View queue</a></div>
         <% if (recentSubmissions.length) { %>
