@@ -115,7 +115,7 @@ async function detail(req, res, error, emailValues = {}, submittedValues = {}) {
   const inquiryId = id(req.params.id);
   const row = inquiryId ? await records(db).where("i.inquiry_id", inquiryId).first() : null;
   if (req.params.id && !row) return res.sendStatus(404);
-  const [staff, pillars, selected, support, notes, additional, history, triageOverrides, emailLogs] = await Promise.all([
+  const [staff, pillars, selected, support, notes, additional, history, triageOverrides, emails] = await Promise.all([
     owners(db), db("pillars").orderBy("pillar_name"),
     row ? db("inquiry_pillars").where("inquiry_id", inquiryId).pluck("pillar_id") : [],
     row ? db("inquiry_support_types").where("inquiry_id", inquiryId).pluck("support_type") : [],
@@ -145,6 +145,9 @@ async function detail(req, res, error, emailValues = {}, submittedValues = {}) {
     status: submittedValues.status ?? row?.inquiry_status ?? "New",
     owner: submittedValues.owner ?? row?.assigned_owner_id ?? "",
     follow_up_on: submittedValues.follow_up_on ?? row?.follow_up_date ?? "",
+    triage_pillar: submittedValues.triage_pillar ?? row?.triage_pillar ?? "Education",
+    triage_value: submittedValues.triage_value ?? row?.triage_value ?? "Unsure",
+    triage_spam: submittedValues.triage_spam ?? (row?.triage_spam ? "true" : "false"),
     message: submittedValues.message ?? row?.message ?? "",
     pillars: submittedValues.pillars ?? selected,
     support: submittedValues.support ?? support,
@@ -278,8 +281,6 @@ router.post(["/new", "/:id/save"], async (req, res) => {
     triage_pillar: text(body.triage_pillar, 50) || null, triage_value: body.triage_value,
     triage_spam: body.triage_spam === "true", message: text(body.message, 10000),
     assigned_owner_id: id(body.owner), follow_up_on: text(body.follow_up_on, 10) || null };
-  const reject = message => detail(req, res.status(422), message);
-    message: text(body.message, 10000), assigned_owner_id: id(body.owner), follow_up_on: text(body.follow_up_on, 10) || null };
   const pillars = [...new Set(list(body.pillars).map(id).filter(Boolean))];
   const support = [...new Set(list(body.support).filter(value => supportTypes.includes(value)))];
   const formValues = {
@@ -287,6 +288,8 @@ router.post(["/new", "/:id/save"], async (req, res) => {
     phone: contact.phone || "", organization: contact.organization || "", org_role: contact.org_role || "",
     location: contact.country_state || "", type: fields.inquiry_type, status: fields.inquiry_status,
     owner: fields.assigned_owner_id || "", follow_up_on: text(body.follow_up_on, 10),
+    triage_pillar: fields.triage_pillar, triage_value: fields.triage_value,
+    triage_spam: body.triage_spam,
     message: fields.message, pillars, support, responded: body.responded === "on"
   };
   const reject = message => detail(req, res.status(422), message, {}, formValues);

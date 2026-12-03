@@ -31,11 +31,11 @@
         ]) { %>
           <label><%= label %><input name="<%= name %>" type="<%= name === 'email' ? 'email' : name === 'phone' ? 'tel' : 'text' %>" maxlength="<%= max %>" value="<%= formValues[name] %>" <%= required ? 'required' : '' %>></label>
         <% } %>
-        <label>Type<select name="type"><% for (const type of types) { %><option <%= type === (row?.inquiry_type || 'Other') ? 'selected' : '' %>><%= type %></option><% } %></select></label>
-        <label>Status<select name="status"><% for (const status of statuses) { %><option <%= status === row?.inquiry_status ? 'selected' : '' %>><%= status %></option><% } %></select></label>
-        <label>Pillar<select name="triage_pillar" required><option value="">Choose a pillar</option><% for (const pillar of triagePillars) { %><option value="<%= pillar %>" <%= pillar === row?.triage_pillar ? 'selected' : !row && pillar === 'Education' ? 'selected' : '' %>><%= pillar === 'Basic Human Needs' ? 'Clean water & shelter' : pillar %></option><% } %></select></label>
-        <label>Likely value<select name="triage_value" required><% for (const value of triageValues) { %><option value="<%= value %>" <%= value === (row?.triage_value || 'Unsure') ? 'selected' : '' %>><%= value %></option><% } %></select></label>
-        <label>Spam?<select name="triage_spam" required><option value="false" <%= row?.triage_spam ? '' : 'selected' %>>No</option><option value="true" <%= row?.triage_spam ? 'selected' : '' %>>Yes</option></select></label>
+        <label>Type<select name="type"><% for (const type of types) { %><option <%= type === formValues.type ? 'selected' : '' %>><%= type %></option><% } %></select></label>
+        <label>Status<select name="status"><% for (const status of statuses) { %><option <%= status === formValues.status ? 'selected' : '' %>><%= status %></option><% } %></select></label>
+        <label>Pillar<select name="triage_pillar" required><option value="">Choose a pillar</option><% for (const pillar of triagePillars) { %><option value="<%= pillar %>" <%= pillar === formValues.triage_pillar ? 'selected' : '' %>><%= pillar === 'Basic Human Needs' ? 'Clean water & shelter' : pillar %></option><% } %></select></label>
+        <label>Likely value<select name="triage_value" required><% for (const value of triageValues) { %><option value="<%= value %>" <%= value === formValues.triage_value ? 'selected' : '' %>><%= value %></option><% } %></select></label>
+        <label>Spam?<select name="triage_spam" required><option value="false" <%= formValues.triage_spam === 'false' ? 'selected' : '' %>>No</option><option value="true" <%= formValues.triage_spam === 'true' ? 'selected' : '' %>>Yes</option></select></label>
         <label>Owner<select name="owner"><option value="">Unassigned</option>
           <% if (row?.assigned_owner_id && !owners.some(owner => owner.user_id === row.assigned_owner_id)) { %>
             <option value="<%= row.assigned_owner_id %>" <%= String(formValues.owner) === String(row.assigned_owner_id) ? 'selected' : '' %>><%= row.assigned_name %> (unavailable)</option>
