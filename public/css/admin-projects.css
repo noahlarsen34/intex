@@ -52,3 +52,4 @@
 .project-worker-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .55rem 1rem; }
 .project-create-form .project-worker-options label { display: flex; align-items: center; gap: .55rem; font-weight: 400; }
 .project-create-form .project-worker-options input { width: 1rem; min-height: 1rem; }
+.project-photo-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:.8rem;margin-top:.75rem}.project-photo-options label{display:grid;gap:.5rem;padding:.55rem;border:1px solid var(--line);background:#fff}.project-photo-options img{display:block;width:100%;height:110px;object-fit:cover;background:var(--shell)}.project-photo-options label>span{display:flex;align-items:center;gap:.4rem;font-size:.78rem}.project-photo-options input{width:auto}

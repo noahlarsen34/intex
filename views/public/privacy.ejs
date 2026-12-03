@@ -1,6 +1,19 @@
 <%- include('../partials/public-header') %>
+<style>
+  .privacy-page { width: min(100% - 3rem, 52rem); margin: clamp(2rem, 5vw, 4rem) auto; }
+  .privacy-document { padding: clamp(1.5rem, 4vw, 3rem); background: #fff; border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(38, 50, 56, .06); line-height: 1.75; }
+  .privacy-document h1, .privacy-document h2, .privacy-document h3 { font-family: Georgia, serif; }
+  .privacy-document h1 { margin: 0; font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1.1; }
+  .privacy-document hr { margin: 1.25rem 0 2rem; border: 0; border-top: 1px solid var(--line); }
+  .privacy-document h2 { margin: 2rem 0 .65rem; font-size: 1.45rem; }
+  .privacy-document h3 { margin: 1.3rem 0 .4rem; font-size: 1.1rem; }
+  .privacy-document p, .privacy-document li { color: var(--muted); }
+  .privacy-document ul { padding-left: 1.4rem; }
+  .privacy-document li { padding-left: .25rem; margin: .5rem 0; }
+  @media (max-width: 600px) { .privacy-page { width: min(100% - 1.5rem, 52rem); } }
+</style>
 <main class="content-page">
-  <article class="content-preview legal-content">
+  <article class="privacy-page privacy-document">
     <h1>SR&amp;C Privacy Policy</h1>
     <hr>
     <h2>Privacy Policy</h2>

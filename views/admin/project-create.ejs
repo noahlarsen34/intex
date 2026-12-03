@@ -1,4 +1,5 @@
 <!doctype html>
+<% const projectPhotos = typeof photos === 'undefined' ? [] : photos; %>
 <html lang="en">
 <head>
   <link rel="icon" type="image/svg+xml" href="/images/brand/logo-full.svg">
@@ -11,7 +12,7 @@
     <main class="admin-main admin-projects" id="project-create-main">
       <div class="admin-title"><div><span class="eyebrow">Projects</span><h1><%= editing ? 'Edit project' : 'Create a project' %></h1><p>Project details can be updated before publication.</p></div></div>
       <% if (error) { %><p class="login-status" role="alert"><%= error %></p><% } %>
-      <form class="project-create-form panel" method="post" action="<%= editing ? `/admin/projects/${projectId}` : '/admin/projects' %>">
+      <form class="project-create-form panel" method="post" enctype="multipart/form-data" action="<%= editing ? `/admin/projects/${projectId}` : '/admin/projects' %>">
         <input type="hidden" name="token" value="<%= token %>">
         <label>Project name<input name="project_name" maxlength="150" required value="<%= values.project_name || '' %>"></label>
         <label>Program category<select name="pillar_id" required><option value="">Choose a category</option><% pillars.forEach(pillar => { %><option value="<%= pillar.pillar_id %>" <%= String(values.pillar_id || '') === String(pillar.pillar_id) ? 'selected' : '' %>><%= pillar.pillar_name %></option><% }) %></select></label>
@@ -19,6 +20,12 @@
         <label>Start date<input type="date" name="project_start_date" required value="<%= values.project_start_date || '' %>"></label>
         <label>Project Funding Status<select name="self_sustaining_progress" required><option value="">Choose a funding status</option><% ['Grant-Funded', 'Self-Sustaining', 'Internal Donations', 'External Donations', 'Mixed Funding', 'Unfunded'].forEach(status => { %><option value="<%= status %>" <%= values.self_sustaining_progress === status ? 'selected' : '' %>><%= status %></option><% }) %></select></label>
         <label class="wide">Public description<textarea name="project_public_description" rows="4" required><%= values.project_public_description || '' %></textarea><small>Required for the public impact map.</small></label>
+        <label class="wide">Project photos (optional)<input id="project-photos-input" type="file" name="project_photos" accept="image/jpeg,.jpg,.jpeg" multiple><small>Select up to 6 JPEG photos. Large photos are resized in your browser before upload.</small></label>
+        <% if (editing && projectPhotos.length) { %>
+          <fieldset class="wide project-photo-list"><legend>Previously added photos</legend><p class="form-note">Select any photos to delete when you save these project changes.</p><div class="project-photo-options">
+            <% projectPhotos.forEach(photo => { %><label><img src="/admin/project-photo/<%= photo.photo_id %>" alt="Project photo"><span><input type="checkbox" name="delete_project_photos" value="<%= photo.photo_id %>"> Delete this photo</span></label><% }) %>
+          </div></fieldset>
+        <% } else if (editing) { %><p class="wide form-note">No project photos have been uploaded yet.</p><% } %>
         <label>Project Status<select name="project_public_status" required><option value="">Choose a project status</option><% ['Early Planning', 'In Progress', 'Near Completion', 'Completed'].forEach(status => { %><option value="<%= status %>" <%= values.project_public_status === status ? 'selected' : '' %>><%= status %></option><% }) %></select></label>
         <% if (editing) { %>
           <fieldset class="wide project-worker-list"><legend>Assigned field staff</legend><p class="form-note">Select all field staff currently assigned to this project.</p><% if (workers.length) { %><div class="project-worker-options"><% workers.forEach(worker => { %><label><input type="checkbox" name="field_worker_ids" value="<%= worker.user_id %>" <%= assignedWorkerIds.some(id => Number(id) === Number(worker.user_id)) ? 'checked' : '' %>><span><%= worker.first_name %> <%= worker.last_name %></span></label><% }) %></div><% } else { %><p>No active field staff accounts are available.</p><% } %></fieldset>
@@ -32,5 +39,43 @@
     </main>
   </div>
   <script src="/js/site.js" defer></script>
+  <script>
+    document.querySelector('.project-create-form')?.addEventListener('submit', async event => {
+      const form = event.currentTarget;
+      const input = document.getElementById('project-photos-input');
+      if (!input?.files?.length || form.dataset.photosReady === '1') return;
+      event.preventDefault();
+      if (input.files.length > 6) { alert('Choose no more than six photos.'); return; }
+      const submit = form.querySelector('button[type="submit"]');
+      if (submit) { submit.disabled = true; submit.textContent = 'Preparing photos…'; }
+      try {
+        const transfer = new DataTransfer();
+        for (const file of input.files) {
+          if (!['image/jpeg', 'image/jpg'].includes(file.type)) throw new Error('Choose JPEG photos only.');
+          const bitmap = await createImageBitmap(file);
+          const scale = Math.min(1, 1500 / Math.max(bitmap.width, bitmap.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          bitmap.close();
+          let blob;
+          for (const quality of [.82, .72, .62, .5, .4]) {
+            blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+            if (blob && blob.size <= 840 * 1024) break;
+          }
+          if (!blob || blob.size > 840 * 1024) throw new Error('A photo could not be reduced below 850 KB. Choose a smaller image.');
+          const base = file.name.replace(/\.[^.]+$/, '') || 'project-photo';
+          transfer.items.add(new File([blob], `${base}.jpg`, { type: 'image/jpeg' }));
+        }
+        input.files = transfer.files;
+        form.dataset.photosReady = '1';
+        form.requestSubmit(submit || undefined);
+      } catch (error) {
+        alert(error.message || 'The selected photos could not be prepared.');
+        if (submit) { submit.disabled = false; submit.textContent = '<%= editing ? 'Save changes' : 'Create project' %>'; }
+      }
+    });
+  </script>
 </body>
 </html>

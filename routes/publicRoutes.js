@@ -30,6 +30,21 @@ router.get("/field-media/:mediaId", async (req, res) => {
   }
 });
 
+router.get("/project-photo/:photoId", async (req, res) => {
+  const db = req.app.locals.db;
+  const photoId = /^\d{1,10}$/.test(req.params.photoId) ? Number(req.params.photoId) : 0;
+  if (!db || !photoId) return res.sendStatus(404);
+  try {
+    const photo = await db("project_photos as pp").join("projects_businesses as p", "p.project_id", "pp.project_id")
+      .where({ "pp.photo_id": photoId, "p.project_is_published": true }).whereNotNull("pp.storage_key")
+      .first("pp.storage_key");
+    return await servePhoto(res, photo);
+  } catch (error) {
+    console.error("Project photo lookup failed:", error.code || error.name);
+    return res.sendStatus(404);
+  }
+});
+
 const businessProfiles = {
   "cafe-and-shave-ice": {
     slug: "cafe-and-shave-ice", name: "Café and shave ice shop", category: "SR&C pilot business",
@@ -97,8 +112,10 @@ router.get("/impact/projects/:id", async (req, res, next) => {
       publishedContent(db, "navigation"),
       publishedContent(db, "home")
     ]);
+    const projectPhotos = await db("project_photos").where({ project_id: projectId }).whereNotNull("storage_key")
+      .select(db.raw("'/project-photo/' || photo_id as file_url"), "caption").orderBy("uploaded_at", "desc").orderBy("photo_id");
     const metrics = metricRows || {};
-    return res.render("public/impact-project", { title: project.project_name, project, sites, metrics, images, chrome, footerContent, impactPage: true });
+    return res.render("public/impact-project", { title: project.project_name, project, sites, metrics, images: [...projectPhotos, ...images], chrome, footerContent, impactPage: true });
   } catch (error) {
     if (["42P01", "42703"].includes(error.code)) return res.status(404).render("public/not-found", { title: "Project not found" });
     return next(error);
