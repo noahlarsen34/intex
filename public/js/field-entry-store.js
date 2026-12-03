@@ -127,10 +127,14 @@
     }
     if (draft.entryType === "story" || draft.hasPhoto) {
       if (draft.hasPhoto && draft.consentGiven !== true) missing.push("Consent for the photo");
-      if (!String(draft.consentName || "").trim()) missing.push("Consenter's name");
       if (!validDate(draft.consentDate)) missing.push("Consent date");
       if (draft.consentIsMinor !== true && draft.consentIsMinor !== false) missing.push("Is the person a minor?");
-      if (draft.consentIsMinor === true && !String(draft.guardianName || "").trim()) missing.push("Guardian's name");
+      if (draft.consentIsMinor === true) {
+        if (!String(draft.guardianName || "").trim()) missing.push("Parent/guardian's name");
+        if (!String(draft.consentName || "").trim()) missing.push("Minor's name");
+      } else if (draft.consentIsMinor === false && !String(draft.consentName || "").trim()) {
+        missing.push("Consenter's name");
+      }
     }
     return { complete: missing.length === 0, missing };
   };
