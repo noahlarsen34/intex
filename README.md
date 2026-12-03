@@ -36,6 +36,7 @@ credentials in this README or commit `.env.local`.
    SESSION_SECRET=replace-with-a-long-random-secret
    GOOGLE_MAPS_API_KEY=your-browser-restricted-google-maps-key
    GOOGLE_MAPS_MAP_ID=DEMO_MAP_ID
+   GEMINI_API_KEY=your-server-side-gemini-api-key
    ```
 
    Generate a secret with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
@@ -56,6 +57,8 @@ credentials in this README or commit `.env.local`.
    - `database/sql/migrations/002_field_consent_capture.sql`
    - `database/sql/migrations/003_field_photo_storage.sql`
    - `database/sql/migrations/004_field_fractional_hours.sql`
+   - `database/sql/add-lite-crm.sql`
+   - `database/sql/migrations/005_inquiry_ai_triage.sql`
    - `database/sql/migrations/005_project_sites.sql`
    - `database/sql/migrations/006_project_hubs.sql`
    - `database/sql/add-about-content.sql`
@@ -65,6 +68,10 @@ credentials in this README or commit `.env.local`.
    - `database/sql/add-field-review-workflow.sql`
    - `database/sql/add-field-photo-deletion.sql`
    - `database/sql/add-public-impact-map.sql`
+
+   The inquiry AI triage migration adds the fields and review log table required
+   by the CRM. For existing databases, the consolidated
+   `database/sql/upgrade-existing-database.sql` script includes this migration.
 
    `setup.sql` already includes the Cognito, Field Worker, and field sync schema
    for a fresh database; the additive scripts are safe to run afterward. For an
@@ -338,6 +345,17 @@ Apply `database/sql/add-crm-email-history.sql` after `add-lite-crm.sql`; it also
 copies earlier CRM sent-email notes into the new history where possible.
 Apply `database/sql/add-admin-operational-settings.sql` after the CRM schema to
 enable the Admin Settings page.
+
+### AI inquiry triage
+
+Set `GEMINI_API_KEY` in the server environment to enable AI suggestions for new
+public inquiries. The server uses `gemini-3.5-flash-lite` by default; set
+`GEMINI_MODEL` to select another supported model. Keep the key server-side and
+apply `database/sql/migrations/005_inquiry_ai_triage.sql` before enabling the
+feature. If the key is absent or a model request fails, the inquiry still saves
+with fallback triage values. Staff review and approve every AI suggestion before
+it is treated as reviewed. When enabled, the inquiry message and selected form
+details are sent to Google's Gemini API for classification.
 
 To track university project brief applications, apply
 `database/sql/add-university-application-tracking.sql` after `add-lite-crm.sql`.
