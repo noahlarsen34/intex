@@ -30,11 +30,11 @@
 }
 .crm-record-groups legend { padding: 0 .35rem; font-weight: 600; }
 .crm-record-groups label + label { margin-top: .45rem; }
-.crm-record-groups label input[type="checkbox"] { flex: none; accent-color: #124746; }
+.crm-record-groups label input[type="checkbox"] { flex: none; accent-color: var(--blue); }
 .crm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
-.crm button, .crm .crm-button { background: #124746; color: white; border: 0; border-radius: .35rem; padding: .6rem .9rem; font: inherit; cursor: pointer; text-decoration: none; }
+.crm button, .crm .crm-button { background: var(--blue); color: white; border: 0; border-radius: .35rem; padding: .6rem .9rem; font: inherit; cursor: pointer; text-decoration: none; }
 .crm button.crm-danger { background: #8b302b; }
-.crm a:not(.crm-button) { color: #145453; text-decoration: underline; }
+.crm a:not(.crm-button) { color: var(--blue); text-decoration: underline; }
 .crm-table { overflow-x: auto; }
 .crm-row-actions { text-align: right; white-space: nowrap; }
 .crm-email-form textarea { min-height: 14rem; }
