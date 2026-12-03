@@ -58,7 +58,43 @@ const { cookieName: sessionCookieName } = configureSession(app, db);
 const requireWorkspace = configureStaffAuth(app, db, sessionCookieName);
 app.use("/admin", requireWorkspace("/admin"));
 app.use("/field", requireWorkspace("/field"));
-app.get("/admin", (_req, res) => res.render("admin"));
+app.get("/admin", async (req, res) => {
+  const staffId = req.session.staff.id;
+  const profile = await db("users").join("roles", "users.role_id", "roles.role_id")
+    .where({ "users.user_id": staffId, "users.is_active": true })
+    .first("users.first_name", "users.last_name", "users.email", "roles.role_name");
+  if (!profile) return res.redirect(303, "/login");
+  try {
+    const entries = await adminRoutes.getReviewQueueEntries(db);
+    const count = status => entries.filter(entry => entry.status === status).length;
+    res.render("admin", {
+      profile,
+      dashboardCounts: {
+        total: entries.length,
+        pending: count("pending"),
+        approved: count("approved"),
+        followup: count("followup")
+      },
+      recentSubmissions: entries.slice(0, 5),
+      dashboardError: null
+    });
+  } catch (error) {
+    console.error("Admin overview review data unavailable:", error.code || error.name);
+    res.status(503).render("admin", {
+      profile,
+      dashboardCounts: null,
+      recentSubmissions: [],
+      dashboardError: "Submission data is temporarily unavailable. Check the database and review workflow migration."
+    });
+  }
+});
+app.get("/admin/profile", async (req, res) => {
+  const profile = await db("users").join("roles", "users.role_id", "roles.role_id")
+    .where({ "users.user_id": req.session.staff.id, "users.is_active": true })
+    .first("users.first_name", "users.last_name", "users.email", "roles.role_name", "users.created_at", "users.last_login_at");
+  if (!profile) return res.redirect(303, "/login");
+  res.render("admin/profile", { profile });
+});
 
 // Share the configured database client with mounted handlers, then route all
 // URLs not consumed by the preview handlers through their feature modules.
