@@ -3,6 +3,7 @@ const router = express.Router();
 router.use("/content", require("./aboutAdmin"));
 router.use("/users-roles", require("./staffAccounts"));
 router.use("/inquiries", require("./crm"));
+router.use("/settings", require("./adminSettings"));
 const fieldProjects = require("./fieldProjectPreview");
 
 const assignments = {

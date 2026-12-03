@@ -36,6 +36,7 @@
   </section>
   <section class="crm-panel">
     <h2>Inbox <small><%= rows.length %></small></h2>
+    <p>Unanswered records are flagged after <%= responseSlaDays %> business days.</p>
     <% if (!rows.length) { %><p>No relationships match these filters.</p><% } else { %>
     <div class="crm-table"><table>
       <thead><tr><th>Contact</th><th>Type and pillars</th><th>Status</th><th>Owner</th><th>Received</th><th class="crm-row-actions">Action</th></tr></thead>

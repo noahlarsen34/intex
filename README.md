@@ -166,24 +166,29 @@ and assign active Admins or Editors. Viewers have read-only access. Admins alone
 can export filtered results and permanently delete relationships.
 
 Staff can record a first response separately from changing status. The inbox
-flags unanswered active records after five Monday–Friday business days in
-Solomon Islands time. Public holidays are not excluded. Use **Needs attention**
-to also see unassigned new records and due follow-ups.
+flags unanswered active records after the response target configured in Admin
+Settings (five Monday-Friday business days by default) in Solomon Islands time.
+Public holidays are not excluded. Use **Needs attention** to also see unassigned
+new records and due follow-ups.
 
 To enable email, set `CRM_EMAIL_FROM` to a verified SES sender and configure
 AWS credentials with `ses:SendEmail`. The region defaults to Sydney unless
-`AWS_REGION` is set. Set `CRM_DEFAULT_OWNER_ID` to an active Admin or Editor's
-database user ID to auto-assign new public inquiries. Otherwise they enter the
-unassigned queue. Email is attempted after the database commits and delivery
-errors are logged. The contact form limits attempts per IP and normalized email
-in each running app process.
+`AWS_REGION` is set. Admin Settings controls the default relationship owner,
+response target, acknowledgement and assignment templates, and outgoing email
+signature. If no owner override is saved, `CRM_DEFAULT_OWNER_ID` remains the
+fallback. Email is attempted after the database commits and delivery errors are
+logged. The contact form limits attempts per IP and normalized email in each
+running app process.
 
 Admins and Editors can use **Email contact** on a relationship to send a message
 from the configured SRCA address. Successfully sent messages are added to that
-relationship's email history. Staff can also log emails received outside the app
-from the relationship record. Viewers can review history but cannot send or log emails.
+relationship's email history. Automatic public inquiry acknowledgements are also
+recorded there. Staff can log emails received outside the app from the relationship
+record. Viewers can review history but cannot send or log emails.
 Apply `database/sql/add-crm-email-history.sql` after `add-lite-crm.sql`; it also
 copies earlier CRM sent-email notes into the new history where possible.
+Apply `database/sql/add-admin-operational-settings.sql` after the CRM schema to
+enable the Admin Settings page.
 
 To track university project brief applications, apply
 `database/sql/add-university-application-tracking.sql` after `add-lite-crm.sql`.
