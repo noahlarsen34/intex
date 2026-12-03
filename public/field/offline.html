@@ -5,21 +5,45 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#195C78">
   <title>Offline | SR&amp;C Field</title>
+  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/field-home.css">
   <style>
-    :root { color-scheme: light; font-family: Arial, sans-serif; background: #f7f5ed; color: #26363a; }
-    body { display: grid; min-height: 100vh; margin: 0; place-items: center; }
-    main { width: min(100% - 2rem, 28rem); padding: 1.5rem; border-radius: .75rem; background: white; box-shadow: 0 8px 32px #26363a18; }
-    h1 { margin-top: 0; color: #195c78; font-size: 1.5rem; }
-    p { line-height: 1.55; }
-    button { min-height: 44px; padding: .65rem 1rem; border: 0; border-radius: .4rem; background: #195c78; color: white; font: inherit; font-weight: 700; }
+    .field-offline-card { margin: .75rem 1rem; padding: 1rem; border: 1px solid #dfe3dc; border-radius: 10px; background: #fff; box-shadow: 0 4px 14px rgba(38, 50, 56, .06); }
+    .field-offline-icon { display: grid; width: 42px; height: 42px; margin-bottom: .8rem; place-items: center; border-radius: 50%; background: #e4eef1; color: var(--field-teal); font-size: 1.2rem; }
+    .field-offline-card h2 { margin: 0 0 .45rem; color: var(--field-ink); font-size: 1rem; }
+    .field-offline-card p { margin: 0 0 1rem; color: var(--field-muted); font-size: .8rem; line-height: 1.55; }
+    .field-offline-actions { display: grid; gap: .55rem; }
+    .field-offline-actions a, .field-offline-actions button { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: center; border-radius: 7px; font: inherit; font-size: .8rem; font-weight: 750; }
+    .field-offline-actions a { background: var(--field-green); color: #fff; }
+    .field-offline-actions button { border: 1px solid #cbd6d2; background: #fff; color: var(--field-teal); cursor: pointer; }
   </style>
 </head>
-<body>
-  <main>
-    <h1>You’re offline</h1>
-    <p>Your saved drafts stay on this device. Previously submitted entries and server sync need a connection.</p>
-    <p><a href="/field/entries">View unsynced drafts</a></p>
-    <button type="button" onclick="location.reload()">Try again</button>
+<body class="field-page">
+  <main class="field-app field-home-app field-offline-app">
+    <header class="field-header field-home-header">
+      <img class="field-logo" src="/images/brand/logo-full@2x.png" alt="Solomon Rise &amp; Care Association">
+      <div class="field-heading-copy">
+        <h1>You’re offline</h1>
+        <small>Saved drafts stay on this device</small>
+      </div>
+    </header>
+    <section class="field-section" aria-labelledby="offline-message-title">
+      <div class="field-offline-card">
+        <span class="field-offline-icon" aria-hidden="true">↻</span>
+        <h2 id="offline-message-title">This page needs a connection</h2>
+        <p>Projects and other pages aren’t available offline. Your saved drafts remain on this device and will sync when you reconnect.</p>
+        <div class="field-offline-actions">
+          <a href="/field/offline-entries.html">View saved drafts</a>
+          <button type="button" onclick="location.reload()">Try again</button>
+        </div>
+      </div>
+    </section>
   </main>
+  <nav class="field-nav" aria-label="Field app navigation">
+    <a href="/field/"><span aria-hidden="true">⌂</span>Home</a>
+    <a href="/field/entries"><span aria-hidden="true">▤</span>Entries</a>
+    <a href="/field/projects"><span aria-hidden="true">◉</span>Projects</a>
+  </nav>
+  <script src="/js/register-field-sw.js" defer></script>
 </body>
 </html>

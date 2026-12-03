@@ -20,6 +20,8 @@ function validateSubmission(body) {
   if (!/^\d+$/.test(String(body.project || "")) || Number(body.project) < 1) return "Choose a valid project.";
   if (!validEntryTypes.has(body.entryType)) return "Choose a valid entry type.";
   if (!validDate(body.entryDate)) return "Enter a valid activity date.";
+  const today = new Date().toISOString().slice(0, 10);
+  if (body.entryDate > today) return "The activity date cannot be after today.";
   if (body.hasPhoto != null && typeof body.hasPhoto !== "boolean") return "The photo status is invalid.";
   if (body.entryType === "people served" && !validNonNegative(body.peopleServed, true)) return "Enter the number of people served.";
   if (body.entryType === "business metrics") {
@@ -34,6 +36,7 @@ function validateSubmission(body) {
     if (body.hasPhoto === true && body.consentGiven !== true) return "Photo upload requires consent.";
     if (!String(body.consentName || "").trim()) return "Enter the consenter’s name.";
     if (!validDate(body.consentDate)) return "Enter a valid consent date.";
+    if (body.consentDate > today) return "The consent date cannot be after today.";
     if (body.consentIsMinor !== true && body.consentIsMinor !== false) return "Record whether the person is a minor.";
     if (body.consentIsMinor && !String(body.guardianName || "").trim()) return "Enter the guardian’s name.";
   }
@@ -62,7 +65,7 @@ async function loadProjects(db) {
   if (!db) return [];
   const rows = await db("projects_businesses as p")
     .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
-    .select("p.project_id", "p.project_name", "p.project_start_date", "p.self_sustaining_progress", "pil.pillar_name")
+    .select("p.project_id", "p.project_name", "p.project_start_date", "p.self_sustaining_progress", "p.project_public_description", "pil.pillar_name")
     .orderBy("p.project_name");
 
   return rows.map(row => ({
@@ -74,7 +77,8 @@ async function loadProjects(db) {
     startDate: row.project_start_date instanceof Date
       ? row.project_start_date.toISOString().slice(0, 10)
       : String(row.project_start_date).slice(0, 10),
-    progress: row.self_sustaining_progress
+    progress: row.self_sustaining_progress,
+    description: row.project_public_description || ""
   }));
 }
 
@@ -252,6 +256,9 @@ router.post("/api/entries", async (req, res) => {
   const db = req.app.locals.db;
   const staffId = req.session?.staff?.id;
   if (!db || !staffId) return res.status(503).json({ error: "Field sync is unavailable." });
+  if (req.body?.userId != null && String(req.body.userId) !== String(staffId)) {
+    return res.status(403).json({ error: "This saved entry belongs to a different staff account. Sign in with the account that created it." });
+  }
 
   const validationError = validateSubmission(req.body);
   if (validationError) return res.status(400).json({ error: validationError });
@@ -418,7 +425,10 @@ router.get("/new-entry", async (req, res) => {
     projectDataUnavailable = true;
     console.error("Field entry projects unavailable:", error.code || error.name);
   }
-  res.render("field/new-entry", { title: "Field Entry", projects, projectDataUnavailable });
+  res.render("field/new-entry", {
+    title: "Field Entry", projects, projectDataUnavailable,
+    staffUserId: req.session?.staff?.id ?? ""
+  });
 });
 
 module.exports = router;
