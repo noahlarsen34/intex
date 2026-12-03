@@ -57,7 +57,7 @@ router.post("/hubs", requireAdmin, async (req, res) => {
   const clean = value => typeof value === "string" ? value.trim() : "";
   const values = { hub_name: clean(req.body.hub_name), location_name: clean(req.body.location_name), area: clean(req.body.area), latitude: clean(req.body.latitude), longitude: clean(req.body.longitude) };
   const latitude = Number(values.latitude), longitude = Number(values.longitude);
-  const valid = req.body.token === req.session.hubFormToken && values.hub_name.length > 0 && values.hub_name.length <= 150 &&
+  const valid = req.session.hubFormToken && req.body.token === req.session.hubFormToken && values.hub_name.length > 0 && values.hub_name.length <= 150 &&
     values.location_name.length > 0 && values.location_name.length <= 180 && values.area.length <= 100 &&
     Number.isFinite(latitude) && latitude >= -13 && latitude <= -4 && Number.isFinite(longitude) && longitude >= 154 && longitude <= 171;
   const hubs = await db("project_hubs").select("hub_id", "hub_name", "location_name", "area", "latitude", "longitude", "is_active").orderBy("hub_name");
@@ -96,7 +96,7 @@ router.post("/projects", requireAdmin, async (req, res) => {
   };
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(values.project_start_date) && !Number.isNaN(Date.parse(values.project_start_date));
   const publish = req.body.project_is_published === "on";
-  const valid = req.body.token === req.session.projectFormToken && values.project_name.length > 0 && values.project_name.length <= 150 &&
+  const valid = req.session.projectFormToken && req.body.token === req.session.projectFormToken && values.project_name.length > 0 && values.project_name.length <= 150 &&
     Number.isInteger(values.pillar_id) && Number.isInteger(values.hub_id) && validDate && projectFundingStatuses.includes(values.self_sustaining_progress) &&
     values.project_public_description.length > 0 && projectStatuses.includes(values.project_public_status) &&
     (!values.field_worker_id || /^\d+$/.test(values.field_worker_id));
@@ -302,7 +302,7 @@ router.post("/projects/:projectId/sites", requireAdmin, async (req, res) => {
   if (!project) return res.sendStatus(404);
   const lat = values.latitude === "" ? null : Number(values.latitude);
   const lng = values.longitude === "" ? null : Number(values.longitude);
-  const valid = req.body.token === req.session.siteFormToken && values.site_name.length > 0 && values.site_name.length <= 150 &&
+  const valid = req.session.siteFormToken && req.body.token === req.session.siteFormToken && values.site_name.length > 0 && values.site_name.length <= 150 &&
     values.site_type.length > 0 && values.site_type.length <= 60 && values.location_name.length > 0 && values.location_name.length <= 180 &&
     values.public_description.length > 0 && (values.source_entry_id || (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -13 && lat <= -4 && lng >= 154 && lng <= 171));
   if (!valid) {
@@ -451,10 +451,25 @@ router.get("/projects", async (req, res) => {
   });
 });
 
-router.get("/field-review", (req, res) => res.render("admin/field-review", {
-  title: "Field Entry Review",
-  canReview: ["Admin", "Editor"].includes(req.session?.staff?.role)
-}));
+function canReviewFields(req) {
+  return ["Admin", "Editor"].includes(req.session?.staff?.role);
+}
+
+function requireFieldReviewWrite(req, res, next) {
+  if (!canReviewFields(req) || !req.session.fieldReviewToken ||
+      req.get("X-Field-Review-Token") !== req.session.fieldReviewToken) return res.sendStatus(403);
+  next();
+}
+
+router.get("/field-review", (req, res) => {
+  const canReview = canReviewFields(req);
+  if (canReview) req.session.fieldReviewToken ??= randomBytes(32).toString("base64url");
+  res.render("admin/field-review", {
+    title: "Field Entry Review",
+    canReview,
+    reviewToken: canReview ? req.session.fieldReviewToken : ""
+  });
+});
 
 async function getReviewQueueEntries(db) {
   const rows = await db("field_entries as e")
@@ -543,11 +558,10 @@ router.get("/field-review/:id", async (req, res) => {
   }
 });
 
-router.post("/field-review/:id/decision", async (req, res) => {
+router.post("/field-review/:id/decision", requireFieldReviewWrite, async (req, res) => {
   const db = req.app.locals.db;
   const user = req.session?.staff;
   if (!db) return res.status(503).json({ error: "Review decisions are unavailable." });
-  if (!user || !["Admin", "Editor"].includes(user.role)) return res.sendStatus(403);
   if (!/^\d+$/.test(req.params.id)) return res.sendStatus(400);
   const action = req.body?.action;
   const note = String(req.body?.note || "").trim();
@@ -589,11 +603,10 @@ router.post("/field-review/:id/decision", async (req, res) => {
   }
 });
 
-router.post("/field-review/:id/withdraw-consent", async (req, res) => {
+router.post("/field-review/:id/withdraw-consent", requireFieldReviewWrite, async (req, res) => {
   const db = req.app.locals.db;
   const user = req.session?.staff;
   if (!db) return res.status(503).json({ error: "Consent records are unavailable." });
-  if (!user || !["Admin", "Editor"].includes(user.role)) return res.sendStatus(403);
   if (!/^\d+$/.test(req.params.id)) return res.sendStatus(400);
   try {
     const entryId = Number(req.params.id);

@@ -147,6 +147,12 @@ UPDATE inquiries SET triage_review_status = 'approved' WHERE triage_review_statu
 ALTER TABLE inquiries ALTER COLUMN triage_review_status SET DEFAULT 'pending';
 ALTER TABLE inquiries ALTER COLUMN triage_review_status SET NOT NULL;
 
+COMMENT ON COLUMN inquiries.inquiry_type IS 'Current inquiry type selected by the submitter and editable by staff.';
+COMMENT ON COLUMN inquiries.triage_pillar IS 'Current triage pillar; initially set by AI and editable by staff.';
+COMMENT ON COLUMN inquiries.triage_value IS 'Current likely value; initially set by AI and editable by staff.';
+COMMENT ON COLUMN inquiries.triage_spam IS 'Current spam flag; initially set by AI and editable by staff.';
+COMMENT ON COLUMN inquiries.assigned_owner_id IS 'Current suggested or staff-selected inquiry owner.';
+
 DO $$ BEGIN
     ALTER TABLE inquiries ADD CONSTRAINT inquiries_triage_pillar_check
         CHECK (triage_pillar IS NULL OR triage_pillar IN ('Education', 'Basic Human Needs', 'Job Creation'));
@@ -316,7 +322,7 @@ ALTER TABLE projects_businesses
 CREATE INDEX IF NOT EXISTS projects_businesses_hub_idx ON projects_businesses (hub_id);
 
 -- migrations/007_field_gps_capture.sql
-ALTER TABLE field_entries
+ALTER TABLE public.field_entries
     ADD COLUMN IF NOT EXISTS gps_accuracy_m DECIMAL(8, 2),
     ADD COLUMN IF NOT EXISTS gps_captured_at TIMESTAMPTZ;
 
