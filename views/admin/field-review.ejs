@@ -12,6 +12,8 @@
   <a class="skip-link" href="#review-main">Skip to content</a>
   <%- include('../partials/admin-sidebar', { reviewActive: true }) %>
   <div class="admin-shell">
+    <header class="admin-header review-header"><button class="sidebar-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="false">Menu</button><strong>Field entry review</strong></header>
+    <main id="review-main" class="admin-main story-review" data-can-review="<%= canReview %>">
     <header class="admin-header review-header"><button class="sidebar-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="false">Menu</button><strong>Field Entry Reports</strong></header>
     <main id="review-main" class="admin-main story-review">
       <nav class="review-breadcrumb" aria-label="Breadcrumb"><a href="/admin">Overview</a><span aria-hidden="true">/</span><span>Review queue</span></nav>
@@ -27,7 +29,7 @@
       </section>
       <section class="submission-list" id="submission-list" aria-label="Field entries"></section>
       <section class="review-detail" id="review-detail" aria-live="polite" aria-label="Selected field entry"></section>
-      <p class="preview-disclaimer">Interactive prototype · Decisions are saved in this browser only; server records are not changed.</p>
+      <p class="preview-disclaimer">Loading live field submissions…</p>
     </main>
   </div>
   <script src="/js/site.js" defer></script>
