@@ -169,6 +169,9 @@ function configureStaffAuth(app, db, cookieName) {
         const user = req.staffAccount;
         const extraFieldAccess = workspace === "/field" && res.locals.dualWorkspace;
         if (workspaces.get(user.role_name) !== workspace && !extraFieldAccess) {
+            if (workspace === "/field" && ["Admin", "Editor", "Viewer"].includes(user.role_name)) {
+                return res.redirect(303, "/admin?accessDenied=field");
+            }
             return res.status(403).send("Your staff role does not have access to this workspace.");
         }
         const role = extraFieldAccess ? "Field Worker" : user.role_name;
