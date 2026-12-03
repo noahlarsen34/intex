@@ -55,7 +55,7 @@
         <% if (selectedType === 'university') { %>
         <label>University <span class="required-mark">*</span><input name="university_name" type="text" autocomplete="organization" required></label>
         <label>Program <span class="required-mark">*</span><input name="university_program" type="text" required></label>
-        <% if (selectedBrief) { %><div class="inquiry-full-field"><strong>Project brief:</strong> <%= selectedBrief.id %> — <%= selectedBrief.title %><input type="hidden" name="university_brief_id" value="<%= selectedBrief.id %>"></div><% } %>
+        <label class="inquiry-full-field">Project brief<select name="university_brief_id"><option value="">General university inquiry</option><% (typeof openUniversityBriefs === 'undefined' ? [] : openUniversityBriefs).forEach(brief => { %><option value="<%= brief.id %>" <%= selectedBrief?.id === brief.id ? 'selected' : '' %>><%= brief.title %></option><% }); %></select></label>
         <% } %>
       </div>
       <fieldset class="interest-fieldset required-choice-group" data-required-choice-group><legend>Pillars of interest <span class="required-mark">*</span></legend><p>Select all areas you’d like to discuss.</p><div class="interest-options"><label><input type="checkbox" name="pillars_of_interest" value="education"><span>Education</span></label><label><input type="checkbox" name="pillars_of_interest" value="basic-human-needs"><span>Basic human needs</span></label><label><input type="checkbox" name="pillars_of_interest" value="job-creation"><span>Job creation</span></label></div><small class="choice-error" aria-live="polite"></small></fieldset>

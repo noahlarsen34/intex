@@ -32,14 +32,6 @@ if (mapPanel) document.querySelectorAll('[data-map-project]').forEach((marker) =
   mapPanel.innerHTML = `<img src="${project.image}" alt="${project.alt}"><span class="eyebrow">${project.status}</span><h3>${project.name}</h3><p class="map-detail-location">${project.location}</p><p>${project.description}</p><dl><div><dt>Last updated</dt><dd>${project.updated}</dd></div><div><dt>Impact metrics</dt><dd>${project.metrics}</dd></div></dl>`;
 }));
 
-const impactRequestForm = document.querySelector('#impact-request-form');
-if (impactRequestForm) impactRequestForm.addEventListener('submit', (event) => {
-  event.preventDefault();
-  const values = new FormData(impactRequestForm);
-  const body = ['Name: ' + values.get('name'), 'Email: ' + values.get('email'), 'Organization: ' + (values.get('organization') || 'Not provided'), 'Information requested: ' + values.get('requested'), '', values.get('message')].join('\n');
-  window.location.href = 'mailto:info@solomonrise.org?subject=' + encodeURIComponent('Accountability document request') + '&body=' + encodeURIComponent(body);
-});
-
 const inquiryCountryOptions = [
   'Solomon Islands', 'United States', 'Australia', 'New Zealand', 'Fiji', 'Papua New Guinea', 'Other'
 ];

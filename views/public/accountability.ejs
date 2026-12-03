@@ -47,8 +47,10 @@
   </section>
   <section class="impact-source-note"><p><%= content.impactFiguresSourceSrC %></p></section>
   <section class="impact-request section-pad" id="impact-request">
-    <div><span class="eyebrow"><%= content.needMoreDetail %></span><h2><%= content.requestReportsOrDocumentation %></h2><p>Request legal, financial, governance, impact, or project documents. The form prepares an email for you to review and send.</p></div>
-    <form class="impact-request-form" id="impact-request-form">
+    <div><span class="eyebrow"><%= content.needMoreDetail %></span><h2><%= content.requestReportsOrDocumentation %></h2><p>Request legal, financial, governance, impact, or project documents. Your request will be sent to our team for review.</p>
+      <% if (typeof requestSubmitted !== 'undefined' && requestSubmitted) { %><p role="status">Your document request has been submitted. Thank you.</p><% } %>
+    </div>
+    <form class="impact-request-form" id="impact-request-form" action="/accountability/document-requests" method="post">
       <label><%= content.name %><input name="name" autocomplete="name" required></label>
       <label><%= content.email %><input name="email" type="email" autocomplete="email" required></label>
       <label><%= content.organization %><input name="organization" autocomplete="organization"></label>
@@ -65,8 +67,8 @@
         <option><%= content.other %></option>
       </select></label>
       <label class="request-message"><%= content.message %><textarea name="message" rows="4" required></textarea></label>
-      <button class="button button-dark" type="submit"><%= content.prepareRequestEmail %></button>
-      <small><%= content.srCWillNotReceive %></small>
+      <button class="button button-dark" type="submit">Submit request</button>
+      <small>Your contact details and request will be available to authorized staff.</small>
     </form>
   </section>
 </div>

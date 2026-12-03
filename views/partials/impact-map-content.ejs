@@ -4,7 +4,6 @@
 <% const mapLocations = [...new Set(publicMapProjects.map(project => String(project.location || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)); %>
 <section id="impact-map" class="impact-map-section section-pad">
   <div class="section-heading"><span class="eyebrow">Explore the work</span><h2>Impact across the Solomon Islands</h2><p>Select a project marker to view its public details. Locations appear after an administrator publishes the project profile and its reviewed coordinates.</p></div>
-  <div class="map-trust-note"><span aria-hidden="true">✓</span><p><%= content.approvedListingWithGpsCoordinates %> Project profiles and locations are published after administrative review. Photos appear only when the associated media consent is current.</p></div>
   <div class="impact-map-layout">
     <div class="impact-map-column">
       <div class="islands-map" id="impact-google-map" role="region" aria-label="Interactive map of published SR&amp;C project locations" data-api-key="<%= typeof googleMapsApiKey === 'string' ? googleMapsApiKey : '' %>" data-map-id="<%= typeof googleMapsMapId === 'string' ? googleMapsMapId : 'DEMO_MAP_ID' %>" data-data-state="<%= projectMapState %>">
@@ -39,6 +38,7 @@
       </div>
     </aside>
   </div>
+  <div class="map-trust-note"><span aria-hidden="true">✓</span><p><%= content.approvedListingWithGpsCoordinates %> Project profiles and locations are published after administrative review. Photos appear only when the associated media consent is current.</p></div>
   <script type="application/json" id="impact-map-project-data"><%- JSON.stringify(publicMapProjects).replace(/</g, '\\u003c') %></script>
   <script type="application/json" id="impact-map-site-data"><%- JSON.stringify(publicMapSites).replace(/</g, '\\u003c') %></script>
   <script src="/js/impact-map.js" defer></script>

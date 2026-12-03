@@ -9,6 +9,12 @@
     <article class="priority-card"><span class="priority-icon">✉</span><div><strong><%= unassignedNewInquiries == null ? '—' : unassignedNewInquiries %> inquiries</strong><p>New and unassigned</p></div><a href="/admin/inquiries?status=New&amp;assigned=unassigned">Assign</a></article>
     <article class="priority-card"><span class="priority-icon">!</span><div><strong><%= dashboardCounts ? dashboardCounts.followup : '—' %> field entries</strong><p>Need follow-up</p></div><a href="/admin/field-review">Review follow-ups</a></article>
   </section>
+  <% const dashboardDocumentRequests = typeof documentRequests === 'undefined' ? [] : documentRequests; %>
+  <section class="panel"><div class="panel-heading"><div><h2>Document requests</h2><p>Latest requests submitted from the accountability page.</p></div></div>
+    <% if (dashboardDocumentRequests.length) { %><div class="queue-list"><% dashboardDocumentRequests.forEach(request => { %>
+      <article><span class="queue-icon icon-blue">D</span><div><h3><%= request.requested %></h3><p><%= request.name %> · <a href="mailto:<%= request.email %>"><%= request.email %></a><%= request.organization ? ` · ${request.organization}` : '' %></p><p><%= request.message %></p></div><time><%= new Date(request.submitted_at).toLocaleDateString() %></time></article>
+    <% }); %></div><% } else { %><p>No new document requests.</p><% } %>
+  </section>
   <div class="admin-grid">
     <section id="review" class="panel review-panel"><div class="panel-heading"><div><h2>Recent field entries</h2><p>Latest submissions and their review status.</p></div><a href="/admin/field-review">Open review queue</a></div>
       <div class="queue-list">
