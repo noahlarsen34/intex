@@ -64,6 +64,19 @@ app.get("/admin", async (req, res) => {
     .where({ "users.user_id": staffId, "users.is_active": true })
     .first("users.first_name", "users.last_name", "users.email", "roles.role_name");
   if (!profile) return res.redirect(303, "/login");
+  let projects = [], projectListError = null;
+  try {
+    projects = await db("field_project_assignments as a")
+      .join("projects_businesses as p", "p.project_id", "a.project_id")
+      .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
+      .where({ "a.user_id": staffId })
+      .whereNull("a.unassigned_at")
+      .select("p.project_id", "p.project_name", "pil.pillar_name")
+      .orderBy("p.project_name");
+  } catch (error) {
+    projectListError = "Project assignments are currently unavailable.";
+    console.error("Admin assigned project query failed:", error.code || error.name);
+  }
   let dashboardCounts = null, recentSubmissions = [], dashboardError = null;
   try {
     [dashboardCounts, recentSubmissions] = await Promise.all([
@@ -81,7 +94,7 @@ app.get("/admin", async (req, res) => {
     dashboardError = "Submission data is currently unavailable.";
     console.error("Admin dashboard submission query failed:", error.code || error.name);
   }
-  res.render("admin", { profile, projects, dashboardCounts, recentSubmissions, dashboardError });
+  res.render("admin", { profile, projects, projectListError, dashboardCounts, recentSubmissions, dashboardError });
 });
 app.get("/admin/profile", async (req, res) => {
   const profile = await db("users").join("roles", "users.role_id", "roles.role_id")
