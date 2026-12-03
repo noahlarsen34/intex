@@ -60,19 +60,33 @@ app.use("/admin", requireWorkspace("/admin"));
 app.use("/field", requireWorkspace("/field"));
 app.get("/admin", async (req, res) => {
   const staffId = req.session.staff.id;
-  const [profile, projects] = await Promise.all([
-    db("users").join("roles", "users.role_id", "roles.role_id")
-      .where({ "users.user_id": staffId, "users.is_active": true })
-      .first("users.first_name", "users.last_name", "users.email", "roles.role_name"),
-    db("field_project_assignments as a")
-      .join("projects_businesses as p", "p.project_id", "a.project_id")
-      .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
-      .where({ "a.user_id": staffId }).whereNull("a.unassigned_at")
-      .select("p.project_id", "p.project_name", "p.project_start_date", "p.self_sustaining_progress", "pil.pillar_name")
-      .orderBy("p.project_name")
-  ]);
+  const profile = await db("users").join("roles", "users.role_id", "roles.role_id")
+    .where({ "users.user_id": staffId, "users.is_active": true })
+    .first("users.first_name", "users.last_name", "users.email", "roles.role_name");
   if (!profile) return res.redirect(303, "/login");
-  res.render("admin", { profile, projects });
+  try {
+    const entries = await adminRoutes.getReviewQueueEntries(db);
+    const count = status => entries.filter(entry => entry.status === status).length;
+    res.render("admin", {
+      profile,
+      dashboardCounts: {
+        total: entries.length,
+        pending: count("pending"),
+        approved: count("approved"),
+        followup: count("followup")
+      },
+      recentSubmissions: entries.slice(0, 5),
+      dashboardError: null
+    });
+  } catch (error) {
+    console.error("Admin overview review data unavailable:", error.code || error.name);
+    res.status(503).render("admin", {
+      profile,
+      dashboardCounts: null,
+      recentSubmissions: [],
+      dashboardError: "Submission data is temporarily unavailable. Check the database and review workflow migration."
+    });
+  }
 });
 app.get("/admin/profile", async (req, res) => {
   const profile = await db("users").join("roles", "users.role_id", "roles.role_id")
