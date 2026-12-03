@@ -26,10 +26,8 @@ credentials in this README or commit `.env.local`.
    ```powershell
    npm install
    ```
-
 2. Start PostgreSQL and create a local database named `intex` (in pgAdmin, use
    **Databases > Create > Database**).
-
 3. Create `.env.local` in the repository folder with these settings:
 
    ```env
@@ -81,7 +79,7 @@ credentials in this README or commit `.env.local`.
    not been withdrawn. Use the admin review process before publishing project
    details or approving a report for public display.
 
-6. If you need to try the local Admin or Field Worker sign-in, add this setting to
+5. If you need to try the local Admin or Field Worker sign-in, add this setting to
    `.env.local`:
 
    ```env
@@ -98,7 +96,12 @@ credentials in this README or commit `.env.local`.
    active and linked to their Cognito subject in `users.cognito_sub`; the Admin
    staff-account workflow creates that link. Configure MFA in the Cognito user pool.
 
-7. To test the impact map, make sure `database/sql/local-test-accounts.sql` has
+   For local test accounts, run `database/sql/local-test-accounts.sql` against your
+   local `intex` database. Never run it against a shared or production database.
+   Local staff sign-in is disabled unless Cognito is configured. The script stores
+   password hashes; get the test passwords from the project maintainer.
+
+6. To test the impact map, make sure `database/sql/local-test-accounts.sql` has
    been run, then run `database/sql/local-impact-map-demo.sql` against your local
    database. It creates three clearly labeled synthetic map projects and approved
    sample metrics. This seed marks those demo projects as published so they appear
@@ -107,7 +110,7 @@ credentials in this README or commit `.env.local`.
    to add and populate the new Area filter field. Never run the demo seed against
    a shared or production database. Refresh `/impact` after seeding.
 
-8. Start the server:
+7. Start the server:
 
    ```powershell
    npm start
@@ -128,7 +131,26 @@ creates that table when it first needs to save a session. Set `SESSION_SECRET`
 to a long, random value in each environment. The existing `SECRET` variable is
 still accepted for compatibility. Production cookies are marked `Secure` and
 assume the app is behind one trusted TLS-terminating proxy. Sessions expire
-after eight hours. `server.js` owns the Express app, Cognito staff sign-in, and
-PostgreSQL-backed production sessions. `npm start` and package imports resolve to
-that app without starting an HTTP listener. `index.js` remains a small compatibility
-export for code that imports that file directly.
+after eight hours. The main `server.js` entry point uses its configured
+PostgreSQL connection for sessions. The importable `index.js` entry point uses
+an in-memory store in development only when `DATABASE_URL` is not set.
+
+## Lite CRM
+
+Apply `database/sql/add-lite-crm.sql` to the database used by the app, after the
+base schema. Open **Admin → Relationships**. Admins and Editors can manage records
+and assign active Admins or Editors. Viewers have read-only access. Admins alone
+can export filtered results and permanently delete relationships.
+
+Staff can record a first response separately from changing status. The inbox
+flags unanswered active records after five Monday–Friday business days in
+Solomon Islands time. Public holidays are not excluded. Use **Needs attention**
+to also see unassigned new records and due follow-ups.
+
+To enable email, set `CRM_EMAIL_FROM` to a verified SES sender and configure
+AWS credentials with `ses:SendEmail`. The region defaults to Sydney unless
+`AWS_REGION` is set. Set `CRM_DEFAULT_OWNER_ID` to an active Admin or Editor's
+database user ID to auto-assign new public inquiries. Otherwise they enter the
+unassigned queue. Email is attempted after the database commits and delivery
+errors are logged. The contact form limits attempts per IP and normalized email
+in each running app process.
