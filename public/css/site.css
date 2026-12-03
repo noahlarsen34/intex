@@ -93,6 +93,13 @@
 .involvement-grid h3{margin:1rem 0 .4rem;font:500 1.5rem Georgia,serif}
 .involvement-grid p{margin:0 0 1.5rem;color:var(--muted);font-size:.88rem;line-height:1.6}
 .involvement-grid a{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-top:auto;color:var(--blue);font-weight:800;font-size:.82rem}
+.involvement-grid .involvement-button{width:100%;justify-content:center;margin-top:auto;color:#fff;font-size:1rem}
+.get-involved-page .button-blue{background:var(--blue);color:#fff}
+.get-involved-page .button-blue:hover{background:#124a62;color:#fff}
+.involvement-grid .involvement-button:hover{background:#124a62;color:#fff}
+.get-involved-page .inquiry-hero,.get-involved-page .inquiry-contact-strip{border-radius:1.5rem}
+.get-involved-page .involvement-grid article{border-radius:1rem}
+.get-involved-page .involvement-grid .involvement-button,.get-involved-page .inquiry-contact-strip .button{border-radius:.65rem}
 .inquiry-contact-strip{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;padding:2rem;background:var(--blue);color:#fff}
 .inquiry-contact-strip h2{margin:0;font:500 2rem Georgia,serif}
 .contact-intro{display:grid;grid-template-columns:1fr .62fr;gap:10%;align-items:center;padding:0 0 clamp(2rem,5vw,4rem)}
@@ -166,6 +173,8 @@
 .not-found-hero{background:var(--shell);color:var(--charcoal)}.not-found-hero .impact-hero-copy{margin:0 auto}.not-found-hero .impact-hero-copy h1{font-size:clamp(2.25rem,4.2vw,4.5rem)}.not-found-hero .impact-hero-copy>p{color:var(--muted)}.not-found-hero a{text-decoration:underline;text-underline-offset:.2em}
 
 .admin-brand-logo{display:block;width:46px;height:46px;flex:0 0 46px;object-fit:contain}
+
+.map-trust-note{margin:2rem auto 0;padding:1.5rem}
 
 /* Admin overview spacing and card shape, tuned to the public inquiry page. */
 .admin-overview .admin-main{padding:clamp(1.5rem,4vw,3.5rem)}

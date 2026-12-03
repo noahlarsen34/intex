@@ -19,9 +19,6 @@
           <h1>Good morning, <%= profile.first_name %>.</h1>
           <p>Here is what needs your attention today.</p>
         </div>
-        <% if (profile.role_name === 'Admin' || profile.role_name === 'Editor') { %>
-          <a class="button button-dark" href="/admin/inquiries/new">+ Add relationship</a>
-        <% } %>
       </header>
 
       <% if (dashboardError) { %><div class="mock-banner" role="alert"><%= dashboardError %></div><% } %>
