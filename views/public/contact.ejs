@@ -1,22 +1,17 @@
 <%# /contact route: inquiry form shell; route data preselects the type from ?type=... links. %>
 <%- include('../partials/public-header') %>
 <%- include('../partials/content-preview') %>
-<% const officeEmail = typeof content.organizationEmail === 'string' && content.organizationEmail ? content.organizationEmail : 'solomonriseandcare@gmail.com'; %>
-<% const officePhoneOne = typeof content.officePhoneOne === 'string' ? content.officePhoneOne : ''; %>
-<% const officePhoneTwo = typeof content.officePhoneTwo === 'string' ? content.officePhoneTwo : ''; %>
-<% const officeAddress = typeof content.officeAddress === 'string' ? content.officeAddress : 'Unit F, Ace Compound, Kukum Highway, Honiara, Solomon Islands'; %>
 <div class="inquiry-page">
   <% if (submitted) { %><p class="inquiry-notice inquiry-success" role="status">Thank you. Your inquiry has been submitted to SR&amp;C for review.</p><% } %>
   <% if (formError) { %><p class="inquiry-notice inquiry-error" role="alert"><%= formError %></p><% } %>
   <% if (!showForm) { %>
   <section class="contact-intro">
     <div><span class="eyebrow">Contact SR&amp;C</span><h1>Let’s find a useful way to work together.</h1><p>Choose the option that best describes you. We’ll use it to show the most relevant inquiry form.</p></div>
-    <aside class="contact-aside"><span class="contact-aside-mark" aria-hidden="true">SR</span><span class="contact-aside-label">General office contact</span><h2>Solomon Rise &amp; Care Association</h2><address><a href="mailto:<%= officeEmail %>"><%= officeEmail %></a><% if (officePhoneOne) { %><a href="tel:<%= officePhoneOne.replace(/[^+\d]/g, '') %>"><%= officePhoneOne %></a><% } %><% if (officePhoneTwo) { %><a href="tel:<%= officePhoneTwo.replace(/[^+\d]/g, '') %>"><%= officePhoneTwo %></a><% } %><p><%= officeAddress %></p></address></aside>
-  </section>
+</section>
   <section class="persona-choice-section" aria-labelledby="persona-choice-title">
     <span class="eyebrow">Start your inquiry</span><h2 id="persona-choice-title">How would you like to connect?</h2>
     <p>Select your inquiry type to continue to the matching form.</p>
-    <form class="persona-choice-form" action="/contact" method="get">
+    <form class="persona-choice-form" action="/get-involved" method="get">
       <label for="persona-type">I am a...</label>
       <select id="persona-type" name="type" required>
         <option value="">Choose your inquiry type</option>
@@ -28,8 +23,20 @@
   </section>
   <% } else { %>
   <section class="contact-intro contact-intro-form">
-    <div><span class="eyebrow">Your inquiry</span><h1><%= selectedType === 'volunteer' ? 'Volunteer / mentor inquiry' : selectedType.charAt(0).toUpperCase() + selectedType.slice(1) + ' inquiry' %></h1><p>This form is tailored to your selected inquiry type. Required fields are marked with an asterisk.</p><a class="change-persona-link" href="/contact?source_page=<%= encodeURIComponent(sourcePage) %>">Change inquiry type</a></div>
-    <aside class="contact-aside"><span class="contact-aside-mark" aria-hidden="true">SR</span><span class="contact-aside-label">General office contact</span><h2>Solomon Rise &amp; Care Association</h2><address><a href="mailto:<%= officeEmail %>"><%= officeEmail %></a><% if (officePhoneOne) { %><a href="tel:<%= officePhoneOne.replace(/[^+\d]/g, '') %>"><%= officePhoneOne %></a><% } %><% if (officePhoneTwo) { %><a href="tel:<%= officePhoneTwo.replace(/[^+\d]/g, '') %>"><%= officePhoneTwo %></a><% } %><p><%= officeAddress %></p></address></aside>
+    <div><span class="eyebrow">Your inquiry</span><h1><%= selectedType === 'volunteer' ? 'Volunteer / mentor inquiry' : selectedType.charAt(0).toUpperCase() + selectedType.slice(1) + ' inquiry' %></h1><p>This form is tailored to your selected inquiry type. Required fields are marked with an asterisk.</p><button class="change-persona-link" type="button" data-show-persona-choice aria-expanded="false" aria-controls="change-persona-choice">Change Inquiry type</button></div>
+</section>
+  <section class="persona-choice-section change-persona-choice" id="change-persona-choice" aria-labelledby="change-persona-title" hidden>
+    <span class="eyebrow">Start your inquiry</span><h2 id="change-persona-title">How would you like to connect?</h2>
+    <p>Select your inquiry type to continue to the matching form.</p>
+    <form class="persona-choice-form" action="/get-involved" method="get">
+      <label for="change-persona-type">I am a...</label>
+      <select id="change-persona-type" name="type" required>
+        <option value="">Choose your inquiry type</option>
+        <% inquiryTypes.forEach((type) => { %><option value="<%= type %>"><%= type === 'volunteer' ? 'Volunteer / mentor' : type.charAt(0).toUpperCase() + type.slice(1) %></option><% }) %>
+      </select>
+      <input type="hidden" name="source_page" value="<%= sourcePage %>">
+      <button class="button button-dark" type="submit" name="step" value="form">View inquiry form <span aria-hidden="true">→</span></button>
+    </form>
   </section>
   <section class="inquiry-form-section" aria-labelledby="inquiry-form-title">
     <div class="form-section-heading"><span class="eyebrow">Inquiry details</span><h2 id="inquiry-form-title">Tell us what you have in mind.</h2><p>Fields marked with an asterisk are required.</p></div>
@@ -46,7 +53,8 @@
         <label>Country <span class="required-mark">*</span><input name="country" type="text" list="inquiry-countries" autocomplete="country-name" placeholder="Type to search countries" required><datalist id="inquiry-countries"></datalist></label>
         <label>State / province / region <span class="required-mark">*</span><input name="state_region" type="text" list="inquiry-regions" autocomplete="address-level1" placeholder="Choose a country first" required><datalist id="inquiry-regions"></datalist></label>
         <% if (selectedType === 'university') { %>
-        <label class="inquiry-full-field">University and program <span class="required-mark">*</span><input name="university_program" type="text" required></label>
+        <label>University <span class="required-mark">*</span><input name="university_name" type="text" autocomplete="organization" required></label>
+        <label>Program <span class="required-mark">*</span><input name="university_program" type="text" required></label>
         <% if (selectedBrief) { %><div class="inquiry-full-field"><strong>Project brief:</strong> <%= selectedBrief.id %> — <%= selectedBrief.title %><input type="hidden" name="university_brief_id" value="<%= selectedBrief.id %>"></div><% } %>
         <% } %>
       </div>

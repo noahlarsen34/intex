@@ -66,6 +66,21 @@ app.get("/admin", async (req, res) => {
   if (!profile) return res.redirect(303, "/login");
   let dashboardCounts = null, recentSubmissions = [], projects = [], unassignedNewInquiries = null, dashboardError = null;
   try {
+  let projects = [], projectListError = null;
+  try {
+    projects = await db("field_project_assignments as a")
+      .join("projects_businesses as p", "p.project_id", "a.project_id")
+      .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
+      .where({ "a.user_id": staffId })
+      .whereNull("a.unassigned_at")
+      .select("p.project_id", "p.project_name", "pil.pillar_name")
+      .orderBy("p.project_name");
+  } catch (error) {
+    projectListError = "Project assignments are currently unavailable.";
+    console.error("Admin assigned project query failed:", error.code || error.name);
+  }
+  let dashboardCounts = null, recentSubmissions = [], unassignedNewInquiries = null, dashboardError = null;
+  try {
     [dashboardCounts, recentSubmissions] = await Promise.all([
       db("field_entries").select(
         db.raw("COUNT(*)::int AS total"),
@@ -82,23 +97,24 @@ app.get("/admin", async (req, res) => {
     console.error("Admin dashboard submission query failed:", error.code || error.name);
   }
   try {
-    projects = await db("field_project_assignments as a")
-      .join("projects_businesses as p", "p.project_id", "a.project_id")
-      .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
-      .where("a.user_id", staffId).whereNull("a.unassigned_at")
-      .select("p.project_id", "p.project_name", "pil.pillar_name")
-      .orderBy("p.project_name");
-  } catch (error) {
-    console.error("Admin dashboard project assignments unavailable:", error.code || error.name);
-  }
-  try {
-    const inquiryCount = await db("inquiries").where("inquiry_status", "New").whereNull("assigned_owner_id")
-      .count("inquiry_id as count").first();
+    const inquiryCount = await db("inquiries")
+      .where({ inquiry_status: "New" })
+      .whereNull("assigned_owner_id")
+      .count({ count: "inquiry_id" })
+      .first();
     unassignedNewInquiries = Number(inquiryCount?.count || 0);
   } catch (error) {
-    console.error("Admin dashboard inquiry count unavailable:", error.code || error.name);
+    console.error("Admin unassigned inquiry count failed:", error.code || error.name);
   }
-  res.render("admin", { profile, projects, dashboardCounts, recentSubmissions, unassignedNewInquiries, dashboardError });
+  res.render("admin", {
+    profile,
+    projects,
+    projectListError,
+    dashboardCounts,
+    recentSubmissions,
+    unassignedNewInquiries,
+    dashboardError
+  });
 });
 app.get("/admin/profile", async (req, res) => {
   const profile = await db("users").join("roles", "users.role_id", "roles.role_id")

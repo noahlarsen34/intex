@@ -53,6 +53,15 @@ const inquiryRegionsByCountry = {
   'Other': []
 };
 const inquiryForm = document.querySelector('[data-inquiry-form]');
+document.querySelectorAll('[data-show-persona-choice]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const panel = document.getElementById(button.getAttribute('aria-controls'));
+    if (!panel) return;
+    panel.hidden = !panel.hidden;
+    button.setAttribute('aria-expanded', String(!panel.hidden));
+    if (!panel.hidden) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+});
 if (inquiryForm) {
   const inquiryType = inquiryForm.querySelector('[name="inquiry_type"]');
   const countryInput = inquiryForm.querySelector('[name="country"]');

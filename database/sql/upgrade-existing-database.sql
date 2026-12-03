@@ -73,6 +73,10 @@ CREATE INDEX IF NOT EXISTS inquiries_university_brief_idx
     ON inquiries (university_brief_id, inquiry_status)
     WHERE university_brief_id IS NOT NULL;
 
+-- migrations/003_university_name.sql
+ALTER TABLE inquiries
+    ADD COLUMN IF NOT EXISTS university_name VARCHAR(150);
+
 -- add-crm-email-history.sql
 CREATE TABLE IF NOT EXISTS inquiry_emails (
     email_id SERIAL PRIMARY KEY,

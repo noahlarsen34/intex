@@ -22,8 +22,11 @@
     <div class="admin-title">
       <div><h1><%= title %></h1><% if (projects) { %><p>See where projects stand and who is assigned to them.</p><% } %></div><% if (projects && staffRole === 'Admin') { %><a class="button button-dark" href="/admin/projects/new">+ Create project</a><% } %>
     </div>
-    <% if (projects) { %><p class="project-preview-note">Current project records</p><% } %>
-    <% if (projects) { %>
+    <% if (projectListError) { %><p class="login-status" role="alert"><%= projectListError %></p><% } %>
+    <% if (typeof created !== 'undefined' && created) { %><p class="project-preview-note" role="status">Project created successfully.</p><% } %>
+    <% if (typeof updated !== 'undefined' && updated) { %><p class="project-preview-note" role="status">Project changes saved.</p><% } %>
+    <% if (projects && !projectListError) { %><p class="project-preview-note">Current project records</p><% } %>
+    <% if (projects && !projectListError) { %>
       <form class="project-filters" method="get" action="/admin/projects">
         <label>Pillar <select name="pillar"><option value="">All pillars</option>
           <% for (const option of pillars) { %><option<% if (option === pillar) { %> selected<% } %>><%= option %></option><% } %>
@@ -38,7 +41,7 @@
         <div class="project-table-wrap">
         <table class="project-table">
           <caption><%= projects.length %> <%= projects.length === 1 ? 'project' : 'projects' %></caption>
-          <thead><tr><th scope="col">Project</th><th scope="col">Pillar</th><th scope="col">Assigned staff</th><th scope="col">Status</th></tr></thead>
+          <thead><tr><th scope="col">Project</th><th scope="col">Pillar</th><th scope="col">Assigned staff</th><th scope="col">Status</th><% if (canEditProjects) { %><th scope="col">Actions</th><% } %></tr></thead>
           <tbody>
           <% for (const item of projects) { %>
             <tr>
@@ -46,6 +49,7 @@
               <td><%= item.pillar %></td>
               <td><%= item.staff.join(", ") %></td>
               <td><span class="tag <%= item.status === 'Active' ? 'icon-green' : 'tag-yellow' %>"><%= item.status %></span></td>
+              <% if (canEditProjects) { %><td><a class="button button-dark project-edit-button" href="/admin/projects/<%= item.project_id %>/edit">Edit</a></td><% } %>
             </tr>
           <% } %>
           </tbody>
