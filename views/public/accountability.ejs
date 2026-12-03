@@ -20,7 +20,10 @@
     <article class="featured-project-card"><img loading="lazy" decoding="async" src="/images/business-class.jpg" alt="Community members participating in a business class"><div class="featured-project-copy"><span class="project-category"><%= content.localLivelihoodsIllustrative %></span><h3><%= content.aJobFirstPathTo %></h3><p><%= content.afterLearningFromMicroloanPrograms %></p><div class="project-outcome"><strong><%= content.metric110 %></strong><span><%= content.localEmployees2 %></span></div><p class="project-location"><%= content.honiaraSampleLocation %></p><a href="/projects-map" class="text-link"><%= content.viewOnTheMap %></a></div></article>
   </div>
 </section>
-<section class="impact-process section-pad"><div class="section-heading"><span class="eyebrow eyebrow-light"><%= content.howSupportCreatesImpact %></span><h2><%= content.fromPartnershipToPublicUpdate %></h2><p><%= content.eachPublicResultShouldHave %></p></div><ol class="impact-process-list"><li><span>01</span><strong><%= content.supportersPartners %></strong></li><li><span>02</span><strong><%= content.projectPlanning %></strong></li><li><span>03</span><strong><%= content.resourceDistribution %></strong></li><li><span>04</span><strong><%= content.fieldImplementation %></strong></li><li><span>05</span><strong><%= content.fieldReportsSubmitted %></strong></li><li><span>06</span><strong><%= content.administrativeVerification %></strong></li><li><span>07</span><strong><%= content.publicImpactUpdates %></strong></li></ol></section>
+  <section class="impact-governance section-pad" aria-labelledby="governance-heading">
+    <div><span class="eyebrow eyebrow-light"><%= content.leadershipGovernance %></span><h2 id="governance-heading"><%= content.responsibleStewardshipGroundedLocally %></h2><p><%= content.srCDescribesALocal %></p></div>
+    <aside><span class="governance-status"><%= content.publicDocumentsNotYetProvided %></span><h3><%= content.financialOversightHeading %></h3><p><%= content.financialOversightSummary %></p><p><%= content.leadershipNamesBoardStructureAudits %></p><a class="button button-outline" href="#impact-request"><%= content.requestDocumentation %></a></aside>
+  </section>
 <% const metrics = typeof publicMetrics === 'undefined' ? null : publicMetrics; %>
 <section id="impact-metrics" class="transparency-dashboard section-pad"><div class="section-heading"><span class="eyebrow"><%= content.transparencyDashboard %></span><h2><%= content.whatIsVerifiedAndVisible %></h2><p>Totals below use approved field reports for projects that an administrator has published. People served is a reported total across entries and may include repeat counts.</p></div>
   <% if (metrics?.available) { %>
@@ -34,11 +37,6 @@
     <p class="impact-data-unavailable" role="status">Live field metrics are temporarily unavailable.</p>
   <% } %>
 </section>
-  </section>
-  <section class="impact-governance section-pad" aria-labelledby="governance-heading">
-    <div><span class="eyebrow eyebrow-light"><%= content.leadershipGovernance %></span><h2 id="governance-heading"><%= content.responsibleStewardshipGroundedLocally %></h2><p><%= content.srCDescribesALocal %></p></div>
-    <aside><span class="governance-status"><%= content.publicDocumentsNotYetProvided %></span><h3><%= content.financialOversightHeading %></h3><p><%= content.financialOversightSummary %></p><p><%= content.leadershipNamesBoardStructureAudits %></p><a class="button button-outline" href="#impact-request"><%= content.requestDocumentation %></a></aside>
-  </section>
   <section class="impact-source-note"><p><%= content.impactFiguresSourceSrC %></p></section>
   <section class="impact-request section-pad" id="impact-request">
     <div><span class="eyebrow"><%= content.needMoreDetail %></span><h2><%= content.requestReportsOrDocumentation %></h2><p>Request legal, financial, governance, impact, or project documents. Your request will be sent to our team for review.</p>
@@ -65,10 +63,5 @@
       <small>Your contact details and request will be available to authorized staff.</small>
     </form>
   </section>
-<section class="impact-governance section-pad"><div><span class="eyebrow eyebrow-light"><%= content.leadershipGovernance %></span><h2><%= content.responsibleStewardshipGroundedLocally %></h2><p><%= content.srCDescribesALocal %></p></div><aside><span class="governance-status"><%= content.publicDocumentsNotYetProvided %></span><h3><%= content.financialOversightHeading %></h3><p><%= content.financialOversightSummary %></p><p><%= content.leadershipNamesBoardStructureAudits %></p><a class="button button-outline" href="#impact-request"><%= content.requestDocumentation %></a></aside></section>
-<section class="impact-source-note"><p><%= content.impactFiguresSourceSrC %></p></section>
-<section class="impact-request section-pad"><div><span class="eyebrow"><%= content.needMoreDetail %></span><h2><%= content.requestReportsOrDocumentation %></h2><p><%= content.tellUsWhatInformationWould %></p></div><form class="impact-request-form" id="impact-request-form">
-  <label><%= content.name %><input name="name" autocomplete="name" required></label><label><%= content.email %><input name="email" type="email" autocomplete="email" required></label><label><%= content.organization %><input name="organization" autocomplete="organization"></label><label><%= content.informationRequested %><select name="requested" required><option value=""><%= content.chooseADocumentType %></option><option><%= content.annualReports %></option><option><%= content.financialSummaries %></option><option><%= content.governancePolicies %></option><option><%= content.impactReports %></option><option><%= content.projectInformation %></option><option><%= content.other %></option></select></label><label class="request-message"><%= content.message %><textarea name="message" rows="4" required></textarea></label><button class="button button-dark" type="submit"><%= content.prepareRequestEmail %></button><small><%= content.srCWillNotReceive %></small>
-</form></section>
 </div>
 <%- include('../partials/public-footer') %>
