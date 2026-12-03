@@ -167,3 +167,27 @@
 
 .admin-brand-logo{display:block;width:46px;height:46px;flex:0 0 46px;object-fit:contain}
 
+/* Admin overview spacing and card shape, tuned to the public inquiry page. */
+.admin-overview .admin-main{padding:clamp(1.5rem,4vw,3.5rem)}
+.admin-overview .admin-title{margin-bottom:2rem}
+.admin-overview .action-strip{gap:1.1rem;margin:0 0 1.5rem}
+.admin-overview .priority-card{min-height:108px;padding:1.35rem;border-radius:1rem}
+.admin-overview .panel{overflow:hidden;border-radius:1.25rem}
+.admin-overview .panel-heading{padding:1.35rem 1.5rem}
+.admin-overview .panel-action{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:.65rem .95rem;border-radius:.4rem;background:var(--blue);color:#fff;font-size:.78rem;font-weight:800;white-space:nowrap}
+.admin-overview .panel-action:hover{background:#124a62;color:#fff}
+.admin-overview .panel-action:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.admin-overview .operations-panel{margin:0 0 1.5rem}
+.admin-overview .metric-grid{grid-template-columns:repeat(auto-fit,minmax(175px,1fr))}
+.admin-overview .metric-grid>div{padding:1.2rem 1.5rem;border-right:0;border-bottom:1px solid var(--line)}
+.admin-overview .metric-grid>div:last-child{border-bottom:0}
+.admin-overview .metric-grid p{margin:.2rem 0 .45rem;line-height:1.45}
+.admin-overview .document-requests-panel{margin-bottom:1.5rem}
+.admin-overview .empty-document-requests,.admin-overview .assigned-projects-empty{margin:0;padding:1rem 1.5rem 1.4rem;color:var(--muted);font-size:.85rem;line-height:1.6}
+.admin-overview .assigned-project-list{display:grid;gap:.75rem;margin:0;padding:1.2rem 1.5rem;list-style:none}
+.admin-overview .assigned-project-list li{display:flex;flex-direction:column;gap:.2rem;padding:.8rem 1rem;border:1px solid var(--line);border-radius:.75rem;background:var(--shell)}
+.admin-overview .assigned-project-list span{color:var(--muted);font-size:.78rem}
+.admin-overview .assigned-projects-panel{display:flex;flex-direction:column}
+.admin-overview .assigned-projects-action{align-self:flex-start;margin:auto 1.5rem 1.25rem}
+@media(max-width:700px){.admin-overview .admin-title{gap:1rem;margin-bottom:1.5rem}.admin-overview .action-strip{margin-bottom:1.25rem}.admin-overview .priority-card{grid-template-columns:auto 1fr;min-height:0}.admin-overview .priority-card>a{grid-column:2}.admin-overview .panel-heading{padding:1.1rem 1.2rem;flex-wrap:wrap;gap:.8rem}.admin-overview .panel-action{white-space:normal}}
+
