@@ -191,3 +191,14 @@
 .admin-overview .assigned-projects-action{align-self:flex-start;margin:auto 1.5rem 1.25rem}
 @media(max-width:700px){.admin-overview .admin-title{gap:1rem;margin-bottom:1.5rem}.admin-overview .action-strip{margin-bottom:1.25rem}.admin-overview .priority-card{grid-template-columns:auto 1fr;min-height:0}.admin-overview .priority-card>a{grid-column:2}.admin-overview .panel-heading{padding:1.1rem 1.2rem;flex-wrap:wrap;gap:.8rem}.admin-overview .panel-action{white-space:normal}}
 
+@keyframes public-hero-image-zoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.035); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero > img,
+  .work-hero-image,
+  .impact-hero-image,
+  .about-hero img { animation: none !important; transform: none !important; }
+}
