@@ -146,6 +146,8 @@ app.use((_req, res) => res.status(404).render("public/not-found", { title: "Page
 if (require.main === module) {
   const server = app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server listening on port ${PORT}`);
+    const stopReminders = require("./routes/crmOverdueReminders").startOverdueReminders(db);
+    if (stopReminders) server.once("close", stopReminders);
   });
 
   server.on("error", (error) => {

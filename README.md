@@ -132,9 +132,29 @@ Set only the integrations needed for your environment. `.env.local` is loaded be
 | `GEMINI_API_KEY` | Optional server-side key for inquiry triage suggestions |
 | `GEMINI_MODEL` | Optional Gemini model override |
 | `CRM_EMAIL_FROM` | Verified sender used by SES for CRM and inquiry email |
+| `CRM_EMAIL_ALLOWED_RECIPIENTS` | Optional comma-separated, case-insensitive recipient allowlist for sandbox testing |
+| `CRM_OVERDUE_REMINDERS_ENABLED` | Set to `true` after applying the reminder migration and testing SES. Defaults to off |
+| `CRM_OVERDUE_FALLBACK_EMAIL` | Optional shared staff inbox for overdue inquiries without an active Admin or Editor owner |
 | `AWS_REGION` | SES region; defaults to `ap-southeast-2` |
 | `FIELD_PHOTO_STORAGE` | `local` for local development or `s3` for S3 |
 | `S3_BUCKET_NAME`, `S3_REGION` | Required when photo storage uses S3 |
+
+Apply `database/sql/add-crm-overdue-reminders.sql` after the existing Lite CRM
+and operational settings migrations before enabling the reminder job. The job
+runs at server startup and hourly thereafter. It uses the Admin Settings
+response deadline (five business days by default, Monday through Friday in
+Solomon Islands time) and matches the Relationships overdue flag. It sends to
+the active owner or configured fallback inbox. Without either, the inquiry
+stays in the queue. Enabling the job can send reminders for existing overdue
+inquiries on its first run. Failed sends are retried on later sweeps. The
+timestamp records SES acceptance, not inbox delivery.
+
+For controlled SES sandbox testing, set the allowlist to verified test inboxes
+and use a single Beanstalk instance and Node process. When the variable is
+present the app spaces CRM send attempts by at least one second per process.
+An empty value blocks all CRM recipients. Remove the variable to restore normal
+recipient handling after leaving the sandbox. SES acceptance logs contain the
+message ID, with no recipient, subject, or body.
 
 Do not add long-lived AWS access keys to `.env.local` or source code. In AWS, use an instance or workload role with least-privilege permissions.
 

@@ -605,14 +605,17 @@ router.post("/contact", async (req, res) => {
     const acknowledgementBody = appendSignature(renderEmailTemplate(operationalSettings.inquiryAckBody, {
       ...templateValues
     }), operationalSettings.crmEmailSignature);
-    const [acknowledgementSent] = await Promise.all([
+    const [acknowledgement, assignment] = await Promise.allSettled([
       sendCrmEmail(email, acknowledgementSubject, acknowledgementBody),
       sendCrmEmail(owner?.email, renderEmailTemplate(operationalSettings.ownerAssignmentSubject, templateValues),
         appendSignature(renderEmailTemplate(operationalSettings.ownerAssignmentBody, {
           ...templateValues
         }), operationalSettings.crmEmailSignature))
     ]);
-    if (acknowledgementSent) {
+    if (acknowledgement.status === "rejected" || assignment.status === "rejected") {
+      console.error("Post-submission CRM email task failed");
+    }
+    if (acknowledgement.status === "fulfilled" && acknowledgement.value) {
       try {
         await db("inquiry_emails").insert({
           inquiry_id: inquiryId, email_direction: "outbound", email_from: process.env.CRM_EMAIL_FROM,

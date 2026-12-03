@@ -352,6 +352,9 @@ ALTER TABLE public.media_consent
     ADD COLUMN IF NOT EXISTS photo_expected BOOLEAN,
     ADD COLUMN IF NOT EXISTS photo_deleted_at TIMESTAMPTZ;
 
+-- add-crm-overdue-reminders.sql
+ALTER TABLE public.inquiries
+    ADD COLUMN IF NOT EXISTS overdue_reminder_sent_at TIMESTAMPTZ;
 -- Project photos uploaded by administrators from the project create/edit form.
 CREATE TABLE IF NOT EXISTS project_photos (
     photo_id SERIAL PRIMARY KEY,
