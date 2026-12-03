@@ -376,9 +376,6 @@
     };
     const drafts = readDrafts().filter((item) => item.id !== id);
     drafts.unshift(draft);
-    saveButton.disabled = true;
-    submitButton.disabled = true;
-    saveButton.textContent = submitting ? "Submitting…" : "Saving…";
     try {
       await photoRestorePromise;
       draft.hasPhoto = !photoWasRemoved && (Boolean(photoInput.files.length) || Boolean(compressedPhoto) || savedPhotoExists);
@@ -399,35 +396,6 @@
       url.searchParams.set("draftId", id);
       window.history.replaceState({}, "", url);
 
-      if (submitting) {
-        const photoRecord = savedPhotoExists ? await getPhoto(id) : null;
-        const photoData = photoRecord?.blob ? await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result || ""));
-          reader.onerror = () => reject(new Error("The photo could not be prepared for upload."));
-          reader.readAsDataURL(photoRecord.blob);
-        }) : "";
-        const response = await fetch("/field/entries", {
-          method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            submissionId: id, projectId: fields.project.value, entryType: fields.entryType.value,
-            entryDate: fields.entryDate.value, peopleServed: fields.peopleServed.value,
-            employeesCount: fields.employeesCount.value, hoursWorked: fields.hoursWorked.value,
-            monthlyRevenue: fields.monthlyRevenue.value, fieldNote: fields.fieldNote.value.trim(), photoData,
-            consent: consentInput.checked, consentName: consentNameInput.value.trim(),
-            consentDate: consentDateInput.value, isMinor: consentMinorInput.checked,
-            guardianName: guardianNameInput.value.trim()
-          })
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok || result.ok !== true) throw new Error(result.error || "The entry could not be submitted.");
-        writeDrafts(readDrafts().filter((item) => item.id !== id));
-        if (savedPhotoExists) await removePhoto(id);
-        message.classList.remove("error");
-        message.textContent = `Entry #${result.entryId} was submitted for review.`;
-        window.location.assign("/field/entries");
-        return;
-      }
       saveButton.textContent = "Save changes";
       message.classList.remove("error");
       message.textContent = savedPhotoExists
