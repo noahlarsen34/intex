@@ -3,7 +3,7 @@
   <% const reportsNavActive = typeof reportsActive !== 'undefined' && reportsActive; %>
   <% const currentStaffRole = typeof staffRole !== 'undefined' ? staffRole : (typeof staffProfile !== 'undefined' ? staffProfile.role_name : undefined); %>
   <div class="brand brand-light admin-brand" aria-label="SR&amp;C Admin portal">
-    <img class="admin-brand-logo" src="/images/brand/logo-full.svg" alt="" aria-hidden="true"><span><b>SR&amp;C</b><small>Admin portal</small></span>
+    <img class="admin-brand-logo" src="/images/brand/logo-full.svg" alt="Solomon Rise and Care logo"><span><b>SR&amp;C</b><small>Admin portal</small></span>
   </div>
   <nav aria-label="Admin navigation">
     <a href="/admin"<% if (!projectsNavActive && !reportsNavActive && !(typeof settingsActive !== 'undefined' && settingsActive) && !(typeof contentActive !== 'undefined' && contentActive) && !(typeof staffAccountsActive !== 'undefined' && staffAccountsActive) && !(typeof inquiriesActive !== 'undefined' && inquiriesActive) && !(typeof reviewActive !== 'undefined' && reviewActive)) { %> class="active" aria-current="page"<% } %>><span aria-hidden="true">&#9638;</span>Overview</a>
