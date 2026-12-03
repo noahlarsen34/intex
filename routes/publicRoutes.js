@@ -1,8 +1,7 @@
 const express = require("express");
-const { pages, renderPublic, pageLocals: { pillars, inquiryTypes } } = require("./aboutContent");
+const { pages, renderPublic, publishedContent, pageLocals: { pillars, inquiryTypes } } = require("./aboutContent");
 const fieldMediaStorage = require("./fieldMediaStorage");
 const { classifyInquiry } = require("./inquiryTriage");
-const { pages, renderPublic, publishedContent, pageLocals: { pillars, inquiryTypes } } = require("./aboutContent");
 const projectBriefLabels = require("./universityBriefs");
 const { loadOperationalSettings, renderEmailTemplate, appendSignature } = require("./operationalSettings");
 const { publicConsentScope, servePhoto } = require("./fieldPhoto");
@@ -421,22 +420,17 @@ router.post("/contact", async (req, res) => {
   } catch (error) {
     console.error("Gemini inquiry triage unavailable:", error.status || error.code || error.name);
   }
-  const defaultOwnerId = Number(process.env.CRM_DEFAULT_OWNER_ID);
-  const defaultOwner = Number.isInteger(defaultOwnerId) && defaultOwnerId > 0
-    ? ownerCandidates.find(candidate => candidate.user_id === defaultOwnerId) || null : null;
-  const owner = triage
-    ? ownerCandidates.find(candidate => candidate.user_id === triage.ownerId) || null
-    : defaultOwner;
-
   try {
     const operationalSettings = await loadOperationalSettings(db);
-    const { inquiryId, owner } = await db.transaction(async trx => {
-      const ownerId = operationalSettings.defaultCrmOwnerId;
-      const owner = Number.isInteger(ownerId) && ownerId > 0 && ownerId <= 2147483647
-        ? await trx("users as u").join("roles as r", "r.role_id", "u.role_id")
-          .where({ "u.user_id": ownerId, "u.is_active": true }).whereIn("r.role_name", ["Admin", "Editor"])
-          .select("u.user_id", "u.email").first()
-        : null;
+    const configuredOwnerId = operationalSettings.defaultCrmOwnerId || Number(process.env.CRM_DEFAULT_OWNER_ID);
+    const suggestedOwner = triage?.ownerId
+      ? ownerCandidates.find(candidate => candidate.user_id === triage.ownerId)
+      : null;
+    const configuredOwner = Number.isInteger(configuredOwnerId) && configuredOwnerId > 0
+      ? ownerCandidates.find(candidate => candidate.user_id === configuredOwnerId)
+      : null;
+    const owner = suggestedOwner || configuredOwner || null;
+    const inquiryId = await db.transaction(async trx => {
       const contactFields = {
         contact_first: firstName, contact_last: lastName, contact_email: email, phone: phone || null,
         organization: organization || null, org_role: role || null,

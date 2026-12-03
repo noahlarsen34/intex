@@ -40,7 +40,7 @@
     <p>Unanswered records are flagged after <%= responseSlaDays %> business days.</p>
     <% if (!rows.length) { %><p>No relationships match these filters.</p><% } else { %>
     <div class="crm-table"><table>
-      <thead><tr><th>Contact</th><th>Type and pillar</th><th>Likely value / spam</th><th>Review</th><th>Status</th><th>Owner</th><th>Received</th></tr></thead>
+      <thead><tr><th>Contact</th><th>Type and pillar</th><th>Likely value / spam</th><th>Review</th><th>Status</th><th>Owner</th><th>Received</th><th class="crm-row-actions">Action</th></tr></thead>
       <tbody>
         <% for (const row of rows) { %>
           <tr>
