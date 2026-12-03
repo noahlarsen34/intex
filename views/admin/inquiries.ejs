@@ -28,6 +28,7 @@
         <% for (const owner of owners) { %><option value="<%= owner.user_id %>" <%= filters.assigned === String(owner.user_id) ? 'selected' : '' %>><%= owner.first_name %> <%= owner.last_name %></option><% } %>
       </select></label>
       <label>Queue<select name="needs"><option value="">All records</option><option value="attention" <%= filters.needs === 'attention' ? 'selected' : '' %>>Needs attention</option></select></label>
+      <label>AI review<select name="review"><option value="">All reviews</option><option value="pending" <%= filters.review === 'pending' ? 'selected' : '' %>>Pending approval</option><option value="approved" <%= filters.review === 'approved' ? 'selected' : '' %>>Approved</option></select></label>
       <label>University brief<select name="brief"><option value="">All briefs</option>
         <% for (const brief of universityBriefs) { %><option value="<%= brief.id %>" <%= filters.brief === brief.id ? 'selected' : '' %>><%= brief.id %> · <%= brief.title %></option><% } %>
       </select></label>
@@ -39,12 +40,14 @@
     <p>Unanswered records are flagged after <%= responseSlaDays %> business days.</p>
     <% if (!rows.length) { %><p>No relationships match these filters.</p><% } else { %>
     <div class="crm-table"><table>
-      <thead><tr><th>Contact</th><th>Type and pillars</th><th>Status</th><th>Owner</th><th>Received</th><th class="crm-row-actions">Action</th></tr></thead>
+      <thead><tr><th>Contact</th><th>Type and pillar</th><th>Likely value / spam</th><th>Review</th><th>Status</th><th>Owner</th><th>Received</th><th class="crm-row-actions">Action</th></tr></thead>
       <tbody>
         <% for (const row of rows) { %>
           <tr>
             <th scope="row"><a href="<%= base %>/<%= row.inquiry_id %>"><%= row.contact_first %> <%= row.contact_last %></a><br><small><%= row.organization || row.contact_email %></small></th>
-            <td><%= row.inquiry_type %><br><small><%= row.pillars || '—' %></small><% if (row.university_brief_id) { %><br><small><strong><%= row.university_brief_id %></strong> · <%= row.university_brief_title || 'Project brief' %></small><% } %></td>
+            <td><%= row.inquiry_type %><br><small><%= row.triage_pillar === 'Basic Human Needs' ? 'Clean water & shelter' : row.triage_pillar || row.pillars || '—' %></small></td>
+            <td><%= row.triage_value || 'Unsure' %><% if (row.triage_spam) { %><br><strong class="crm-alert">Possible spam</strong><% } %></td>
+            <td><%= row.triage_review_status === 'pending' ? 'Pending approval' : row.triage_review_status === 'approved' ? 'Approved' : 'Rejected' %></td>
             <td><%= row.inquiry_status %>
               <% if (row.overdue) { %><br><strong class="crm-alert">Reply overdue</strong><% } %>
               <% if (row.followUpDue) { %><br><strong class="crm-alert">Follow-up due</strong><% } %>

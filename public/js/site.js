@@ -37,7 +37,7 @@ if (impactRequestForm) impactRequestForm.addEventListener('submit', (event) => {
   event.preventDefault();
   const values = new FormData(impactRequestForm);
   const body = ['Name: ' + values.get('name'), 'Email: ' + values.get('email'), 'Organization: ' + (values.get('organization') || 'Not provided'), 'Information requested: ' + values.get('requested'), '', values.get('message')].join('\n');
-  window.location.href = 'mailto:info@solomonrise.org?subject=' + encodeURIComponent('Impact information request') + '&body=' + encodeURIComponent(body);
+  window.location.href = 'mailto:info@solomonrise.org?subject=' + encodeURIComponent('Accountability document request') + '&body=' + encodeURIComponent(body);
 });
 
 const inquiryCountryOptions = [

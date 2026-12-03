@@ -1,5 +1,7 @@
 const express = require("express");
 const { pages, renderPublic, publishedContent, pageLocals: { pillars, inquiryTypes } } = require("./aboutContent");
+const fieldMediaStorage = require("./fieldMediaStorage");
+const { classifyInquiry } = require("./inquiryTriage");
 const projectBriefLabels = require("./universityBriefs");
 const { loadOperationalSettings, renderEmailTemplate, appendSignature } = require("./operationalSettings");
 const { publicConsentScope, servePhoto } = require("./fieldPhoto");
@@ -112,7 +114,6 @@ router.get("/our-work/:pillar", (req, res) => {
   if (!pillars.includes(pillar)) return res.status(404).render("public/not-found", { title: "Page not found" });
   return renderPublic("work-pillar", { title: pillar.replaceAll("-", " "), pillar })(req, res);
 });
-router.get("/impact-map", (_req, res) => res.redirect(301, "/impact#impact-map"));
 const businessLandingLocals = { businesses: Object.values(businessProfiles) };
 router.get("/our-businesses", renderPublic("businesses-index", businessLandingLocals));
 router.get("/our-businesses/:slug", (req, res) => {
@@ -218,7 +219,7 @@ async function getPublishedProjectSites(db) {
   return result.map(site => ({ ...site, site_id: Number(site.site_id), project_id: Number(site.project_id), latitude: Number(site.latitude), longitude: Number(site.longitude) }));
 }
 
-router.get("/impact", async (req, res, next) => {
+router.get(["/impact-map", "/projects-map"], async (req, res, next) => {
   let mapProjects = [];
   let mapSites = [];
   let mapDataState = "ready";
@@ -264,7 +265,7 @@ router.get("/impact", async (req, res, next) => {
     }
   }
 
-  return renderPublic("impact", {
+  return renderPublic("impact-map", {
     mapProjects,
     mapSites,
     publicMetrics,
@@ -273,7 +274,8 @@ router.get("/impact", async (req, res, next) => {
     googleMapsMapId: process.env.GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID"
   })(req, res);
 });
-router.get("/accountability", (_req, res) => res.redirect(301, "/impact"));
+router.get("/accountability", renderPublic("impact"));
+router.get("/impact", (_req, res) => res.redirect(301, "/accountability"));
 router.get("/get-involved", (req, res) => {
   const requestedType = String(req.query.type || "").toLowerCase();
   const selectedType = inquiryTypes.includes(requestedType) ? requestedType : "";
@@ -317,6 +319,28 @@ function allowInquiry(key, limit) {
     inquiryAttempts.set(key, entry);
   }
   return ++entry.count <= limit;
+}
+
+async function getApprovedTriageCorrections(db) {
+  const result = await db.raw(`
+    WITH latest AS (
+      SELECT DISTINCT ON (t.inquiry_id, t.field_name)
+        t.field_name, t.suggested_value, t.final_value
+      FROM inquiry_triage_override_logs AS t
+      JOIN inquiries AS i ON i.inquiry_id = t.inquiry_id
+      WHERE i.ai_triage_status = 'completed'
+        AND i.triage_review_status = 'approved'
+      ORDER BY t.inquiry_id, t.field_name, t.overridden_at DESC, t.override_id DESC
+    )
+    SELECT field_name, suggested_value, final_value, COUNT(*)::int AS corrections
+    FROM latest
+    WHERE suggested_value IS DISTINCT FROM final_value
+    GROUP BY field_name, suggested_value, final_value
+    HAVING COUNT(*) >= 2
+    ORDER BY corrections DESC, field_name
+    LIMIT 5
+  `);
+  return result.rows;
 }
 
 router.post("/contact", async (req, res) => {
@@ -375,7 +399,7 @@ router.post("/contact", async (req, res) => {
             ? "Choose a valid giving range when selecting funding."
             : typeKey === "university" && (!universityName || !universityProgram)
               ? "Please enter your university and program." : "";
-  const sourcePages = ["/", "/get-involved", "/impact", "/our-work", "/university-projects", "/our-businesses", "/about"];
+  const sourcePages = ["/", "/get-involved", "/accountability", "/impact-map", "/projects-map", "/our-work", "/university-projects", "/our-businesses", "/about"];
   const sourcePage = sourcePages.includes(text(body.source_page, 255)) ? text(body.source_page, 255) : "/contact";
   const renderError = (status, message) => {
     res.status(status);
@@ -396,15 +420,40 @@ router.post("/contact", async (req, res) => {
   const db = req.app.locals.db;
   if (!db) return renderError(503, "Inquiry submission is temporarily unavailable. Please try again later.");
 
+  let ownerCandidates = [];
+  let triage = null;
+  const [ownerResult, correctionResult] = await Promise.allSettled([
+    db("users as u").join("roles as r", "r.role_id", "u.role_id")
+      .where("u.is_active", true).whereIn("r.role_name", ["Admin", "Editor"])
+      .select("u.user_id", "u.first_name", "u.last_name", "u.email", "r.role_name").orderBy("u.first_name"),
+    process.env.GEMINI_API_KEY ? getApprovedTriageCorrections(db) : Promise.resolve([])
+  ]);
+  if (ownerResult.status === "fulfilled") ownerCandidates = ownerResult.value;
+  else console.error("Inquiry owner candidates unavailable:", ownerResult.reason?.code || ownerResult.reason?.name || "unknown");
+  const corrections = correctionResult.status === "fulfilled" ? correctionResult.value : [];
+  if (correctionResult.status === "rejected") {
+    console.error("Inquiry triage feedback unavailable:", correctionResult.reason?.code || correctionResult.reason?.name || "unknown");
+  }
+  try {
+    triage = await classifyInquiry({
+      message, selectedType: inquiryTypes[typeKey], selectedPillars: pillars.map(value => pillarNames[value]),
+      supportTypes: supportTypes.map(value => supportNames[value]), givingRange: needsGivingRange ? givingRange : "",
+      universityProgram: typeKey === "university" ? universityProgram : "", owners: ownerCandidates, corrections
+    });
+  } catch (error) {
+    console.error("Gemini inquiry triage unavailable:", error.status || error.code || error.name);
+  }
   try {
     const operationalSettings = await loadOperationalSettings(db);
-    const { inquiryId, owner } = await db.transaction(async trx => {
-      const ownerId = operationalSettings.defaultCrmOwnerId;
-      const owner = Number.isInteger(ownerId) && ownerId > 0 && ownerId <= 2147483647
-        ? await trx("users as u").join("roles as r", "r.role_id", "u.role_id")
-          .where({ "u.user_id": ownerId, "u.is_active": true }).whereIn("r.role_name", ["Admin", "Editor"])
-          .select("u.user_id", "u.email").first()
-        : null;
+    const configuredOwnerId = operationalSettings.defaultCrmOwnerId || Number(process.env.CRM_DEFAULT_OWNER_ID);
+    const suggestedOwner = triage?.ownerId
+      ? ownerCandidates.find(candidate => candidate.user_id === triage.ownerId)
+      : null;
+    const configuredOwner = Number.isInteger(configuredOwnerId) && configuredOwnerId > 0
+      ? ownerCandidates.find(candidate => candidate.user_id === configuredOwnerId)
+      : null;
+    const owner = suggestedOwner || configuredOwner || null;
+    const inquiryId = await db.transaction(async trx => {
       const contactFields = {
         contact_first: firstName, contact_last: lastName, contact_email: email, phone: phone || null,
         organization: organization || null, org_role: role || null,
@@ -418,6 +467,10 @@ router.post("/contact", async (req, res) => {
       }
       const [inquiry] = await trx("inquiries").insert({
         contact_id: contact.contact_id, inquiry_type: inquiryTypes[typeKey],
+        triage_pillar: triage?.pillar || pillarNames[pillars[0]],
+        triage_value: triage?.value || "Unsure", triage_spam: triage?.spam ?? false,
+        ai_triage_status: triage ? "completed" : "unavailable",
+        triage_review_status: "pending",
         giving_range: needsGivingRange ? givingRange : null,
         university_name: typeKey === "university" ? universityName : null,
         university_program: typeKey === "university" ? universityProgram : null,
@@ -431,7 +484,7 @@ router.post("/contact", async (req, res) => {
       await trx("inquiry_support_types").insert(supportTypes.map(value => ({
         inquiry_id: inquiry.inquiry_id, support_type: supportNames[value]
       })));
-      return { inquiryId: inquiry.inquiry_id, owner };
+      return inquiry.inquiry_id;
     });
     const templateValues = { inquiry_id: inquiryId, contact_name: `${firstName} ${lastName}` };
     const acknowledgementSubject = renderEmailTemplate(operationalSettings.inquiryAckSubject, templateValues);

@@ -14,6 +14,6 @@
   background: var(--white);
 }
 .staff-name-fields input { margin-top: .4rem; }
-.staff-message { border-left: 3px solid var(--ocean, #195c78); padding: .6rem 1rem; background: var(--white); }
+.staff-message { border-left: 3px solid var(--ocean, var(--blue)); padding: .6rem 1rem; background: var(--white); }
 .staff-actions { display: flex; align-items: start; flex-wrap: wrap; gap: .75rem; }
 .staff-actions summary { padding: .55rem 0; cursor: pointer; color: var(--blue); }

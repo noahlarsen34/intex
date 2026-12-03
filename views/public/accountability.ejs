@@ -1,37 +1,14 @@
-<%# /accountability route: publish financial and governance information within the shared public shell. %>
+<%# Accountability page: reporting, approval, governance, and document requests. %>
 <%- include('../partials/public-header', { impactPage: true }) %>
 <%- include('../partials/content-preview') %>
-<% const publicMapProjects = typeof mapProjects === 'undefined' ? [] : mapProjects; %>
-<% const publicMapSites = typeof mapSites === 'undefined' ? [] : mapSites; %>
-<% const projectMapState = typeof mapDataState === 'string' ? mapDataState : 'no-published-projects'; %>
-<% const mapLocations = [...new Set(publicMapProjects.map(project => String(project.location || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)); %>
-<% const mapPillars = [...new Set(publicMapProjects.map(project => String(project.pillar_name || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)); %>
 <div class="impact-page-content">
-<header class="impact-hero">
-  <img class="impact-hero-image" src="/images/home/well.webp" alt="" fetchpriority="high">
-  <div class="impact-hero-copy">
-    <span class="eyebrow eyebrow-light"><%= content.impactAccountability %></span>
-    <h1><%= content.clearWorkAccountableResults %></h1>
-    <p><%= content.publicProjectInformationIsPublished %></p>
-    <span class="approval-note"><span aria-hidden="true">✓</span> <%= content.publicUpdatesAreReviewedBefore %></span>
-  </div>
-</header>
-<section class="impact-metric-strip" aria-label="Reported program impact">
-  <div class="impact-hero-stats">
-    <article><span><%= content.childrenKeptInSchool %></span><strong><%= content.metric977 %></strong><small><%= content.reportedIn2026 %></small></article>
-    <article><span><%= content.washStationsBuilt %></span><strong><%= content.metric105 %></strong><small><%= content.metric450PeopleServed %></small></article>
-    <article><span><%= content.localEmployees %></span><strong><%= content.metric110 %></strong><small><%= content.reportedIn2026 %></small></article>
-    <article><span><%= content.yearsOfService %></span><strong>—</strong><small><%= content.notYetPublished %></small></article>
-  </div>
-</section>
-<section id="impact-map" class="impact-map-section section-pad">
-  <div class="section-heading"><span class="eyebrow"><%= content.exploreTheWork %></span><h2><%= content.impactAcrossTheSolomonIslands %></h2><p>Select a project marker to view its public details. Locations appear after an administrator publishes the project profile and its reviewed coordinates.</p></div>
-  <div class="map-trust-note"><span aria-hidden="true">✓</span><p>Project profiles and locations are published after administrative review. Impact figures use approved field reports, and photos appear only when the associated media consent is current.</p></div>
-  <div class="impact-map-layout">
-    <div class="impact-map-column">
-      <div class="islands-map" id="impact-google-map" role="region" aria-label="Interactive map of published SR&amp;C project locations" data-api-key="<%= typeof googleMapsApiKey === 'string' ? googleMapsApiKey : '' %>" data-map-id="<%= typeof googleMapsMapId === 'string' ? googleMapsMapId : 'DEMO_MAP_ID' %>" data-data-state="<%= projectMapState %>">
-        <p class="map-status" id="impact-map-status" role="status" aria-live="polite"></p>
-      </div>
+  <header class="impact-hero">
+    <img class="impact-hero-image" src="/images/home/well.webp" alt="" fetchpriority="high">
+    <div class="impact-hero-copy">
+      <span class="eyebrow eyebrow-light">Accountability</span>
+      <h1><%= content.clearWorkAccountableResults %></h1>
+      <p>See how project reports are submitted and reviewed, what information is currently available, and how to request supporting documents.</p>
+      <a class="button button-yellow" href="/projects-map">Explore the Impact Map</a>
     </div>
     <aside class="map-project-detail" aria-label="Browse and filter map projects">
       <div class="map-project-browser-heading"><span class="eyebrow">Browse projects</span><h3>Projects on the map</h3><p id="map-project-count" role="status" aria-live="polite"><%= publicMapProjects.length ? `Showing all ${publicMapProjects.length} projects` : 'No published projects yet' %></p></div>

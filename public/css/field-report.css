@@ -25,7 +25,7 @@
 .entry-consent-field legend { padding: 0 .2rem; color: var(--field-ink); font-size: .78rem; font-weight: 700; }
 .entry-consent-field > label:not(.report-field) { display: flex; align-items: flex-start; gap: .55rem; color: var(--field-ink); font-size: .76rem; line-height: 1.45; }
 .entry-consent-field input[type="checkbox"] { width: 20px; height: 20px; flex: 0 0 20px; margin: 0; accent-color: var(--field-teal); }
-.report-field select:focus, .report-field input:focus, .report-field textarea:focus { outline: 3px solid rgba(8, 97, 125, .18); border-color: var(--field-teal); }
+.report-field select:focus, .report-field input:focus, .report-field textarea:focus { outline: 3px solid color-mix(in srgb, var(--blue) 18%, transparent); border-color: var(--field-teal); }
 .report-form-message { min-height: 1.1em; margin: 0; color: var(--field-green); font-size: .75rem; line-height: 1.4; }
 .report-form-message.error { color: #a33a30; }
 .entry-completion-indicator { display: flex; align-items: center; gap: .45rem; margin: 0; padding: .65rem .75rem; border-radius: 7px; font-size: .78rem; font-weight: 750; }
@@ -46,4 +46,4 @@
 .report-delete-button { min-height: 44px; border: 1px solid #a33a30; border-radius: 7px; background: #fff; color: #a33a30; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
 .report-delete-button[hidden] { display: none; }
 .report-cancel-link { display: flex; min-height: 42px; align-items: center; justify-content: center; color: var(--field-muted); font-size: .78rem; text-decoration: none; }
-.report-save-button:focus-visible, .report-delete-button:focus-visible, .report-cancel-link:focus-visible, .field-back-link:focus-visible { outline: 3px solid #e2b949; outline-offset: 2px; }
+.report-save-button:focus-visible, .report-delete-button:focus-visible, .report-cancel-link:focus-visible, .field-back-link:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }

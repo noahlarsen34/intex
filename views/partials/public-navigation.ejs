@@ -9,14 +9,25 @@
       <span class="brand-name"><%= chrome.brand %></span>
     </a>
     <nav class="mainnav" id="main-navigation" aria-label="Main navigation">
-      <a href="/about"<% if (activePath === '/about') { %> aria-current="page"<% } %>><%= chrome.about %></a>
-      <a href="/our-work"<% if (activePath.startsWith('/our-work')) { %> aria-current="page"<% } %>><%= chrome.work %></a>
-      <a href="/impact"<% if (activePath === '/impact' || activePath === '/impact-map' || activePath === '/accountability') { %> aria-current="page"<% } %>><%= chrome.impact %></a>
-      <a href="/our-businesses"<% if (activePath.startsWith('/our-businesses')) { %> aria-current="page"<% } %>><%= chrome.businesses %></a>
-      <a href="/university-projects"<% if (activePath === '/university-projects') { %> aria-current="page"<% } %>><%= chrome.universities %></a>
+      <div class="nav-dropdown<% if (activePath === '/about' || activePath === '/accountability' || activePath === '/impact') { %> is-active<% } %>">
+        <button class="nav-dropdown-toggle" type="button" aria-expanded="false">About us</button>
+        <div class="nav-dropdown-menu">
+          <a href="/about"<% if (activePath === '/about') { %> aria-current="page"<% } %>>Our Story</a>
+          <a href="/accountability"<% if (activePath === '/accountability' || activePath === '/impact') { %> aria-current="page"<% } %>>Accountability</a>
+        </div>
+      </div>
+      <div class="nav-dropdown<% if (activePath.startsWith('/our-work') || activePath.startsWith('/our-businesses') || activePath === '/impact-map' || activePath === '/projects-map') { %> is-active<% } %>">
+        <button class="nav-dropdown-toggle" type="button" aria-expanded="false"><%= chrome.work %></button>
+        <div class="nav-dropdown-menu">
+          <a href="/our-work"<% if (activePath.startsWith('/our-work')) { %> aria-current="page"<% } %>>Projects</a>
+          <a href="/our-businesses"<% if (activePath.startsWith('/our-businesses')) { %> aria-current="page"<% } %>>Businesses Created</a>
+          <a href="/projects-map"<% if (activePath === '/impact-map' || activePath === '/projects-map') { %> aria-current="page"<% } %>>Impact Map</a>
+        </div>
+      </div>
+      <a href="/university-projects"<% if (activePath === '/university-projects') { %> aria-current="page"<% } %>>University Projects</a>
     </nav>
     <div class="header-actions">
-      <a href="/get-involved" class="btn btn-accent"><%= chrome.involvement %></a>
+      <a href="/get-involved" class="btn btn-accent">Get Involved</a>
       <button class="menu-toggle" type="button" aria-controls="main-navigation" aria-expanded="false" aria-label="Open navigation"><%= chrome.menu %></button>
     </div>
   </div>
