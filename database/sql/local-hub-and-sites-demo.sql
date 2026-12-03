@@ -1,5 +1,5 @@
 -- LOCAL DEVELOPMENT ONLY. Creates sample reusable hubs and WASH station sites.
--- Run after setup.sql and migrations 001, 002, 003, and add-public-impact-map.sql.
+-- Run after setup.sql and migrations 001 through 006, and add-public-impact-map.sql.
 -- Never run this synthetic data seed against a shared or production database.
 BEGIN;
 
