@@ -64,6 +64,8 @@ app.get("/admin", async (req, res) => {
     .where({ "users.user_id": staffId, "users.is_active": true })
     .first("users.first_name", "users.last_name", "users.email", "roles.role_name");
   if (!profile) return res.redirect(303, "/login");
+  let dashboardCounts = null, recentSubmissions = [], projects = [], unassignedNewInquiries = null, dashboardError = null;
+  try {
   let projects = [], projectListError = null;
   try {
     projects = await db("field_project_assignments as a")
