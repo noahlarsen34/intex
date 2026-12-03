@@ -5,7 +5,7 @@
 <header class="topbar site-topbar">
   <div class="wrap row between">
     <a href="/" class="row gap brand" aria-label="Solomon Rise &amp; Care Association home">
-      <img class="logo" src="/images/brand/logo-full.svg" alt="" aria-hidden="true">
+      <img class="logo" src="/images/brand/logo-full.svg" alt="Solomon Rise and Care logo">
       <span class="brand-name"><%= chrome.brand %></span>
     </a>
     <nav class="mainnav" id="main-navigation" aria-label="Main navigation">
@@ -27,8 +27,8 @@
       <a href="/university-projects"<% if (activePath === '/university-projects') { %> aria-current="page"<% } %>>University Projects</a>
     </nav>
     <div class="header-actions">
+      <button class="menu-toggle" type="button" aria-controls="main-navigation" aria-expanded="false" aria-label="Open navigation"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16" /></svg><span><%= chrome.menu %></span></button>
       <a href="/get-involved" class="btn btn-accent">Get Involved</a>
-      <button class="menu-toggle" type="button" aria-controls="main-navigation" aria-expanded="false" aria-label="Open navigation"><%= chrome.menu %></button>
     </div>
   </div>
 </header>
