@@ -1,7 +1,40 @@
 const express = require("express");
 const { pages, renderPublic, pageLocals: { pillars, inquiryTypes } } = require("./aboutContent");
+const fieldMediaStorage = require("./fieldMediaStorage");
 
 const router = express.Router();
+
+router.get("/field-media/:mediaId", async (req, res) => {
+  const db = req.app.locals.db;
+  const mediaId = /^\d+$/.test(req.params.mediaId) ? Number(req.params.mediaId) : 0;
+  if (!db || !mediaId) return res.sendStatus(404);
+
+  try {
+    const media = await db("media_consent as m")
+      .join("field_entries as e", "e.entry_id", "m.entry_id")
+      .where({
+        "m.media_id": mediaId,
+        "m.consent_given": true,
+        "e.review_status": "approved"
+      })
+      .whereNull("m.withdrawn_at")
+      .first("m.storage_key", "m.file_content_type");
+    if (!media?.storage_key) return res.sendStatus(404);
+
+    const stream = fieldMediaStorage.createReadStream(media.storage_key);
+    res.set({ "Content-Type": media.file_content_type || "image/jpeg", "Cache-Control": "no-store" });
+    stream.on("error", error => {
+      console.error("Approved field photo read failed:", error.code || error.name);
+      if (!res.headersSent) res.sendStatus(404);
+      else res.destroy(error);
+    });
+    stream.pipe(res);
+  } catch (error) {
+    console.error("Approved field photo lookup failed:", error.code || error.name);
+    res.sendStatus(503);
+  }
+});
+
 const businessProfiles = {
   "cafe-and-shave-ice": {
     slug: "cafe-and-shave-ice", name: "Café and shave ice shop", category: "SR&C pilot business",
@@ -112,6 +145,8 @@ async function getPublicImpactProjects(db) {
       JOIN field_entries AS e ON e.entry_id = m.entry_id
       WHERE e.project_id = p.project_id
         AND e.review_status = 'approved'
+        AND m.consent_given = TRUE
+        AND m.file_url IS NOT NULL
         AND m.withdrawn_at IS NULL
       ORDER BY e.entry_date DESC, e.submitted_at DESC, m.media_num
       LIMIT 1

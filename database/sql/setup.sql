@@ -163,8 +163,12 @@ CREATE TABLE media_consent (
     media_id SERIAL PRIMARY KEY,
     entry_id INT NOT NULL REFERENCES field_entries(entry_id) ON DELETE CASCADE,
     media_num INT NOT NULL,
-    file_url TEXT NOT NULL,
+    file_url TEXT,
+    storage_key TEXT,
+    file_content_type VARCHAR(100),
+    file_size_bytes INTEGER,
     caption TEXT,
+    consent_given BOOLEAN NOT NULL,
     consenter_name VARCHAR(100) NOT NULL,
     is_minor BOOLEAN NOT NULL DEFAULT FALSE,
     guardian_name VARCHAR(100),
@@ -176,6 +180,10 @@ CREATE TABLE media_consent (
         is_minor = FALSE OR (guardian_name IS NOT NULL AND LENGTH(TRIM(guardian_name)) > 0)
     )
 );
+
+CREATE UNIQUE INDEX uq_media_consent_storage_key
+    ON media_consent (storage_key)
+    WHERE storage_key IS NOT NULL;
 
 -- ============================================================================
 -- Seed Data for Lookup Tables & Initial Test Accounts

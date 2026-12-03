@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#195C78">
+  <title>Saved drafts | SR&amp;C Field</title>
+  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/field-home.css">
+  <style>
+    :root { color-scheme: light; font-family: Arial, sans-serif; background: #f7f5ed; color: #26363a; }
+    body { margin: 0; padding: 1rem 1rem 6rem; }
+    main { width: min(100%, 34rem); margin: 0 auto; }
+    header { padding: .75rem 0 1.2rem; }
+    h1 { margin: 0; font-size: 1.35rem; }
+    header small, .field-offline-entry-note { color: #657276; font-size: .78rem; }
+    h2 { font-size: 1rem; }
+    .field-section-heading { display: flex; align-items: center; justify-content: space-between; }
+    .reports-feed { display: grid; }
+    .report-feed-card { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: .65rem; padding: .75rem 0; border-bottom: 1px solid #dce3e1; color: inherit; text-decoration: none; }
+    .report-feed-icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 50%; background: #d7e2e3; }
+    .report-feed-copy { display: grid; gap: .25rem; min-width: 0; }
+    .report-feed-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .report-feed-copy span, .report-feed-meta, .field-reports-empty { color: #657276; font-size: .72rem; }
+    .report-feed-meta { display: grid; justify-items: end; gap: .25rem; }
+    .report-feed-completion.complete { color: #246b43; }
+    .report-feed-completion.incomplete { color: #963f38; }
+    .report-feed-status.pending { color: #755c21; }
+    .field-connectivity-strip { display: flex; align-items: center; gap: .4rem; margin: .5rem 0; font-size: .68rem; }
+    .field-connectivity-dot { width: 8px; height: 8px; border-radius: 50%; background: #bd514b; }
+    .field-connectivity-strip[data-state="online"] .field-connectivity-dot { background: #34734e; }
+    .field-connectivity-strip[data-state="unavailable"] .field-connectivity-dot { background: #d19b35; }
+    .field-offline-entry-note { line-height: 1.5; }
+    .field-fab { position: fixed; right: 1rem; bottom: 1rem; padding: .85rem 1rem; border-radius: .5rem; background: #195c78; color: #fff; font-weight: 700; text-decoration: none; box-shadow: 0 3px 12px #26363a30; }
+  </style>
+</head>
+<body class="field-page">
+  <main class="field-app field-home-app field-entries-app">
+    <div class="field-connectivity-strip" data-field-connectivity role="status" aria-live="polite">
+      <span class="field-connectivity-dot" aria-hidden="true"></span>
+      <strong data-connection-label>Offline</strong>
+      <small data-connection-detail>Drafts stay saved on this device.</small>
+    </div>
+    <header class="field-header field-home-header">
+      <img class="field-logo" src="/images/brand/logo-full@2x.png" alt="Solomon Rise &amp; Care Association">
+      <div class="field-heading-copy">
+        <h1>Saved drafts</h1>
+        <small>Offline · saved on this device</small>
+      </div>
+    </header>
+    <section class="field-section field-entries-section" aria-labelledby="offline-drafts-heading">
+      <div class="field-section-heading field-entries-title">
+        <h2 id="offline-drafts-heading">Not yet synced</h2>
+        <span data-draft-entry-count>0</span>
+      </div>
+      <div class="reports-feed" data-draft-entries>
+        <p class="field-reports-empty" data-draft-empty>No saved drafts on this device.</p>
+      </div>
+      <p class="field-offline-entry-note">Completed drafts upload automatically when the app reconnects.</p>
+    </section>
+    <a class="field-fab" href="/field/new-entry"><span aria-hidden="true">＋</span> New entry</a>
+  </main>
+  <script src="/js/field-entry-store.js" defer></script>
+  <script src="/js/field-drafts.js" defer></script>
+  <script src="/js/field-sync.js" defer></script>
+</body>
+</html>
