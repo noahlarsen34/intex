@@ -60,7 +60,7 @@
     if (!visible.some(entry => entry.id === selectedId)) selectedId = visible[0]?.id;
     list.innerHTML = visible.length ? visible.map(entry => `
       <article class="submission-card ${entry.id === selectedId ? "selected" : ""}" id="submission-${esc(entry.id)}">
-        <div class="submission-thumb ${entry.type.includes("Business") ? "thumb-business" : entry.type.includes("story") || entry.type.includes("Story") ? "thumb-home" : entry.type.includes("People") ? "thumb-school" : "thumb-water"}" aria-hidden="true"><span>${esc(entry.label)}</span></div>
+        <div class="submission-thumb ${entry.type.includes("Business") ? "thumb-business" : entry.type.includes("story") || entry.type.includes("Story") ? "thumb-home" : entry.type.includes("People") ? "thumb-school" : "thumb-water"}" aria-hidden="true">${entry.hasPhoto ? `<img src="/admin/field-review/${encodeURIComponent(entry.id)}/photo" alt="" loading="lazy">` : ""}<span>${esc(entry.label)}</span></div>
         <div class="submission-copy"><div class="submission-kicker"><span class="content-type">${esc(entry.type)}</span>${entry.consent ? `<span class="consent-status ${entry.consent === "Recorded" ? "consent-check" : "consent-missing"}">${esc(entry.consent === "Recorded" ? "Consent recorded" : "Consent needs checking")}</span>` : ""}</div>
           <h2>${esc(entry.title)}</h2><p class="submission-project">${esc(entry.project)} <span>&middot;</span> ${esc(entry.location)}</p><p class="submission-summary">${esc(entry.summary)}</p><div class="submission-meta"><span>Submitted by ${esc(entry.submittedBy)}</span><span>${esc(entry.submitted)}</span></div>
           ${entry.requestNote ? `<p class="followup-note"><strong>Changes requested:</strong> ${esc(entry.requestNote)}</p>` : ""}</div>
