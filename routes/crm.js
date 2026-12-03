@@ -1,6 +1,7 @@
 const router = require("express").Router();
 const { randomBytes } = require("node:crypto");
 const { sendCrmEmail } = require("./crmEmail");
+const universityBriefs = require("./universityBriefs");
 
 const types = ["Donor", "Funder", "University", "Business", "Volunteer/Mentor", "Other"];
 const statuses = ["New", "Contacted", "In conversation", "Partner/Donor", "Closed"];
@@ -52,10 +53,11 @@ router.use((req, res, next) => {
 
 async function inbox(req, res, exportCsv = false) {
   const db = req.app.locals.db;
-  const filters = Object.fromEntries(["type", "status", "pillar", "assigned", "q", "needs"].map(key => [key, text(req.query[key], 150)]));
+  const filters = Object.fromEntries(["type", "status", "pillar", "assigned", "q", "needs", "brief"].map(key => [key, text(req.query[key], 150)]));
   const query = records(db).orderBy("i.submitted_at", "desc");
   if (types.includes(filters.type)) query.where("i.inquiry_type", filters.type);
   if (statuses.includes(filters.status)) query.where("i.inquiry_status", filters.status);
+  if (universityBriefs.some(brief => brief.id === filters.brief)) query.where("i.university_brief_id", filters.brief);
   if (filters.assigned === "unassigned") query.whereNull("i.assigned_owner_id");
   else if (id(filters.assigned)) query.where("i.assigned_owner_id", id(filters.assigned));
   if (id(filters.pillar)) query.whereExists(db("inquiry_pillars").whereRaw("inquiry_id = i.inquiry_id").where("pillar_id", id(filters.pillar)));
@@ -63,6 +65,7 @@ async function inbox(req, res, exportCsv = false) {
   const today = day.format(new Date());
   let rows = (await query).map(row => ({
     ...row,
+    university_brief_title: universityBriefs.find(brief => brief.id === row.university_brief_id)?.title || "",
     overdue: !row.first_response_at && !["Closed", "Partner/Donor"].includes(row.inquiry_status) && responseDue(row.submitted_at) < today,
     followUpDue: row.inquiry_status !== "Closed" && row.follow_up_date && row.follow_up_date <= today
   }));
@@ -75,14 +78,16 @@ async function inbox(req, res, exportCsv = false) {
       return '"' + str.replaceAll('"', '""') + '"';
     };
     const data = rows.map(row => [row.contact_first, row.contact_last, row.contact_email, row.organization,
-      row.inquiry_type, row.inquiry_status, row.pillars, row.assigned_name, row.submitted_at.toISOString(), row.message]);
+      row.inquiry_type, row.university_brief_id, row.university_brief_title, row.inquiry_status,
+      row.pillars, row.assigned_name, row.submitted_at.toISOString(), row.message]);
     return res.attachment("srca-crm.csv").type("text/csv").send([
-      ["First name", "Last name", "Email", "Organization", "Type", "Status", "Pillars", "Owner", "Received", "Message"],
+      ["First name", "Last name", "Email", "Organization", "Type", "University brief ID", "University brief",
+        "Status", "Pillars", "Owner", "Received", "Message"],
       ...data
     ].map(row => row.map(cell).join(",")).join("\r\n"));
   }
   const [staff, pillars] = await Promise.all([owners(db), db("pillars").orderBy("pillar_name")]);
-  res.render("admin/inquiries", { title: "Relationships", rows, filters, owners: staff, pillars,
+  res.render("admin/inquiries", { title: "Relationships", rows, filters, owners: staff, pillars, universityBriefs,
     exportQuery: new URLSearchParams(filters).toString() });
 }
 
@@ -104,6 +109,7 @@ async function detail(req, res, error) {
     row ? db("inquiries").where("contact_id", row.contact_id).whereNot("inquiry_id", inquiryId)
       .select("inquiry_id", "submitted_at", "inquiry_type", "inquiry_status").orderBy("submitted_at", "desc") : []
   ]);
+  if (row) row.university_brief_title = universityBriefs.find(brief => brief.id === row.university_brief_id)?.title || "";
   res.render("admin/crm-record", { title: row ? `${row.contact_first} ${row.contact_last}` : "Add relationship",
     row, owners: staff, pillars, selected, support, notes, additional, history, error,
     dateInput: row?.follow_up_date || "" });

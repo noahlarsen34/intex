@@ -28,6 +28,9 @@
         <% for (const owner of owners) { %><option value="<%= owner.user_id %>" <%= filters.assigned === String(owner.user_id) ? 'selected' : '' %>><%= owner.first_name %> <%= owner.last_name %></option><% } %>
       </select></label>
       <label>Queue<select name="needs"><option value="">All records</option><option value="attention" <%= filters.needs === 'attention' ? 'selected' : '' %>>Needs attention</option></select></label>
+      <label>University brief<select name="brief"><option value="">All briefs</option>
+        <% for (const brief of universityBriefs) { %><option value="<%= brief.id %>" <%= filters.brief === brief.id ? 'selected' : '' %>><%= brief.id %> · <%= brief.title %></option><% } %>
+      </select></label>
       <div class="crm-actions"><button>Apply filters</button><a href="<%= base %>">Reset</a></div>
     </form>
   </section>
@@ -40,7 +43,7 @@
         <% for (const row of rows) { %>
           <tr>
             <th scope="row"><a href="<%= base %>/<%= row.inquiry_id %>"><%= row.contact_first %> <%= row.contact_last %></a><br><small><%= row.organization || row.contact_email %></small></th>
-            <td><%= row.inquiry_type %><br><small><%= row.pillars || '—' %></small></td>
+            <td><%= row.inquiry_type %><br><small><%= row.pillars || '—' %></small><% if (row.university_brief_id) { %><br><small><strong><%= row.university_brief_id %></strong> · <%= row.university_brief_title || 'Project brief' %></small><% } %></td>
             <td><%= row.inquiry_status %>
               <% if (row.overdue) { %><br><strong class="crm-alert">Reply overdue</strong><% } %>
               <% if (row.followUpDue) { %><br><strong class="crm-alert">Follow-up due</strong><% } %>

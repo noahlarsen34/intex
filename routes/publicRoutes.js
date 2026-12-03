@@ -1,5 +1,6 @@
 const express = require("express");
 const { pages, renderPublic, pageLocals: { pillars, inquiryTypes } } = require("./aboutContent");
+const projectBriefLabels = require("./universityBriefs");
 
 const router = express.Router();
 const businessProfiles = {
@@ -179,7 +180,9 @@ router.get("/contact", (req, res) => {
   // Calls to action can preselect an inquiry type through ?type=...
   const requestedType = String(req.query.type || "").toLowerCase();
   const selectedType = inquiryTypes.includes(requestedType) ? requestedType : "";
-  const showForm = req.query.step === "form" && Boolean(selectedType);
+  const requestedBrief = String(req.query.brief || "");
+  const selectedBrief = selectedType === "university" ? projectBriefLabels.find(brief => brief.id === requestedBrief) || null : null;
+  const showForm = (req.query.step === "form" || Boolean(selectedBrief)) && Boolean(selectedType);
   let sourcePage = "/contact";
   const requestedSource = String(req.query.source_page || "");
   if (["/", "/get-involved", "/impact", "/our-work", "/university-projects", "/our-businesses", "/about"].includes(requestedSource)) {
@@ -190,7 +193,7 @@ router.get("/contact", (req, res) => {
     if (sourcePage === "/contact" && referrer.host === req.get("host")) sourcePage = referrer.pathname;
   } catch {}
   return renderPublic("contact", {
-    inquiryTypes, selectedType, showForm, sourcePage,
+    inquiryTypes, selectedType, showForm, sourcePage, selectedBrief,
     submitted: req.query.submitted === "1", formError: ""
   })(req, res);
 });
@@ -245,6 +248,8 @@ router.post("/contact", async (req, res) => {
   const message = text(body.message, 10000);
   const givingRange = text(body.giving_range, 50);
   const universityProgram = text(body.university_program, 150);
+  const requestedBriefId = text(body.university_brief_id, 32);
+  const selectedBrief = typeKey === "university" ? projectBriefLabels.find(brief => brief.id === requestedBriefId) || null : null;
   const consent = body.consent_to_contact === "on";
   const newsletterOptIn = body.newsletter_opt_in === "on";
   const allowedGivingRanges = ["Under 500", "500–999", "1,000–4,999", "5,000–9,999", "10,000 or more", "Prefer not to say"];
@@ -270,7 +275,8 @@ router.post("/contact", async (req, res) => {
   const renderError = (status, message) => {
     res.status(status);
     return renderPublic("contact", {
-      selectedType, showForm: true, sourcePage, submitted: false, formError: message
+      inquiryTypes: Object.keys(inquiryTypes), selectedType, showForm: true, sourcePage, selectedBrief,
+      submitted: false, formError: message
     })(req, res);
   };
 
@@ -308,6 +314,7 @@ router.post("/contact", async (req, res) => {
         contact_id: contact.contact_id, inquiry_type: inquiryTypes[typeKey],
         giving_range: needsGivingRange ? givingRange : null,
         university_program: typeKey === "university" ? universityProgram : null,
+        university_brief_id: selectedBrief?.id || null,
         message, source_page: sourcePage, consent_to_contact: true, assigned_owner_id: owner?.user_id ?? null
       }).returning("inquiry_id");
       const selectedPillarNames = pillars.map(value => pillarNames[value]);
