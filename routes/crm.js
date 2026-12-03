@@ -16,7 +16,6 @@ const base = "/admin/inquiries";
 const text = (value, max) => typeof value === "string" ? value.trim().slice(0, max) : "";
 const id = value => /^\d+$/.test(value || "") && Number(value) <= 2147483647 ? Number(value) : null;
 const list = value => Array.isArray(value) ? value : value ? [value] : [];
-const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Guadalcanal", year: "numeric", month: "2-digit", day: "2-digit" });
 const documentTypes = ["Annual reports", "Financial summaries", "Audit records", "Charitable registration documents", "Constitution and governing documents", "Governance policies", "Impact reports", "Project information", "Other"];
 const documentReplyTemplates = Object.fromEntries(documentTypes.map(type => [type, [
   `Requested ${type.toLowerCase()} from SR&C`,
