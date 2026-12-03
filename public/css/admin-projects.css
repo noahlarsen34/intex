@@ -10,6 +10,7 @@
 .project-table th a { color: var(--blue); text-decoration: underline; text-underline-offset: .2em; }
 .project-table small { display: block; margin-top: .25rem; color: var(--muted); font-weight: 400; }
 .project-table .tag { white-space: nowrap; font-size: .78rem; }
+.project-edit-button { white-space: nowrap; text-decoration: none !important; }
 .project-breadcrumb { display: flex; flex-wrap: wrap; gap: .55rem; margin-bottom: 1.25rem; }
 .project-breadcrumb a, .admin-project-card h2 a {
   color: var(--blue);
@@ -45,3 +46,9 @@
 .admin-project-card dd { margin: 0 0 .65rem; }
 
 .project-create-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;padding:1.4rem}.project-create-form label{display:grid;gap:.4rem;font-weight:700;font-size:.85rem}.project-create-form input,.project-create-form select,.project-create-form textarea{width:100%;min-height:44px;padding:.65rem;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--charcoal);font:inherit}.project-create-form textarea{resize:vertical}.project-create-form small,.form-note{color:var(--muted);font-size:.75rem}.project-create-form .wide{grid-column:1/-1}.project-create-form .publish-check{display:flex;align-items:center;gap:.6rem}.project-create-form .publish-check input{width:18px;min-height:18px}.form-actions{display:flex;align-items:center;justify-content:space-between}.form-actions>a{color:var(--blue);text-decoration:underline}@media(max-width:650px){.project-create-form{grid-template-columns:1fr}.project-create-form .wide{grid-column:auto}}
+.project-worker-list { min-width: 0; margin: 0; padding: 1rem; border: 1px solid var(--line); border-radius: .35rem; }
+.project-worker-list legend { padding: 0 .35rem; font-weight: 700; }
+.project-worker-list > p { margin: 0 0 .75rem; }
+.project-worker-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .55rem 1rem; }
+.project-create-form .project-worker-options label { display: flex; align-items: center; gap: .55rem; font-weight: 400; }
+.project-create-form .project-worker-options input { width: 1rem; min-height: 1rem; }

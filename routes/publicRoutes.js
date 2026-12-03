@@ -255,7 +255,18 @@ router.get("/impact", async (req, res, next) => {
   })(req, res);
 });
 router.get("/accountability", (_req, res) => res.redirect(301, "/impact"));
-router.get("/get-involved", renderPublic("get-involved"));
+router.get("/get-involved", (req, res) => {
+  const requestedType = String(req.query.type || "").toLowerCase();
+  const selectedType = inquiryTypes.includes(requestedType) ? requestedType : "";
+  const requestedBrief = String(req.query.brief || "");
+  const selectedBrief = selectedType === "university" ? projectBriefLabels.find(brief => brief.id === requestedBrief) || null : null;
+  const showForm = (req.query.step === "form" || Boolean(selectedBrief)) && Boolean(selectedType);
+  if (!showForm) return renderPublic("get-involved")(req, res);
+  return renderPublic("contact", {
+    inquiryTypes, selectedType, showForm, sourcePage: "/get-involved", selectedBrief,
+    submitted: req.query.submitted === "1", formError: ""
+  })(req, res);
+});
 const projectBriefs = [
   { id: "SRCA-UNI-01", title: "Offline-First Field Data Sync & Compression Optimization", pillars: ["Job Creation", "Education"], status: "Open", disciplines: "Information Systems, Computer Science", timeline: "1 Semester", problem: "Field teams often work with intermittent connectivity, making timely and reliable data synchronization difficult. SRCA needs a lightweight approach that preserves accurate records while reducing data use.", deliverables: ["Assess current field data and connectivity workflows", "Prototype and document an offline-first sync and compression approach", "Recommend a small pilot with privacy and reliability measures"] },
   { id: "SRCA-UNI-02", title: "Solar-Powered Village Water Filtration Monitoring System", pillars: ["Basic Human Needs"], status: "Open", disciplines: "Civil or Mechanical Engineering, Environmental Science", timeline: "1–2 Semesters", problem: "Community water systems need practical ways to track filter condition and basic performance where grid power and connectivity may be limited.", deliverables: ["Define locally maintainable water quality and filter monitoring indicators", "Design a solar-powered monitoring concept and field test plan", "Provide a maintenance guide and bill of materials"] },
@@ -267,25 +278,9 @@ const universityLandingLocals = {
 };
 router.get("/university-projects", renderPublic("universities", universityLandingLocals));
 router.get("/contact", (req, res) => {
-  // Calls to action can preselect an inquiry type through ?type=...
-  const requestedType = String(req.query.type || "").toLowerCase();
-  const selectedType = inquiryTypes.includes(requestedType) ? requestedType : "";
-  const requestedBrief = String(req.query.brief || "");
-  const selectedBrief = selectedType === "university" ? projectBriefLabels.find(brief => brief.id === requestedBrief) || null : null;
-  const showForm = (req.query.step === "form" || Boolean(selectedBrief)) && Boolean(selectedType);
-  let sourcePage = "/contact";
-  const requestedSource = String(req.query.source_page || "");
-  if (["/", "/get-involved", "/impact", "/our-work", "/university-projects", "/our-businesses", "/about"].includes(requestedSource)) {
-    sourcePage = requestedSource;
-  }
-  try {
-    const referrer = new URL(req.get("referer"));
-    if (sourcePage === "/contact" && referrer.host === req.get("host")) sourcePage = referrer.pathname;
-  } catch {}
-  return renderPublic("contact", {
-    inquiryTypes, selectedType, showForm, sourcePage, selectedBrief,
-    submitted: req.query.submitted === "1", formError: ""
-  })(req, res);
+  const query = new URLSearchParams(req.query);
+  if (!query.has("source_page")) query.set("source_page", "/get-involved");
+  res.redirect(301, `/get-involved?${query.toString()}`);
 });
 const { sendCrmEmail } = require("./crmEmail");
 const inquiryAttempts = new Map();
@@ -337,6 +332,7 @@ router.post("/contact", async (req, res) => {
   const supportTypes = [...new Set(list(body.support_types))];
   const message = text(body.message, 10000);
   const givingRange = text(body.giving_range, 50);
+  const universityName = text(body.university_name, 150);
   const universityProgram = text(body.university_program, 150);
   const requestedBriefId = text(body.university_brief_id, 32);
   const selectedBrief = typeKey === "university" ? projectBriefLabels.find(brief => brief.id === requestedBriefId) || null : null;
@@ -358,7 +354,7 @@ router.post("/contact", async (req, res) => {
           ? "Choose at least one valid pillar and one type of support."
           : needsGivingRange && !allowedGivingRanges.includes(givingRange)
             ? "Choose a valid giving range when selecting funding."
-            : typeKey === "university" && !universityProgram
+            : typeKey === "university" && (!universityName || !universityProgram)
               ? "Please enter your university and program." : "";
   const sourcePages = ["/", "/get-involved", "/impact", "/our-work", "/university-projects", "/our-businesses", "/about"];
   const sourcePage = sourcePages.includes(text(body.source_page, 255)) ? text(body.source_page, 255) : "/contact";
@@ -403,6 +399,7 @@ router.post("/contact", async (req, res) => {
       const [inquiry] = await trx("inquiries").insert({
         contact_id: contact.contact_id, inquiry_type: inquiryTypes[typeKey],
         giving_range: needsGivingRange ? givingRange : null,
+        university_name: typeKey === "university" ? universityName : null,
         university_program: typeKey === "university" ? universityProgram : null,
         university_brief_id: selectedBrief?.id || null,
         message, source_page: sourcePage, consent_to_contact: true, assigned_owner_id: owner?.user_id ?? null
