@@ -1,5 +1,6 @@
 const express = require("express");
 const router = express.Router();
+const fieldMediaStorage = require("./fieldMediaStorage");
 router.use("/content", require("./aboutAdmin"));
 router.use("/users-roles", require("./staffAccounts"));
 router.use("/inquiries", require("./crm"));
@@ -145,8 +146,19 @@ router.get("/field-review/:id/photo", async (req, res) => {
   const db = req.app.locals.db;
   if (!db || !/^\d+$/.test(req.params.id)) return res.sendStatus(404);
   try {
-    const row = await db("media_consent").where({ entry_id: Number(req.params.id), media_num: 1 }).first("file_url");
-    if (!row?.file_url) return res.sendStatus(404);
+    const row = await db("media_consent").where({ entry_id: Number(req.params.id), media_num: 1 })
+      .first("file_url", "storage_key", "file_content_type");
+    if (!row || (!row.file_url && !row.storage_key)) return res.sendStatus(404);
+    if (row.storage_key) {
+      const stream = await fieldMediaStorage.createReadStream(row.storage_key);
+      res.set({ "Content-Type": row.file_content_type || "image/jpeg", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+      stream.on("error", error => {
+        console.error("Field review photo stream failed:", error.code || error.name);
+        if (!res.headersSent) res.sendStatus(404);
+        else res.destroy(error);
+      });
+      return stream.pipe(res);
+    }
     const match = row.file_url.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+=*)$/);
     if (match) {
       const image = Buffer.from(match[2], "base64");
@@ -225,13 +237,18 @@ router.post("/field-review/:id/withdraw-consent", async (req, res) => {
   if (!/^\d+$/.test(req.params.id)) return res.sendStatus(400);
   try {
     const entryId = Number(req.params.id);
-    await db.transaction(async trx => {
-      const consent = await trx("media_consent").where({ entry_id: entryId }).whereNull("withdrawn_at").first("media_id");
+    const storageKey = await db.transaction(async trx => {
+      const consent = await trx("media_consent").where({ entry_id: entryId }).whereNull("withdrawn_at").first("media_id", "storage_key");
       if (!consent) throw Object.assign(new Error("No active consent record was found."), { status: 404 });
       await trx("media_consent").where({ entry_id: entryId }).whereNull("withdrawn_at").update({ withdrawn_at: trx.fn.now() });
       await trx("field_entries").where({ entry_id: entryId }).update({ review_status: "withdrawn", review_note: "Consent withdrawn; removed from public display.", reviewed_by_user_id: user.id, reviewed_at: trx.fn.now() });
       await trx("audit_logs").insert({ user_id: user.id, action_type: "Story/photo consent withdrawn", target_table: "field_entries", target_record_id: entryId });
+      return consent.storage_key;
     });
+    if (storageKey) {
+      try { await fieldMediaStorage.remove(storageKey); }
+      catch (error) { console.error("Withdrawn field photo deletion failed:", error.code || error.name); }
+    }
     res.json({ ok: true });
   } catch (error) {
     if (error.status) return res.status(error.status).json({ error: error.message });

@@ -21,7 +21,7 @@ router.get("/field-media/:mediaId", async (req, res) => {
       .first("m.storage_key", "m.file_content_type");
     if (!media?.storage_key) return res.sendStatus(404);
 
-    const stream = fieldMediaStorage.createReadStream(media.storage_key);
+    const stream = await fieldMediaStorage.createReadStream(media.storage_key);
     res.set({ "Content-Type": media.file_content_type || "image/jpeg", "Cache-Control": "no-store" });
     stream.on("error", error => {
       console.error("Approved field photo read failed:", error.code || error.name);
