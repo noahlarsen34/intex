@@ -58,6 +58,7 @@ credentials in this README or commit `.env.local`.
    - `database/sql/extend-page-content.sql`
    - `database/sql/add-cognito-staff-identity.sql`
    - `database/sql/add-field-worker.sql`
+   - `database/sql/add-field-review-workflow.sql`
    - `database/sql/add-public-impact-map.sql`
 
    `setup.sql` already includes the Cognito, Field Worker, and field sync schema
