@@ -43,7 +43,7 @@
       <section class="field-section field-project-detail-section" aria-labelledby="summary">
         <div class="field-section-heading"><h2 id="summary">Project overview</h2></div>
         <div class="field-project-summary-card">
-          <span class="project-icon <%= project.color %>-icon" aria-hidden="true"><%= project.icon %></span>
+          <%- include('project-icon', { project, iconClass: 'project-icon' }) %>
           <dl class="field-project-overview">
             <div><dt>Pillar</dt><dd><%= project.pillar %></dd></div>
             <div><dt>Start date</dt><dd><%= projectStartDateLabel %></dd></div>
