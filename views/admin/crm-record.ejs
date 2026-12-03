@@ -9,6 +9,13 @@
     <% if (row) { %><p>Record #<%= row.inquiry_id %> · <%= row.inquiry_status %> · <a href="mailto:<%= row.contact_email %>">Email contact</a></p><% } %>
   </div></header>
   <% if (error) { %><p class="crm-panel crm-alert" role="alert"><%= error %></p><% } %>
+  <% if (row?.triage_review_status === 'pending') { %>
+    <p class="crm-panel"><strong>Pending approval.</strong>
+      <% if (row.ai_triage_status === 'completed') { %>Gemini filled the triage fields below. Adjust any values and save before approving.<% } else { %>Gemini triage was unavailable; review the fallback values below and save before approving.<% } %>
+    </p>
+  <% } else if (row?.triage_review_status === 'approved') { %>
+    <p class="crm-panel"><strong>Inquiry triage approved.</strong></p>
+  <% } %>
   <section class="crm-panel">
     <h2>Contact and relationship</h2>
     <% if (history.length) { %><p>Contact details are shared with this person’s other records.</p><% } %>
@@ -24,8 +31,11 @@
         ]) { %>
           <label><%= label %><input name="<%= name %>" type="<%= name === 'email' ? 'email' : name === 'phone' ? 'tel' : 'text' %>" maxlength="<%= max %>" value="<%= formValues[name] %>" <%= required ? 'required' : '' %>></label>
         <% } %>
-        <label>Type<select name="type"><% for (const type of types) { %><option <%= type === formValues.type ? 'selected' : '' %>><%= type %></option><% } %></select></label>
-        <label>Status<select name="status"><% for (const status of statuses) { %><option <%= status === formValues.status ? 'selected' : '' %>><%= status %></option><% } %></select></label>
+        <label>Type<select name="type"><% for (const type of types) { %><option <%= type === (row?.inquiry_type || 'Other') ? 'selected' : '' %>><%= type %></option><% } %></select></label>
+        <label>Status<select name="status"><% for (const status of statuses) { %><option <%= status === row?.inquiry_status ? 'selected' : '' %>><%= status %></option><% } %></select></label>
+        <label>Pillar<select name="triage_pillar" required><option value="">Choose a pillar</option><% for (const pillar of triagePillars) { %><option value="<%= pillar %>" <%= pillar === row?.triage_pillar ? 'selected' : !row && pillar === 'Education' ? 'selected' : '' %>><%= pillar === 'Basic Human Needs' ? 'Clean water & shelter' : pillar %></option><% } %></select></label>
+        <label>Likely value<select name="triage_value" required><% for (const value of triageValues) { %><option value="<%= value %>" <%= value === (row?.triage_value || 'Unsure') ? 'selected' : '' %>><%= value %></option><% } %></select></label>
+        <label>Spam?<select name="triage_spam" required><option value="false" <%= row?.triage_spam ? '' : 'selected' %>>No</option><option value="true" <%= row?.triage_spam ? 'selected' : '' %>>Yes</option></select></label>
         <label>Owner<select name="owner"><option value="">Unassigned</option>
           <% if (row?.assigned_owner_id && !owners.some(owner => owner.user_id === row.assigned_owner_id)) { %>
             <option value="<%= row.assigned_owner_id %>" <%= String(formValues.owner) === String(row.assigned_owner_id) ? 'selected' : '' %>><%= row.assigned_name %> (unavailable)</option>
@@ -57,33 +67,79 @@
         <% if (canEdit) { %><div><button>Save relationship</button></div><% } %>
       </fieldset>
     </form>
-    <% if (row?.university_name) { %><p>University: <%= row.university_name %></p><% } %>
-    <% if (row?.university_program) { %><p>Program: <%= row.university_program %></p><% } %>
-    <% if (row?.university_brief_id) { %><p><strong>Applied project brief:</strong> <%= row.university_brief_id %><% if (row.university_brief_title) { %> · <%= row.university_brief_title %><% } %></p><% } %>
+    <% if (row?.triage_review_status === 'pending' && canEdit) { %>
+      <form method="post" action="<%= base %>/<%= row.inquiry_id %>/approve" class="crm-actions">
+        <input type="hidden" name="token" value="<%= token %>">
+        <button type="submit">Approve inquiry</button>
+      </form>
+    <% } %>
+
+    <% if (row?.university_name) { %>
+      <p>University: <%= row.university_name %></p>
+    <% } %>
+    <% if (row?.university_program) { %>
+      <p>Program: <%= row.university_program %></p>
+    <% } %>
+    <% if (row?.university_brief_id) { %>
+      <p><strong>Applied project brief:</strong> <%= row.university_brief_id %><% if (row.university_brief_title) { %> · <%= row.university_brief_title %><% } %></p>
+    <% } %>
   </section>
+
   <% if (row) { const recordUrl = base + '/' + row.inquiry_id; %>
+    <% if (triageOverrides.length) { %>
+      <section class="crm-panel">
+        <h2>Triage overrides</h2>
+        <p>Changes from Gemini’s suggestions are recorded for accuracy review.</p>
+        <% for (const change of triageOverrides) { %>
+          <article class="crm-entry">
+            <strong><%= change.field_name %></strong>
+            <p>Suggested: <%= change.suggested_value || 'Unassigned' %> · Changed from: <%= change.previous_value || 'Unassigned' %> · Final: <%= change.final_value || 'Unassigned' %></p>
+            <small><%= change.first_name %> <%= change.last_name %> · <%= new Date(change.overridden_at).toLocaleString('en-GB', { timeZone: 'Pacific/Guadalcanal' }) %></small>
+          </article>
+        <% } %>
+      </section>
+    <% } %>
+
     <section class="crm-panel" id="emails">
-      <header class="crm-section-header"><div><h2>Email history <small><%= emails.length %></small></h2><p>Messages sent from SRCA and emails received and logged by staff.</p></div>
-        <% if (canEdit) { %><a class="crm-button" href="<%= recordUrl %>/email">Email contact</a><% } %>
+      <header class="crm-section-header">
+        <div>
+          <h2>Email history <small><%= emails.length %></small></h2>
+          <p>Messages sent from SRCA and emails received and logged by staff.</p>
+        </div>
+        <% if (canEdit) { %>
+          <a class="crm-button" href="<%= recordUrl %>/email">Email contact</a>
+        <% } %>
       </header>
-      <% if (canEdit) { %><details class="crm-email-log-form"><summary>Log a received email</summary>
-        <form method="post" action="<%= recordUrl %>/emails/incoming">
-          <input type="hidden" name="token" value="<%= token %>">
-          <div class="crm-grid">
-            <label>From<input type="email" name="from" maxlength="255" value="<%= emailValues.from %>" required></label>
-            <label>To<input type="email" name="to" maxlength="255" value="<%= emailValues.to %>" required></label>
-            <label class="crm-wide">Subject<input type="text" name="subject" maxlength="255" value="<%= emailValues.subject %>" required></label>
-            <label class="crm-wide">Message<textarea name="message" maxlength="10000" rows="8" required><%= emailValues.message %></textarea></label>
-            <div><button type="submit">Save received email</button></div>
-          </div>
-        </form>
-      </details><% } %>
-      <% if (!emails.length) { %><p>No emails have been recorded for this relationship.</p><% } %>
+
+      <% if (canEdit) { %>
+        <details class="crm-email-log-form">
+          <summary>Log a received email</summary>
+          <form method="post" action="<%= recordUrl %>/emails/incoming">
+            <input type="hidden" name="token" value="<%= token %>">
+            <div class="crm-grid">
+              <label>From<input type="email" name="from" maxlength="255" value="<%= emailValues.from %>" required></label>
+              <label>To<input type="email" name="to" maxlength="255" value="<%= emailValues.to %>" required></label>
+              <label class="crm-wide">Subject<input type="text" name="subject" maxlength="255" value="<%= emailValues.subject %>" required></label>
+              <label class="crm-wide">Message<textarea name="message" maxlength="10000" rows="8" required><%= emailValues.message %></textarea></label>
+              <div><button type="submit">Save received email</button></div>
+            </div>
+          </form>
+        </details>
+      <% } %>
+
+      <% if (!emails.length) { %>
+        <p>No emails have been recorded for this relationship.</p>
+      <% } %>
       <% for (const email of emails) { %>
         <article class="crm-email-record">
-          <header><strong><%= email.email_direction === 'outbound' ? 'Sent from SRCA' : 'Received by SRCA' %>: <%= email.email_subject %></strong>
-            <small><%= new Date(email.email_occurred_at).toLocaleString('en-GB', { timeZone: 'Pacific/Guadalcanal' }) %></small></header>
-          <p class="crm-email-addresses"><span><strong>From:</strong> <%= email.email_from %></span><span><strong>To:</strong> <%= email.email_to %></span></p>
+          <header>
+            <strong><%= email.email_direction === 'outbound' ? 'Sent from SRCA' : 'Received by SRCA' %>: <%= email.email_subject %></strong>
+            <small><%= new Date(email.email_occurred_at).toLocaleString('en-GB', { timeZone: 'Pacific/Guadalcanal' }) %></small>
+          </header>
+          <p class="crm-email-addresses">
+            <span><strong>From:</strong> <%= email.email_from %></span>
+            <span><strong>To:</strong> <%= email.email_to %></span>
+          </p>
           <p class="crm-email-body"><%= email.email_body %></p>
           <small>Recorded by <%= email.logged_by_name || (email.email_logged_by ? 'staff' : 'system') %></small>
         </article>

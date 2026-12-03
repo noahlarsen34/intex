@@ -1,4 +1,7 @@
 const express = require("express");
+const { pages, renderPublic, pageLocals: { pillars, inquiryTypes } } = require("./aboutContent");
+const fieldMediaStorage = require("./fieldMediaStorage");
+const { classifyInquiry } = require("./inquiryTriage");
 const { pages, renderPublic, publishedContent, pageLocals: { pillars, inquiryTypes } } = require("./aboutContent");
 const projectBriefLabels = require("./universityBriefs");
 const { loadOperationalSettings, renderEmailTemplate, appendSignature } = require("./operationalSettings");
@@ -296,6 +299,28 @@ function allowInquiry(key, limit) {
   return ++entry.count <= limit;
 }
 
+async function getApprovedTriageCorrections(db) {
+  const result = await db.raw(`
+    WITH latest AS (
+      SELECT DISTINCT ON (t.inquiry_id, t.field_name)
+        t.field_name, t.suggested_value, t.final_value
+      FROM inquiry_triage_override_logs AS t
+      JOIN inquiries AS i ON i.inquiry_id = t.inquiry_id
+      WHERE i.ai_triage_status = 'completed'
+        AND i.triage_review_status = 'approved'
+      ORDER BY t.inquiry_id, t.field_name, t.overridden_at DESC, t.override_id DESC
+    )
+    SELECT field_name, suggested_value, final_value, COUNT(*)::int AS corrections
+    FROM latest
+    WHERE suggested_value IS DISTINCT FROM final_value
+    GROUP BY field_name, suggested_value, final_value
+    HAVING COUNT(*) >= 2
+    ORDER BY corrections DESC, field_name
+    LIMIT 5
+  `);
+  return result.rows;
+}
+
 router.post("/contact", async (req, res) => {
   const inquiryTypes = {
     donor: "Donor", funder: "Funder", university: "University", business: "Business",
@@ -373,6 +398,36 @@ router.post("/contact", async (req, res) => {
   const db = req.app.locals.db;
   if (!db) return renderError(503, "Inquiry submission is temporarily unavailable. Please try again later.");
 
+  let ownerCandidates = [];
+  let triage = null;
+  const [ownerResult, correctionResult] = await Promise.allSettled([
+    db("users as u").join("roles as r", "r.role_id", "u.role_id")
+      .where("u.is_active", true).whereIn("r.role_name", ["Admin", "Editor"])
+      .select("u.user_id", "u.first_name", "u.last_name", "u.email", "r.role_name").orderBy("u.first_name"),
+    process.env.GEMINI_API_KEY ? getApprovedTriageCorrections(db) : Promise.resolve([])
+  ]);
+  if (ownerResult.status === "fulfilled") ownerCandidates = ownerResult.value;
+  else console.error("Inquiry owner candidates unavailable:", ownerResult.reason?.code || ownerResult.reason?.name || "unknown");
+  const corrections = correctionResult.status === "fulfilled" ? correctionResult.value : [];
+  if (correctionResult.status === "rejected") {
+    console.error("Inquiry triage feedback unavailable:", correctionResult.reason?.code || correctionResult.reason?.name || "unknown");
+  }
+  try {
+    triage = await classifyInquiry({
+      message, selectedType: inquiryTypes[typeKey], selectedPillars: pillars.map(value => pillarNames[value]),
+      supportTypes: supportTypes.map(value => supportNames[value]), givingRange: needsGivingRange ? givingRange : "",
+      universityProgram: typeKey === "university" ? universityProgram : "", owners: ownerCandidates, corrections
+    });
+  } catch (error) {
+    console.error("Gemini inquiry triage unavailable:", error.status || error.code || error.name);
+  }
+  const defaultOwnerId = Number(process.env.CRM_DEFAULT_OWNER_ID);
+  const defaultOwner = Number.isInteger(defaultOwnerId) && defaultOwnerId > 0
+    ? ownerCandidates.find(candidate => candidate.user_id === defaultOwnerId) || null : null;
+  const owner = triage
+    ? ownerCandidates.find(candidate => candidate.user_id === triage.ownerId) || null
+    : defaultOwner;
+
   try {
     const operationalSettings = await loadOperationalSettings(db);
     const { inquiryId, owner } = await db.transaction(async trx => {
@@ -395,6 +450,10 @@ router.post("/contact", async (req, res) => {
       }
       const [inquiry] = await trx("inquiries").insert({
         contact_id: contact.contact_id, inquiry_type: inquiryTypes[typeKey],
+        triage_pillar: triage?.pillar || pillarNames[pillars[0]],
+        triage_value: triage?.value || "Unsure", triage_spam: triage?.spam ?? false,
+        ai_triage_status: triage ? "completed" : "unavailable",
+        triage_review_status: "pending",
         giving_range: needsGivingRange ? givingRange : null,
         university_name: typeKey === "university" ? universityName : null,
         university_program: typeKey === "university" ? universityProgram : null,
@@ -408,7 +467,7 @@ router.post("/contact", async (req, res) => {
       await trx("inquiry_support_types").insert(supportTypes.map(value => ({
         inquiry_id: inquiry.inquiry_id, support_type: supportNames[value]
       })));
-      return { inquiryId: inquiry.inquiry_id, owner };
+      return inquiry.inquiry_id;
     });
     const templateValues = { inquiry_id: inquiryId, contact_name: `${firstName} ${lastName}` };
     const acknowledgementSubject = renderEmailTemplate(operationalSettings.inquiryAckSubject, templateValues);

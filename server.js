@@ -66,6 +66,31 @@ app.get("/admin", async (req, res) => {
   if (!profile) return res.redirect(303, "/login");
   let dashboardCounts = null, recentSubmissions = [], projects = [], unassignedNewInquiries = null, dashboardError = null;
   try {
+    const [entries, pendingInquiries] = await Promise.all([
+      adminRoutes.getReviewQueueEntries(db),
+      db("inquiries").where("triage_review_status", "pending").count("inquiry_id as total").first()
+    ]);
+    const count = status => entries.filter(entry => entry.status === status).length;
+    res.render("admin", {
+      profile,
+      dashboardCounts: {
+        total: entries.length,
+        pending: count("pending"),
+        approved: count("approved"),
+        followup: count("followup"),
+        pendingInquiries: Number(pendingInquiries?.total || 0)
+      },
+      recentSubmissions: entries.slice(0, 5),
+      dashboardError: null
+    });
+  } catch (error) {
+    console.error("Admin overview review data unavailable:", error.code || error.name);
+    res.status(503).render("admin", {
+      profile,
+      dashboardCounts: null,
+      recentSubmissions: [],
+      dashboardError: "Submission data is temporarily unavailable. Check the database and apply the inquiry triage and review migrations."
+    });
   let projects = [], projectListError = null;
   try {
     projects = await db("field_project_assignments as a")
