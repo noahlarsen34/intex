@@ -1,5 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
+const { randomUUID } = require("node:crypto");
 const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require("@aws-sdk/client-s3");
 
 const localDirectory = path.resolve(
@@ -37,17 +38,36 @@ async function put(key, data) {
   const storageKey = canonicalKey(key);
   if (mode === "local") {
     await fs.promises.mkdir(localDirectory, { recursive: true });
-    await fs.promises.writeFile(localPath(storageKey), data, { flag: "w" });
-    return;
+    const destination = localPath(storageKey);
+    const temporary = `${destination}.${randomUUID()}.tmp`;
+    try {
+      await fs.promises.writeFile(temporary, data, { flag: "wx" });
+      await fs.promises.link(temporary, destination);
+      return true;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+      return (await fs.promises.readFile(destination)).equals(data);
+    } finally {
+      await fs.promises.rm(temporary, { force: true });
+    }
   }
   if (mode !== "s3") throw new Error("FIELD_PHOTO_STORAGE must be either local or s3.");
   const { bucket, client } = getS3();
-  await client.send(new PutObjectCommand({
-    Bucket: bucket,
-    Key: storageKey,
-    Body: data,
-    ContentType: "image/jpeg"
-  }));
+  try {
+    await client.send(new PutObjectCommand({
+      Bucket: bucket, Key: storageKey, Body: data, ContentType: "image/jpeg", IfNoneMatch: "*"
+    }), { abortSignal: AbortSignal.timeout(10000) });
+    return true;
+  } catch (error) {
+    if (error.$metadata?.httpStatusCode !== 412) throw error;
+    const previous = await client.send(new GetObjectCommand({ Bucket: bucket, Key: storageKey }),
+      { abortSignal: AbortSignal.timeout(10000) });
+    if (previous.ContentLength !== data.length) {
+      previous.Body?.destroy();
+      return false;
+    }
+    return Buffer.from(await previous.Body.transformToByteArray()).equals(data);
+  }
 }
 
 async function createReadStream(key) {
@@ -55,7 +75,8 @@ async function createReadStream(key) {
   if (mode === "local") return fs.createReadStream(localPath(storageKey));
   if (mode !== "s3") throw new Error("FIELD_PHOTO_STORAGE must be either local or s3.");
   const { bucket, client } = getS3();
-  const result = await client.send(new GetObjectCommand({ Bucket: bucket, Key: storageKey }));
+  const result = await client.send(new GetObjectCommand({ Bucket: bucket, Key: storageKey }),
+    { abortSignal: AbortSignal.timeout(10000) });
   if (!result.Body) throw new Error("The field photo object has no response body.");
   return result.Body;
 }
@@ -68,7 +89,8 @@ async function remove(key) {
   }
   if (mode !== "s3") throw new Error("FIELD_PHOTO_STORAGE must be either local or s3.");
   const { bucket, client } = getS3();
-  await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: storageKey }));
+  await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: storageKey }),
+    { abortSignal: AbortSignal.timeout(10000) });
 }
 
 module.exports = { mode, keyFor, put, createReadStream, remove };

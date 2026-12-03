@@ -241,6 +241,8 @@ CREATE TABLE media_consent (
     guardian_name VARCHAR(100),
     consent_date DATE NOT NULL,
     withdrawn_at TIMESTAMPTZ,
+    photo_expected BOOLEAN,
+    photo_deleted_at TIMESTAMPTZ,
     UNIQUE (entry_id, media_num),
     -- Enforces minor guardian consent rule at the database level
     CONSTRAINT chk_minor_guardian CHECK (

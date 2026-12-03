@@ -283,4 +283,9 @@ CREATE INDEX IF NOT EXISTS media_consent_active_entry_idx
     ON media_consent (entry_id, media_num)
     WHERE withdrawn_at IS NULL;
 
+-- add-field-photo-deletion.sql
+ALTER TABLE public.media_consent
+    ADD COLUMN IF NOT EXISTS photo_expected BOOLEAN,
+    ADD COLUMN IF NOT EXISTS photo_deleted_at TIMESTAMPTZ;
+
 COMMIT;

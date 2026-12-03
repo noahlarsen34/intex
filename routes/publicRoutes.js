@@ -2,35 +2,26 @@ const express = require("express");
 const { pages, renderPublic, publishedContent, pageLocals: { pillars, inquiryTypes } } = require("./aboutContent");
 const projectBriefLabels = require("./universityBriefs");
 const { loadOperationalSettings, renderEmailTemplate, appendSignature } = require("./operationalSettings");
-const fieldMediaStorage = require("./fieldMediaStorage");
+const { publicConsentScope, servePhoto } = require("./fieldPhoto");
 
 const router = express.Router();
 
 router.get("/field-media/:mediaId", async (req, res) => {
   const db = req.app.locals.db;
-  const mediaId = /^\d+$/.test(req.params.mediaId) ? Number(req.params.mediaId) : 0;
-  if (!db || !mediaId) return res.sendStatus(404);
+  const mediaId = /^\d{1,10}$/.test(req.params.mediaId) ? Number(req.params.mediaId) : 0;
+  if (!db || !mediaId || mediaId > 2147483647) return res.sendStatus(404);
 
   try {
     const media = await db("media_consent as m")
       .join("field_entries as e", "e.entry_id", "m.entry_id")
+      .join("projects_businesses as p", "p.project_id", "e.project_id")
       .where({
-        "m.media_id": mediaId,
-        "m.consent_given": true,
-        "e.review_status": "approved"
+        "m.media_id": mediaId, "m.consent_given": true, "m.consent_scope": publicConsentScope,
+        "e.review_status": "approved", "p.project_is_published": true
       })
       .whereNull("m.withdrawn_at")
-      .first("m.storage_key", "m.file_content_type");
-    if (!media?.storage_key) return res.sendStatus(404);
-
-    const stream = await fieldMediaStorage.createReadStream(media.storage_key);
-    res.set({ "Content-Type": media.file_content_type || "image/jpeg", "Cache-Control": "no-store" });
-    stream.on("error", error => {
-      console.error("Approved field photo read failed:", error.code || error.name);
-      if (!res.headersSent) res.sendStatus(404);
-      else res.destroy(error);
-    });
-    stream.pipe(res);
+      .first("m.storage_key", "m.file_url");
+    return await servePhoto(res, media);
   } catch (error) {
     console.error("Approved field photo lookup failed:", error.code || error.name);
     res.sendStatus(503);
@@ -96,8 +87,11 @@ router.get("/impact/projects/:id", async (req, res, next) => {
       db("field_entries").where({ project_id: projectId, review_status: "approved" })
         .sum("people_served as people_served").sum("employees_count as employees_count").count("entry_id as approved_entries").first(),
       db("media_consent as m").join("field_entries as e", "e.entry_id", "m.entry_id")
-        .where({ "e.project_id": projectId, "e.review_status": "approved" }).whereNull("m.withdrawn_at")
-        .select("m.file_url", "m.caption").orderBy("e.entry_date", "desc").orderBy("m.media_num").limit(12),
+        .where({ "e.project_id": projectId, "e.review_status": "approved",
+          "m.consent_given": true, "m.consent_scope": publicConsentScope }).whereNull("m.withdrawn_at")
+        .where(q => q.whereNotNull("m.storage_key").orWhere("m.file_url", "like", "data:image/%"))
+        .select(db.raw("'/field-media/' || m.media_id as file_url"), "m.caption")
+        .orderBy("e.entry_date", "desc").orderBy("m.media_num").limit(12),
       publishedContent(db, "navigation"),
       publishedContent(db, "home")
     ]);
@@ -172,13 +166,14 @@ async function getPublicImpactProjects(db) {
       LIMIT 1
     ) AS employees ON TRUE
     LEFT JOIN LATERAL (
-      SELECT m.file_url
+      SELECT '/field-media/' || m.media_id AS file_url
       FROM media_consent AS m
       JOIN field_entries AS e ON e.entry_id = m.entry_id
       WHERE e.project_id = p.project_id
         AND e.review_status = 'approved'
         AND m.consent_given = TRUE
-        AND m.file_url IS NOT NULL
+        AND m.consent_scope = ?
+        AND (m.storage_key IS NOT NULL OR m.file_url LIKE 'data:image/%')
         AND m.withdrawn_at IS NULL
       ORDER BY e.entry_date DESC, e.submitted_at DESC, m.media_num
       LIMIT 1
@@ -189,7 +184,7 @@ async function getPublicImpactProjects(db) {
       AND p.project_lat BETWEEN -13 AND -4
       AND p.project_lng BETWEEN 154 AND 171
     ORDER BY p.project_name
-  `);
+  `, [publicConsentScope]);
 
   return result.rows.map(project => {
     const projectText = `${project.project_name} ${project.description || ""}`.toLocaleLowerCase();
