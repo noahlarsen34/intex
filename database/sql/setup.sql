@@ -71,6 +71,7 @@ CREATE TABLE inquiries (
     ),
     giving_range VARCHAR(50),
     university_program VARCHAR(150),
+    university_brief_id VARCHAR(32),
     message TEXT NOT NULL,
     source_page VARCHAR(255),
     consent_to_contact BOOLEAN NOT NULL DEFAULT TRUE CHECK (consent_to_contact = TRUE),

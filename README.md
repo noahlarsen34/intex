@@ -177,3 +177,10 @@ database user ID to auto-assign new public inquiries. Otherwise they enter the
 unassigned queue. Email is attempted after the database commits and delivery
 errors are logged. The contact form limits attempts per IP and normalized email
 in each running app process.
+
+To track university project brief applications, apply
+`database/sql/add-university-application-tracking.sql` after `add-lite-crm.sql`.
+The **Apply for This Brief** links preselect a brief on the university inquiry form.
+Submitted applications appear in Relationships with their brief ID and title, can
+be filtered by brief, and use the existing inquiry statuses (`New`, `Contacted`,
+`In conversation`, `Partner/Donor`, and `Closed`) for follow-up.

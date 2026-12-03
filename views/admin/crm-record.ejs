@@ -58,6 +58,7 @@
       </fieldset>
     </form>
     <% if (row?.university_program) { %><p>University and program: <%= row.university_program %></p><% } %>
+    <% if (row?.university_brief_id) { %><p><strong>Applied project brief:</strong> <%= row.university_brief_id %><% if (row.university_brief_title) { %> · <%= row.university_brief_title %><% } %></p><% } %>
   </section>
   <% if (row) { const recordUrl = base + '/' + row.inquiry_id; %>
     <section class="crm-panel" id="notes">
