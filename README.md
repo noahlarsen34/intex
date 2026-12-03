@@ -178,6 +178,13 @@ unassigned queue. Email is attempted after the database commits and delivery
 errors are logged. The contact form limits attempts per IP and normalized email
 in each running app process.
 
+Admins and Editors can use **Email contact** on a relationship to send a message
+from the configured SRCA address. Successfully sent messages are added to that
+relationship's email history. Staff can also log emails received outside the app
+from the relationship record. Viewers can review history but cannot send or log emails.
+Apply `database/sql/add-crm-email-history.sql` after `add-lite-crm.sql`; it also
+copies earlier CRM sent-email notes into the new history where possible.
+
 To track university project brief applications, apply
 `database/sql/add-university-application-tracking.sql` after `add-lite-crm.sql`.
 The **Apply for This Brief** links preselect a brief on the university inquiry form.

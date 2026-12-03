@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<%- include('../partials/crm-head') %>
+<body class="admin-page">
+<%- include('../partials/admin-sidebar', { inquiriesActive: true }) %>
+<div class="admin-shell"><main class="crm">
+  <header class="crm-header"><div>
+    <a href="<%= base %>/<%= row.inquiry_id %>">← Back to relationship</a>
+    <h1>Email contact</h1>
+    <p>Send a message to <strong><%= row.contact_first %> <%= row.contact_last %></strong> at <%= row.contact_email %>.</p>
+  </div></header>
+  <% if (error) { %><p class="crm-panel crm-alert" role="alert"><%= error %></p><% } %>
+  <section class="crm-panel">
+    <% if (!sender) { %><p class="crm-alert">Email sending is not configured for this environment.</p><% } %>
+    <form class="crm-email-form" method="post" action="<%= base %>/<%= row.inquiry_id %>/email">
+      <input type="hidden" name="token" value="<%= token %>">
+      <div class="crm-grid">
+        <label>From<input type="text" value="<%= sender || 'SRCA sender not configured' %>" readonly></label>
+        <label>To<input type="email" value="<%= row.contact_email %>" readonly></label>
+        <label class="crm-wide">Subject<input name="subject" type="text" maxlength="150" value="<%= subject %>" required></label>
+        <label class="crm-wide">Message<textarea name="message" maxlength="10000" rows="12" required><%= message %></textarea></label>
+        <div><button type="submit" <%= sender ? '' : 'disabled' %>>Send email</button> <a href="<%= base %>/<%= row.inquiry_id %>">Cancel</a></div>
+      </div>
+    </form>
+  </section>
+</main></div>
+</body>
+</html>
