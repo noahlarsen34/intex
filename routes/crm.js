@@ -2,6 +2,7 @@ const router = require("express").Router();
 const { randomBytes } = require("node:crypto");
 const { sendCrmEmail } = require("./crmEmail");
 const universityBriefs = require("./universityBriefs");
+const { loadOperationalSettings, renderEmailTemplate, appendSignature } = require("./operationalSettings");
 
 const types = ["Donor", "Funder", "University", "Business", "Volunteer/Mentor", "Other"];
 const statuses = ["New", "Contacted", "In conversation", "Partner/Donor", "Closed"];
@@ -12,9 +13,9 @@ const id = value => /^\d+$/.test(value || "") && Number(value) <= 2147483647 ? N
 const list = value => Array.isArray(value) ? value : value ? [value] : [];
 const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Guadalcanal", year: "numeric", month: "2-digit", day: "2-digit" });
 
-function responseDue(submittedAt) {
+function responseDue(submittedAt, businessDays = 5) {
   const date = new Date(day.format(new Date(submittedAt)) + "T00:00:00Z");
-  for (let weekdays = 0; weekdays < 5;) {
+  for (let weekdays = 0; weekdays < businessDays;) {
     date.setUTCDate(date.getUTCDate() + 1);
     if (date.getUTCDay() !== 0 && date.getUTCDay() !== 6) weekdays++;
   }
@@ -53,6 +54,7 @@ router.use((req, res, next) => {
 
 async function inbox(req, res, exportCsv = false) {
   const db = req.app.locals.db;
+  const operationalSettings = await loadOperationalSettings(db);
   const filters = Object.fromEntries(["type", "status", "pillar", "assigned", "q", "needs", "brief"].map(key => [key, text(req.query[key], 150)]));
   const query = records(db).orderBy("i.submitted_at", "desc");
   if (types.includes(filters.type)) query.where("i.inquiry_type", filters.type);
@@ -66,7 +68,7 @@ async function inbox(req, res, exportCsv = false) {
   let rows = (await query).map(row => ({
     ...row,
     university_brief_title: universityBriefs.find(brief => brief.id === row.university_brief_id)?.title || "",
-    overdue: !row.first_response_at && !["Closed", "Partner/Donor"].includes(row.inquiry_status) && responseDue(row.submitted_at) < today,
+    overdue: !row.first_response_at && !["Closed", "Partner/Donor"].includes(row.inquiry_status) && responseDue(row.submitted_at, operationalSettings.crmResponseSlaDays) < today,
     followUpDue: row.inquiry_status !== "Closed" && row.follow_up_date && row.follow_up_date <= today
   }));
   if (filters.needs === "attention") rows = rows.filter(row => row.overdue || row.followUpDue || !row.assigned_owner_id && row.inquiry_status === "New");
@@ -88,6 +90,7 @@ async function inbox(req, res, exportCsv = false) {
   }
   const [staff, pillars] = await Promise.all([owners(db), db("pillars").orderBy("pillar_name")]);
   res.render("admin/inquiries", { title: "Relationships", rows, filters, owners: staff, pillars, universityBriefs,
+    responseSlaDays: operationalSettings.crmResponseSlaDays,
     exportQuery: new URLSearchParams(filters).toString() });
 }
 
@@ -127,10 +130,12 @@ async function emailComposer(req, res, error = "", status = 200, values = {}) {
   const inquiryId = id(req.params.id);
   const row = inquiryId ? await records(req.app.locals.db).where("i.inquiry_id", inquiryId).first() : null;
   if (!row) return res.sendStatus(404);
+  const operationalSettings = await loadOperationalSettings(req.app.locals.db);
   return res.status(status).render("admin/crm-email", {
     title: `Email ${row.contact_first} ${row.contact_last}`,
     row,
     sender: process.env.CRM_EMAIL_FROM || "",
+    signature: operationalSettings.crmEmailSignature,
     error,
     subject: values.subject || "",
     message: values.message || ""
@@ -154,7 +159,9 @@ router.post("/:id/email", async (req, res) => {
   }
   const row = await records(req.app.locals.db).where("i.inquiry_id", inquiryId).first();
   if (!row) return res.sendStatus(404);
-  const sent = await sendCrmEmail(row.contact_email, subject, message);
+  const operationalSettings = await loadOperationalSettings(req.app.locals.db);
+  const signedMessage = appendSignature(message, operationalSettings.crmEmailSignature);
+  const sent = await sendCrmEmail(row.contact_email, subject, signedMessage);
   if (!sent) {
     return emailComposer(req, res, "The email could not be sent. Check the SRCA email configuration and try again.", 502, { subject, message });
   }
@@ -167,7 +174,7 @@ router.post("/:id/email", async (req, res) => {
         email_from: process.env.CRM_EMAIL_FROM,
         email_to: row.contact_email,
         email_subject: subject,
-        email_body: message,
+        email_body: signedMessage,
         email_logged_by: req.session.staff.id
       });
     });
@@ -263,7 +270,16 @@ router.post(["/new", "/:id/save"], async (req, res) => {
   }
   if (saved === false) return reject("Choose an active staff owner.");
   if (!saved) return res.sendStatus(404);
-  if (notifyOwner) await sendCrmEmail(owner.email, "SRCA CRM assignment", `Relationship #${saved} has been assigned to you. Open the Admin portal and select Relationships to review it.`);
+  if (notifyOwner) {
+    const operationalSettings = await loadOperationalSettings(db);
+    await sendCrmEmail(owner.email,
+      renderEmailTemplate(operationalSettings.ownerAssignmentSubject, {
+        inquiry_id: saved, contact_name: `${contact.contact_first} ${contact.contact_last}`
+      }),
+      appendSignature(renderEmailTemplate(operationalSettings.ownerAssignmentBody, {
+        inquiry_id: saved, contact_name: `${contact.contact_first} ${contact.contact_last}`
+      }), operationalSettings.crmEmailSignature));
+  }
   res.redirect(303, `${base}/${saved}`);
 });
 

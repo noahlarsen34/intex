@@ -84,7 +84,7 @@
             <small><%= new Date(email.email_occurred_at).toLocaleString('en-GB', { timeZone: 'Pacific/Guadalcanal' }) %></small></header>
           <p class="crm-email-addresses"><span><strong>From:</strong> <%= email.email_from %></span><span><strong>To:</strong> <%= email.email_to %></span></p>
           <p class="crm-email-body"><%= email.email_body %></p>
-          <small>Recorded by <%= email.logged_by_name || 'staff' %></small>
+          <small>Recorded by <%= email.logged_by_name || (email.email_logged_by ? 'staff' : 'system') %></small>
         </article>
       <% } %>
     </section>

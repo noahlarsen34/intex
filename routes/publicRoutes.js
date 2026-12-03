@@ -1,6 +1,7 @@
 const express = require("express");
 const { pages, renderPublic, publishedContent, pageLocals: { pillars, inquiryTypes } } = require("./aboutContent");
 const projectBriefLabels = require("./universityBriefs");
+const { loadOperationalSettings, renderEmailTemplate, appendSignature } = require("./operationalSettings");
 const fieldMediaStorage = require("./fieldMediaStorage");
 
 const router = express.Router();
@@ -382,8 +383,9 @@ router.post("/contact", async (req, res) => {
   if (!db) return renderError(503, "Inquiry submission is temporarily unavailable. Please try again later.");
 
   try {
+    const operationalSettings = await loadOperationalSettings(db);
     const { inquiryId, owner } = await db.transaction(async trx => {
-      const ownerId = Number(process.env.CRM_DEFAULT_OWNER_ID);
+      const ownerId = operationalSettings.defaultCrmOwnerId;
       const owner = Number.isInteger(ownerId) && ownerId > 0 && ownerId <= 2147483647
         ? await trx("users as u").join("roles as r", "r.role_id", "u.role_id")
           .where({ "u.user_id": ownerId, "u.is_active": true }).whereIn("r.role_name", ["Admin", "Editor"])
@@ -416,10 +418,29 @@ router.post("/contact", async (req, res) => {
       })));
       return { inquiryId: inquiry.inquiry_id, owner };
     });
-    await Promise.all([
-      sendCrmEmail(email, "We received your SRCA inquiry", "Thank you for getting in touch with Solomon Rise & Care Association. Our team will review your inquiry."),
-      sendCrmEmail(owner?.email, "New SRCA inquiry", `Inquiry #${inquiryId} was assigned to you. Open the Admin portal and select Relationships to review it.`)
+    const templateValues = { inquiry_id: inquiryId, contact_name: `${firstName} ${lastName}` };
+    const acknowledgementSubject = renderEmailTemplate(operationalSettings.inquiryAckSubject, templateValues);
+    const acknowledgementBody = appendSignature(renderEmailTemplate(operationalSettings.inquiryAckBody, {
+      ...templateValues
+    }), operationalSettings.crmEmailSignature);
+    const [acknowledgementSent] = await Promise.all([
+      sendCrmEmail(email, acknowledgementSubject, acknowledgementBody),
+      sendCrmEmail(owner?.email, renderEmailTemplate(operationalSettings.ownerAssignmentSubject, templateValues),
+        appendSignature(renderEmailTemplate(operationalSettings.ownerAssignmentBody, {
+          ...templateValues
+        }), operationalSettings.crmEmailSignature))
     ]);
+    if (acknowledgementSent) {
+      try {
+        await db("inquiry_emails").insert({
+          inquiry_id: inquiryId, email_direction: "outbound", email_from: process.env.CRM_EMAIL_FROM,
+          email_to: email, email_subject: acknowledgementSubject, email_body: acknowledgementBody,
+          email_logged_by: null
+        });
+      } catch (logError) {
+        console.error("Public inquiry acknowledgement history could not be saved:", logError.code || logError.name);
+      }
+    }
     return res.redirect(303, "/contact?submitted=1");
   } catch (error) {
     console.error("Inquiry submission failed:", error.code || error.name);

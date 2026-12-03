@@ -19,6 +19,7 @@
         <label>To<input type="email" value="<%= row.contact_email %>" readonly></label>
         <label class="crm-wide">Subject<input name="subject" type="text" maxlength="150" value="<%= subject %>" required></label>
         <label class="crm-wide">Message<textarea name="message" maxlength="10000" rows="12" required><%= message %></textarea></label>
+        <% if (signature) { %><p class="crm-wide">Signature appended when sent:<br><strong><%= signature %></strong></p><% } %>
         <div><button type="submit" <%= sender ? '' : 'disabled' %>>Send email</button> <a href="<%= base %>/<%= row.inquiry_id %>">Cancel</a></div>
       </div>
     </form>
