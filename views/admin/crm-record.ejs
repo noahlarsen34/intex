@@ -61,6 +61,33 @@
     <% if (row?.university_brief_id) { %><p><strong>Applied project brief:</strong> <%= row.university_brief_id %><% if (row.university_brief_title) { %> · <%= row.university_brief_title %><% } %></p><% } %>
   </section>
   <% if (row) { const recordUrl = base + '/' + row.inquiry_id; %>
+    <section class="crm-panel" id="emails">
+      <header class="crm-section-header"><div><h2>Email history <small><%= emails.length %></small></h2><p>Messages sent from SRCA and emails received and logged by staff.</p></div>
+        <% if (canEdit) { %><a class="crm-button" href="<%= recordUrl %>/email">Email contact</a><% } %>
+      </header>
+      <% if (canEdit) { %><details class="crm-email-log-form"><summary>Log a received email</summary>
+        <form method="post" action="<%= recordUrl %>/emails/incoming">
+          <input type="hidden" name="token" value="<%= token %>">
+          <div class="crm-grid">
+            <label>From<input type="email" name="from" maxlength="255" value="<%= emailValues.from %>" required></label>
+            <label>To<input type="email" name="to" maxlength="255" value="<%= emailValues.to %>" required></label>
+            <label class="crm-wide">Subject<input type="text" name="subject" maxlength="255" value="<%= emailValues.subject %>" required></label>
+            <label class="crm-wide">Message<textarea name="message" maxlength="10000" rows="8" required><%= emailValues.message %></textarea></label>
+            <div><button type="submit">Save received email</button></div>
+          </div>
+        </form>
+      </details><% } %>
+      <% if (!emails.length) { %><p>No emails have been recorded for this relationship.</p><% } %>
+      <% for (const email of emails) { %>
+        <article class="crm-email-record">
+          <header><strong><%= email.email_direction === 'outbound' ? 'Sent from SRCA' : 'Received by SRCA' %>: <%= email.email_subject %></strong>
+            <small><%= new Date(email.email_occurred_at).toLocaleString('en-GB', { timeZone: 'Pacific/Guadalcanal' }) %></small></header>
+          <p class="crm-email-addresses"><span><strong>From:</strong> <%= email.email_from %></span><span><strong>To:</strong> <%= email.email_to %></span></p>
+          <p class="crm-email-body"><%= email.email_body %></p>
+          <small>Recorded by <%= email.logged_by_name || 'staff' %></small>
+        </article>
+      <% } %>
+    </section>
     <section class="crm-panel" id="notes">
       <h2>Internal notes</h2>
       <% if (!notes.length) { %><p>No notes yet.</p><% } %>

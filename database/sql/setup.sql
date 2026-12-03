@@ -105,6 +105,21 @@ CREATE TABLE inquiry_notes (
     UNIQUE (inquiry_id, note_num)
 );
 
+CREATE TABLE inquiry_emails (
+    email_id SERIAL PRIMARY KEY,
+    inquiry_id INT NOT NULL REFERENCES inquiries(inquiry_id) ON DELETE CASCADE,
+    email_direction VARCHAR(10) NOT NULL CHECK (email_direction IN ('inbound', 'outbound')),
+    email_from VARCHAR(255) NOT NULL,
+    email_to VARCHAR(255) NOT NULL,
+    email_subject VARCHAR(255) NOT NULL,
+    email_body TEXT NOT NULL,
+    email_occurred_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    email_logged_by INT NOT NULL REFERENCES users(user_id) ON DELETE RESTRICT,
+    source_note_id INT UNIQUE REFERENCES inquiry_notes(note_id) ON DELETE SET NULL
+);
+
+CREATE INDEX inquiry_emails_history_idx ON inquiry_emails (inquiry_id, email_occurred_at DESC);
+
 -- 4. Projects/Businesses, Field Entries & Media Consent
 -- Field app submissions attach to a project; reviewed project data can feed public listings and impact reporting.
 CREATE TABLE projects_businesses (

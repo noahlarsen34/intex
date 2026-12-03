@@ -38,7 +38,7 @@
     <h2>Inbox <small><%= rows.length %></small></h2>
     <% if (!rows.length) { %><p>No relationships match these filters.</p><% } else { %>
     <div class="crm-table"><table>
-      <thead><tr><th>Contact</th><th>Type and pillars</th><th>Status</th><th>Owner</th><th>Received</th></tr></thead>
+      <thead><tr><th>Contact</th><th>Type and pillars</th><th>Status</th><th>Owner</th><th>Received</th><th class="crm-row-actions">Action</th></tr></thead>
       <tbody>
         <% for (const row of rows) { %>
           <tr>
@@ -50,6 +50,7 @@
             </td>
             <td><%= row.assigned_name || 'Unassigned' %></td>
             <td><%= new Date(row.submitted_at).toLocaleDateString('en-GB', { timeZone: 'Pacific/Guadalcanal' }) %></td>
+            <td class="crm-row-actions"><% if (canEdit) { %><a class="crm-button" href="<%= base %>/<%= row.inquiry_id %>/email">Email contact</a><% } else { %><span>View only</span><% } %></td>
           </tr>
         <% } %>
       </tbody>
