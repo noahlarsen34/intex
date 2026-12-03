@@ -1,10 +1,15 @@
 const express = require("express");
+const { randomBytes } = require("node:crypto");
 const router = express.Router();
 const fieldMediaStorage = require("./fieldMediaStorage");
+const { servePhoto } = require("./fieldPhoto");
 router.use("/content", require("./aboutAdmin"));
 router.use("/users-roles", require("./staffAccounts"));
 router.use("/inquiries", require("./crm"));
+router.use("/settings", require("./adminSettings"));
 const fieldProjects = require("./fieldProjectPreview");
+const projectFundingStatuses = ["Grant-Funded", "Self-Sustaining", "Internal Donations", "External Donations", "Mixed Funding", "Unfunded"];
+const projectStatuses = ["Early Planning", "In Progress", "Near Completion", "Completed"];
 
 const assignments = {
   "west-honiara-housing": { location: "West Honiara", staff: ["Mara", "Jonah"], status: "Active" },
@@ -14,6 +19,368 @@ const assignments = {
 };
 const projects = fieldProjects.filter(({ slug }) => Object.hasOwn(assignments, slug))
   .map(project => ({ ...project, ...assignments[project.slug] }));
+
+async function requireAdmin(req, res, next) {
+  const user = await req.app.locals.db("users as u")
+    .join("roles as r", "u.role_id", "r.role_id")
+    .where({ "u.user_id": req.session.staff.id, "u.is_active": true, "r.role_name": "Admin" })
+    .first("u.user_id");
+  if (!user) return res.sendStatus(403);
+  next();
+}
+
+async function requireProjectEditor(req, res, next) {
+  const user = await req.app.locals.db("users as u")
+    .join("roles as r", "u.role_id", "r.role_id")
+    .where({ "u.user_id": req.session.staff.id, "u.is_active": true })
+    .whereIn("r.role_name", ["Admin", "Editor"])
+    .first("u.user_id");
+  if (!user) return res.sendStatus(403);
+  next();
+}
+
+async function projectFormOptions(db, selectedHubId = null, selectedWorkerIds = []) {
+  return Promise.all([
+    db("pillars").select("pillar_id", "pillar_name").orderBy("pillar_name"),
+    db("users as u").join("roles as r", "u.role_id", "r.role_id")
+      .where(function () {
+        this.where({ "u.is_active": true, "r.role_name": "Field Worker" });
+        if (selectedWorkerIds.length) this.orWhereIn("u.user_id", selectedWorkerIds);
+      })
+      .select("u.user_id", "u.first_name", "u.last_name").orderBy(["u.last_name", "u.first_name"]),
+    db("project_hubs").where(function () {
+      this.where("is_active", true);
+      if (selectedHubId !== null && selectedHubId !== undefined) this.orWhere("hub_id", selectedHubId);
+    }).orderBy("hub_name")
+  ]);
+}
+
+router.get("/hubs", requireAdmin, async (req, res) => {
+  const db = req.app.locals.db;
+  const hubs = await db("project_hubs").select("hub_id", "hub_name", "location_name", "area", "latitude", "longitude", "is_active").orderBy("hub_name");
+  req.session.hubFormToken ??= randomBytes(32).toString("base64url");
+  res.render("admin/hubs", { hubs, token: req.session.hubFormToken, error: null, saved: req.query.saved === "1", values: {} });
+});
+
+router.post("/hubs", requireAdmin, async (req, res) => {
+  const db = req.app.locals.db;
+  const clean = value => typeof value === "string" ? value.trim() : "";
+  const values = { hub_name: clean(req.body.hub_name), location_name: clean(req.body.location_name), area: clean(req.body.area), latitude: clean(req.body.latitude), longitude: clean(req.body.longitude) };
+  const latitude = Number(values.latitude), longitude = Number(values.longitude);
+  const valid = req.body.token === req.session.hubFormToken && values.hub_name.length > 0 && values.hub_name.length <= 150 &&
+    values.location_name.length > 0 && values.location_name.length <= 180 && values.area.length <= 100 &&
+    Number.isFinite(latitude) && latitude >= -13 && latitude <= -4 && Number.isFinite(longitude) && longitude >= 154 && longitude <= 171;
+  const hubs = await db("project_hubs").select("hub_id", "hub_name", "location_name", "area", "latitude", "longitude", "is_active").orderBy("hub_name");
+  if (!valid) return res.status(400).render("admin/hubs", { hubs, token: req.session.hubFormToken, error: "Enter a hub name, location, and valid Solomon Islands coordinates.", saved: false, values });
+  try {
+    await db("project_hubs").insert({ ...values, latitude, longitude, area: values.area || null, created_by_user_id: req.session.staff.id });
+    return res.redirect(303, "/admin/hubs?saved=1");
+  } catch (error) {
+    console.error("Hub creation failed:", error.code || error.name);
+    return res.status(400).render("admin/hubs", { hubs, token: req.session.hubFormToken, error: "The hub could not be saved. Hub names must be unique.", saved: false, values });
+  }
+});
+
+router.get("/projects/new", requireAdmin, async (req, res) => {
+  const db = req.app.locals.db;
+  const [pillars, workers, hubs] = await projectFormOptions(db);
+  req.session.projectFormToken ??= randomBytes(32).toString("base64url");
+  res.render("admin/project-create", {
+    pillars, workers, hubs, token: req.session.projectFormToken, error: null, values: {},
+    editing: false, projectId: null, assignedWorkerIds: [], staffRole: req.session.staff.role
+  });
+});
+
+router.post("/projects", requireAdmin, async (req, res) => {
+  const db = req.app.locals.db;
+  const clean = value => typeof value === "string" ? value.trim() : "";
+  const values = {
+    project_name: clean(req.body.project_name),
+    pillar_id: Number(req.body.pillar_id),
+    hub_id: Number(req.body.hub_id),
+    project_start_date: clean(req.body.project_start_date),
+    self_sustaining_progress: clean(req.body.self_sustaining_progress),
+    project_public_description: clean(req.body.project_public_description),
+    project_public_status: clean(req.body.project_public_status),
+    field_worker_id: clean(req.body.field_worker_id)
+  };
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(values.project_start_date) && !Number.isNaN(Date.parse(values.project_start_date));
+  const publish = req.body.project_is_published === "on";
+  const valid = req.body.token === req.session.projectFormToken && values.project_name.length > 0 && values.project_name.length <= 150 &&
+    Number.isInteger(values.pillar_id) && Number.isInteger(values.hub_id) && validDate && projectFundingStatuses.includes(values.self_sustaining_progress) &&
+    values.project_public_description.length > 0 && projectStatuses.includes(values.project_public_status) &&
+    (!values.field_worker_id || /^\d+$/.test(values.field_worker_id));
+  if (!valid) {
+    const [pillars, workers, hubs] = await projectFormOptions(db);
+    return res.status(400).render("admin/project-create", {
+      pillars, workers, hubs, token: req.session.projectFormToken, values,
+      editing: false, projectId: null, assignedWorkerIds: [], staffRole: req.session.staff.role,
+      error: "Check the required fields and select an active hub."
+    });
+  }
+  try {
+    const projectId = await db.transaction(async trx => {
+      const pillar = await trx("pillars").where({ pillar_id: values.pillar_id }).first("pillar_id");
+      if (!pillar) throw new Error("invalid_pillar");
+      const hub = await trx("project_hubs").where({ hub_id: values.hub_id, is_active: true }).first();
+      if (!hub) throw new Error("invalid_hub");
+      const [project] = await trx("projects_businesses").insert({
+        pillar_id: values.pillar_id,
+        hub_id: hub.hub_id,
+        project_name: values.project_name,
+        project_start_date: values.project_start_date,
+        self_sustaining_progress: values.self_sustaining_progress,
+        project_is_published: publish,
+        project_public_description: values.project_public_description,
+        project_location_name: hub.location_name,
+        project_area: hub.area,
+        project_public_status: values.project_public_status,
+        project_lat: hub.latitude,
+        project_lng: hub.longitude
+      }).returning("project_id");
+      if (values.field_worker_id) {
+        const worker = await trx("users as u").join("roles as r", "u.role_id", "r.role_id")
+          .where({ "u.user_id": Number(values.field_worker_id), "u.is_active": true, "r.role_name": "Field Worker" }).first("u.user_id");
+        if (!worker) throw new Error("invalid_worker");
+        await trx("field_project_assignments").insert({ user_id: worker.user_id, project_id: project.project_id, assigned_by_user_id: req.session.staff.id });
+      }
+      return project.project_id;
+    });
+    delete req.session.projectFormToken;
+    return res.redirect(303, "/admin/projects?created=1");
+  } catch (error) {
+    console.error("Project creation failed:", error.code || error.name);
+    const [pillars, workers, hubs] = await projectFormOptions(db);
+    return res.status(400).render("admin/project-create", {
+      pillars, workers, hubs, token: req.session.projectFormToken, values,
+      editing: false, projectId: null, assignedWorkerIds: [], staffRole: req.session.staff.role,
+      error: "The project could not be saved. Check that the project name is unique and the project hub migration is current."
+    });
+  }
+});
+
+router.get("/projects/:projectId/edit", requireProjectEditor, async (req, res) => {
+  const db = req.app.locals.db;
+  const projectId = Number(req.params.projectId);
+  if (!Number.isInteger(projectId) || projectId < 1) return res.sendStatus(404);
+  const project = await db("projects_businesses").where({ project_id: projectId }).first(
+    "project_id", "project_name", "pillar_id", "hub_id", "project_start_date",
+    "self_sustaining_progress", "project_public_description", "project_public_status", "project_is_published"
+  );
+  if (!project) return res.sendStatus(404);
+  const assignments = await db("field_project_assignments").where({ project_id: projectId }).whereNull("unassigned_at").pluck("user_id");
+  const [pillars, workers, hubs] = await projectFormOptions(db, project.hub_id, assignments);
+  req.session.projectEditTokens ??= {};
+  req.session.projectEditTokens[projectId] ??= randomBytes(32).toString("base64url");
+  const projectDate = project.project_start_date instanceof Date
+    ? project.project_start_date.toISOString().slice(0, 10)
+    : String(project.project_start_date).slice(0, 10);
+  const values = {
+    ...project,
+    project_start_date: projectDate,
+    project_public_description: project.project_public_description || "",
+    project_public_status: projectStatuses.includes(project.project_public_status) ? project.project_public_status : "",
+    project_is_published: project.project_is_published ? "on" : ""
+  };
+  res.render("admin/project-create", {
+    pillars, workers, hubs, values, editing: true, projectId,
+    assignedWorkerIds: assignments.map(Number), staffRole: req.session.staff.role,
+    token: req.session.projectEditTokens[projectId], error: null
+  });
+});
+
+router.post("/projects/:projectId", requireProjectEditor, async (req, res) => {
+  const db = req.app.locals.db;
+  const projectId = Number(req.params.projectId);
+  if (!Number.isInteger(projectId) || projectId < 1) return res.sendStatus(404);
+  const clean = value => typeof value === "string" ? value.trim() : "";
+  const values = {
+    project_name: clean(req.body.project_name),
+    pillar_id: Number(req.body.pillar_id),
+    hub_id: Number(req.body.hub_id),
+    project_start_date: clean(req.body.project_start_date),
+    self_sustaining_progress: clean(req.body.self_sustaining_progress),
+    project_public_description: clean(req.body.project_public_description),
+    project_public_status: clean(req.body.project_public_status),
+    project_is_published: req.body.project_is_published === "on" ? "on" : ""
+  };
+  const rawWorkerIds = req.body.field_worker_ids === undefined
+    ? [] : Array.isArray(req.body.field_worker_ids) ? req.body.field_worker_ids : [req.body.field_worker_ids];
+  const validWorkerIds = rawWorkerIds.every(id => /^\d+$/.test(String(id)));
+  const assignedWorkerIds = [...new Set(rawWorkerIds.map(Number))];
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(values.project_start_date) && !Number.isNaN(Date.parse(values.project_start_date));
+  const editToken = req.session.projectEditTokens?.[projectId];
+  const valid = editToken && req.body.token === editToken && values.project_name.length > 0 && values.project_name.length <= 150 &&
+    Number.isInteger(values.pillar_id) && Number.isInteger(values.hub_id) && validDate &&
+    projectFundingStatuses.includes(values.self_sustaining_progress) && projectStatuses.includes(values.project_public_status) &&
+    values.project_public_description.length > 0 && values.project_public_status.length > 0 && values.project_public_status.length <= 40 &&
+    validWorkerIds;
+  const renderEditForm = async (status, message) => {
+    const exists = await db("projects_businesses").where({ project_id: projectId }).first("project_id", "hub_id");
+    if (!exists) return res.sendStatus(404);
+    const [pillars, workers, hubs] = await projectFormOptions(db, exists.hub_id, assignedWorkerIds);
+    return res.status(status).render("admin/project-create", {
+      pillars, workers, hubs, values, editing: true, projectId, assignedWorkerIds,
+      staffRole: req.session.staff.role, token: editToken, error: message
+    });
+  };
+  if (!valid) return renderEditForm(400, "Check the required fields and staff selections.");
+
+  try {
+    const updated = await db.transaction(async trx => {
+      const existing = await trx("projects_businesses").where({ project_id: projectId }).forUpdate().first("project_id", "hub_id");
+      if (!existing) return false;
+      const pillar = await trx("pillars").where({ pillar_id: values.pillar_id }).first("pillar_id");
+      if (!pillar) throw new Error("invalid_pillar");
+      const hub = await trx("project_hubs").where({ hub_id: values.hub_id }).first("hub_id", "location_name", "area", "latitude", "longitude", "is_active");
+      if (!hub || (!hub.is_active && Number(existing.hub_id) !== Number(hub.hub_id))) throw new Error("invalid_hub");
+      const activeAssignments = await trx("field_project_assignments").where({ project_id: projectId }).whereNull("unassigned_at").select("user_id");
+      const activeIds = new Set(activeAssignments.map(row => Number(row.user_id)));
+      const validWorkers = assignedWorkerIds.length
+        ? await trx("users as u").join("roles as r", "u.role_id", "r.role_id")
+          .whereIn("u.user_id", assignedWorkerIds).where({ "u.is_active": true, "r.role_name": "Field Worker" }).pluck("u.user_id")
+        : [];
+      const validWorkerIds = new Set(validWorkers.map(Number));
+      if (assignedWorkerIds.some(id => !activeIds.has(id) && !validWorkerIds.has(id))) throw new Error("invalid_worker");
+      await trx("projects_businesses").where({ project_id: projectId }).update({
+        pillar_id: values.pillar_id,
+        hub_id: hub.hub_id,
+        project_name: values.project_name,
+        project_start_date: values.project_start_date,
+        self_sustaining_progress: values.self_sustaining_progress,
+        project_public_description: values.project_public_description,
+        project_location_name: hub.location_name,
+        project_area: hub.area,
+        project_public_status: values.project_public_status,
+        project_lat: hub.latitude,
+        project_lng: hub.longitude,
+        project_is_published: values.project_is_published === "on"
+      });
+      const removedIds = [...activeIds].filter(id => !assignedWorkerIds.includes(id));
+      if (removedIds.length) {
+        await trx("field_project_assignments").where({ project_id: projectId }).whereNull("unassigned_at")
+          .whereIn("user_id", removedIds).update({ unassigned_at: trx.fn.now() });
+      }
+      const newIds = assignedWorkerIds.filter(id => !activeIds.has(id));
+      if (newIds.length) {
+        await trx("field_project_assignments").insert(newIds.map(user_id => ({
+          user_id, project_id: projectId, assigned_by_user_id: req.session.staff.id
+        })));
+      }
+      return true;
+    });
+    if (!updated) return res.sendStatus(404);
+    delete req.session.projectEditTokens?.[projectId];
+    return res.redirect(303, "/admin/projects?updated=1");
+  } catch (error) {
+    console.error("Project update failed:", error.code || error.name);
+    return renderEditForm(400, "The project could not be updated. Check that the name is unique and the hub and staff selections are valid.");
+  }
+});
+
+router.get("/projects/:projectId/sites", requireAdmin, async (req, res) => {
+  const db = req.app.locals.db;
+  const projectId = Number(req.params.projectId);
+  if (!Number.isInteger(projectId) || projectId < 1) return res.sendStatus(404);
+  const project = await db("projects_businesses").where({ project_id: projectId }).first("project_id", "project_name");
+  if (!project) return res.sendStatus(404);
+  const [sites, entries] = await Promise.all([
+    db("project_sites").where({ project_id: projectId }).orderBy("site_name"),
+    db("field_entries").where({ project_id: projectId, review_status: "approved" })
+      .whereNotNull("gps_lat").whereNotNull("gps_long").whereNull("site_id")
+      .select("entry_id", "entry_date", "entry_type", "gps_lat", "gps_long").orderBy("entry_date", "desc")
+  ]);
+  req.session.siteFormToken ??= randomBytes(32).toString("base64url");
+  res.render("admin/project-sites", {
+    project, sites, entries, token: req.session.siteFormToken,
+    error: req.query.error === "save" ? "The site could not be saved. Check that the project-site migration has been applied." : null,
+    saved: req.query.saved === "1", values: {}
+  });
+});
+
+router.post("/projects/:projectId/sites", requireAdmin, async (req, res) => {
+  const db = req.app.locals.db;
+  const projectId = Number(req.params.projectId);
+  const clean = value => typeof value === "string" ? value.trim() : "";
+  const values = {
+    site_name: clean(req.body.site_name), site_type: clean(req.body.site_type),
+    location_name: clean(req.body.location_name), public_description: clean(req.body.public_description),
+    latitude: clean(req.body.latitude), longitude: clean(req.body.longitude),
+    source_entry_id: clean(req.body.source_entry_id)
+  };
+  const project = await db("projects_businesses").where({ project_id: projectId }).first("project_id", "project_name");
+  if (!project) return res.sendStatus(404);
+  const lat = values.latitude === "" ? null : Number(values.latitude);
+  const lng = values.longitude === "" ? null : Number(values.longitude);
+  const valid = req.body.token === req.session.siteFormToken && values.site_name.length > 0 && values.site_name.length <= 150 &&
+    values.site_type.length > 0 && values.site_type.length <= 60 && values.location_name.length > 0 && values.location_name.length <= 180 &&
+    values.public_description.length > 0 && (values.source_entry_id || (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -13 && lat <= -4 && lng >= 154 && lng <= 171));
+  if (!valid) {
+    const [sites, entries] = await Promise.all([
+      db("project_sites").where({ project_id: projectId }).orderBy("site_name"),
+      db("field_entries").where({ project_id: projectId, review_status: "approved" }).whereNotNull("gps_lat").whereNotNull("gps_long").whereNull("site_id")
+        .select("entry_id", "entry_date", "entry_type", "gps_lat", "gps_long").orderBy("entry_date", "desc")
+    ]);
+    return res.status(400).render("admin/project-sites", { project, sites, entries, token: req.session.siteFormToken, values, error: "Enter the site details and valid Solomon Islands coordinates, or select an approved GPS report." });
+  }
+  try {
+    await db.transaction(async trx => {
+      let sourceEntryId = null;
+      let siteLat = lat, siteLng = lng;
+      if (values.source_entry_id) {
+        const entry = await trx("field_entries").where({ entry_id: Number(values.source_entry_id), project_id: projectId, review_status: "approved" })
+          .whereNotNull("gps_lat").whereNotNull("gps_long").whereNull("site_id")
+          .first("entry_id", "gps_lat", "gps_long");
+        if (!entry) throw new Error("invalid_source_entry");
+        sourceEntryId = entry.entry_id;
+        siteLat = Number(entry.gps_lat);
+        siteLng = Number(entry.gps_long);
+      }
+      const [site] = await trx("project_sites").insert({
+        project_id: projectId, site_name: values.site_name, site_type: values.site_type,
+        location_name: values.location_name, public_description: values.public_description,
+        latitude: siteLat, longitude: siteLng, site_status: clean(req.body.site_status) || "In progress",
+        is_published: req.body.is_published === "on", source_entry_id: sourceEntryId,
+        created_by_user_id: req.session.staff.id
+      }).returning("site_id");
+      if (sourceEntryId) await trx("field_entries").where({ entry_id: sourceEntryId }).update({ site_id: site.site_id });
+    });
+    return res.redirect(303, `/admin/projects/${projectId}/sites?saved=1`);
+  } catch (error) {
+    console.error("Project site creation failed:", error.code || error.name);
+    return res.status(400).redirect(`/admin/projects/${projectId}/sites?error=save`);
+  }
+});
+
+router.get("/inquiries", async (req, res) => {
+  const filters = { type: String(req.query.type || ""), status: String(req.query.status || ""), pillar: String(req.query.pillar || ""), assigned: String(req.query.assigned || "") };
+  let rows = [], owners = [];
+  const db = req.app.locals.db;
+  if (db) try {
+    const q = db("inquiries as i").join("contacts as c", "c.contact_id", "i.contact_id").leftJoin("users as u", "u.user_id", "i.assigned_owner_id")
+      .select("i.inquiry_id", "i.inquiry_type", "i.inquiry_status", "i.message", "i.submitted_at", "c.contact_first", "c.contact_last", "c.contact_email", "c.organization", "c.country_state", db.raw("concat_ws(' ', u.first_name, u.last_name) as assigned_name")).orderBy("i.submitted_at", "desc");
+    if (["Donor", "Funder", "University", "Business", "Volunteer/Mentor", "Other"].includes(filters.type)) q.where("i.inquiry_type", filters.type);
+    if (["New", "Contacted", "In conversation", "Partner/Donor", "Closed"].includes(filters.status)) q.where("i.inquiry_status", filters.status);
+    if (filters.assigned === "unassigned") q.whereNull("i.assigned_owner_id"); else if (/^\d+$/.test(filters.assigned)) q.where("i.assigned_owner_id", Number(filters.assigned));
+    if (["Education", "Basic Human Needs", "Job Creation"].includes(filters.pillar)) {
+      q.whereExists(function () {
+        this.select(db.raw("1")).from("inquiry_pillars as ip").join("pillars as p", "p.pillar_id", "ip.pillar_id")
+          .whereRaw("ip.inquiry_id = i.inquiry_id").where("p.pillar_name", filters.pillar);
+      });
+    }
+    rows = await q; owners = await db("users").where("is_active", true).select("user_id", "first_name", "last_name");
+    for (const row of rows) {
+      row.pillars = (await db("inquiry_pillars as ip").join("pillars as p", "p.pillar_id", "ip.pillar_id").where("ip.inquiry_id", row.inquiry_id).pluck("p.pillar_name")).join(", ");
+      const submitted = new Date(row.submitted_at);
+      let businessDays = 0;
+      for (let day = new Date(submitted); day < new Date(); day.setDate(day.getDate() + 1)) {
+        if (day.getDay() !== 0 && day.getDay() !== 6) businessDays++;
+      }
+      row.overdue = row.inquiry_status === "New" && businessDays >= 5;
+    }
+  } catch (error) { console.error("Inquiry list unavailable:", error.code || error.name); }
+  res.render("admin/inquiries", { title: "Inquiry Requests", filters, rows, owners });
+});
 
 const reportProjects = async (db, filters) => {
   let q = db("projects_businesses as p").join("pillars as pil", "pil.pillar_id", "p.pillar_id")
@@ -44,7 +411,7 @@ router.get("/reports", async (req, res) => {
   } catch (e) { error = "Report data is currently unavailable. Please try again later."; console.error("Report query failed:", e.code || e.name); }
   const sum = key => rows.reduce((n, row) => n + Number(row[key] || 0), 0);
   const totals = { revenue: sum("monthly_revenue"), employees: sum("employees_count"), hours: sum("hours_worked"), people: sum("people_served") };
-  res.render("admin/project-reports", { title: "Projects Dashboard", filters, rows, entries, projects, totals, error, userRole: req.session.staff.role });
+  res.render("admin/project-reports", { title: "Projects Dashboard", filters, rows, entries, projects, totals, error, userRole: req.session.staff.role, created: req.query.created === "1" });
 });
 router.get("/reports/export", async (req, res) => {
   const db = req.app.locals.db, filters = reportFilters(req.query), user = req.session.staff;
@@ -58,14 +425,38 @@ router.get("/reports/export", async (req, res) => {
   } catch (e) { console.error("Report export failed:", e.code || e.name); return res.status(503).send("Report export is temporarily unavailable."); }
 });
 
-router.get("/projects", (req, res) => {
-  const pillars = [...new Set(projects.map(project => project.pillar))];
-  const statuses = [...new Set(projects.map(project => project.status))];
-  const pillar = pillars.includes(req.query.pillar) ? req.query.pillar : "";
-  const status = statuses.includes(req.query.status) ? req.query.status : "";
+router.get("/projects", async (req, res) => {
+  const db = req.app.locals.db;
+  const pillar = String(req.query.pillar || "");
+  const status = String(req.query.status || "");
+  let projectRows = [];
+  let projectListError = null;
+  try {
+    projectRows = await db("projects_businesses as p")
+      .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
+      .leftJoin("project_hubs as h", "h.hub_id", "p.hub_id")
+      .leftJoin("field_project_assignments as a", function () {
+        this.on("a.project_id", "p.project_id").andOnNull("a.unassigned_at");
+      })
+      .leftJoin("users as u", "u.user_id", "a.user_id")
+      .select("p.project_id", "p.project_name as name", db.raw("COALESCE(h.location_name, p.project_location_name) AS location"), "p.project_public_status as status", "pil.pillar_name as pillar")
+      .select(db.raw("COALESCE(array_agg(DISTINCT concat_ws(' ', u.first_name, u.last_name)) FILTER (WHERE u.user_id IS NOT NULL), ARRAY[]::text[]) AS staff"))
+      .groupBy("p.project_id", "p.project_name", "p.project_public_status", "p.project_location_name", "h.location_name", "pil.pillar_name")
+      .orderBy("p.project_name");
+  } catch (error) {
+    projectListError = "Project data is currently unavailable.";
+    console.error("Project list unavailable:", error.code || error.name);
+  }
+  const pillars = [...new Set(projectRows.map(project => project.pillar))];
+  const statuses = [...new Set(projectRows.map(project => project.status))];
   res.render("admin/projects", {
     title: "Projects", project: null, pillars, statuses, pillar, status,
-    projects: projects.filter(project =>
+    staffRole: req.session.staff.role,
+    canEditProjects: ["Admin", "Editor"].includes(req.session.staff.role),
+    created: req.query.created === "1",
+    updated: req.query.updated === "1",
+    projectListError,
+    projects: projectRows.filter(project =>
       (!pillar || project.pillar === pillar) && (!status || project.status === status))
   });
 });
@@ -102,7 +493,12 @@ async function getReviewQueueEntries(db) {
       this.on("mc.entry_id", "e.entry_id").andOn("mc.media_num", db.raw("?", [1]));
     })
     .select("e.entry_id", "e.entry_type", "e.entry_date", "e.people_served", "e.employees_count", "e.hours_worked", "e.monthly_revenue", "e.field_note", "e.review_status", "e.review_note", "e.submitted_at", "p.project_name", "u.first_name", "u.last_name", "mc.consenter_name", "mc.consent_date", "mc.is_minor", "mc.guardian_name", "mc.consent_scope")
-    .select(db.raw("mc.file_url IS NOT NULL AS has_photo"))
+    .select(db.raw("(mc.file_url IS NOT NULL OR mc.storage_key IS NOT NULL) AND mc.withdrawn_at IS NULL AND mc.consent_given IS TRUE AND e.review_status <> 'withdrawn' AS has_photo"))
+    .select(db.raw(`exists (
+      select 1 from media_consent m where m.entry_id = e.entry_id
+        and m.withdrawn_at is not null and m.photo_deleted_at is null
+        and (m.storage_key is not null or (m.file_url is null and m.photo_expected is not false))
+    ) as photo_deletion_pending`))
     .orderBy("e.submitted_at", "desc");
   return rows.map(row => ({
     id: String(row.entry_id),
@@ -120,6 +516,7 @@ async function getReviewQueueEntries(db) {
     requestNote: row.review_note || "",
     consent: row.review_status === "withdrawn" ? "Withdrawn" : row.consenter_name ? "Recorded" : row.entry_type === "story" ? "Needs checking" : "",
     hasPhoto: row.has_photo === true,
+    photoDeletionPending: row.photo_deletion_pending === true,
     detailTitle: row.entry_type === "story" ? "Story" : "Entry details",
     detail: row.field_note || "No notes provided.",
     fields: [
@@ -138,7 +535,7 @@ router.get("/field-review/data", async (req, res) => {
     res.json({ entries: await getReviewQueueEntries(db) });
   } catch (error) {
     console.error("Field review list unavailable:", error.code || error.name);
-    res.status(503).json({ error: "Review records are temporarily unavailable. Apply database/sql/add-field-review-workflow.sql and try again." });
+    res.status(503).json({ error: "Review records are blocked by missing database columns. Apply migrations/002_field_consent_capture.sql, migrations/003_field_photo_storage.sql, and add-field-photo-deletion.sql from database/sql to this app's database, then retry." });
   }
 });
 
@@ -146,30 +543,11 @@ router.get("/field-review/:id/photo", async (req, res) => {
   const db = req.app.locals.db;
   if (!db || !/^\d+$/.test(req.params.id)) return res.sendStatus(404);
   try {
-    const row = await db("media_consent").where({ entry_id: Number(req.params.id), media_num: 1 })
-      .first("file_url", "storage_key", "file_content_type");
-    if (!row || (!row.file_url && !row.storage_key)) return res.sendStatus(404);
-    if (row.storage_key) {
-      const stream = await fieldMediaStorage.createReadStream(row.storage_key);
-      res.set({ "Content-Type": row.file_content_type || "image/jpeg", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
-      stream.on("error", error => {
-        console.error("Field review photo stream failed:", error.code || error.name);
-        if (!res.headersSent) res.sendStatus(404);
-        else res.destroy(error);
-      });
-      return stream.pipe(res);
-    }
-    const match = row.file_url.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+=*)$/);
-    if (match) {
-      const image = Buffer.from(match[2], "base64");
-      if (image.length > 900 * 1024) return res.sendStatus(413);
-      res.set("X-Content-Type-Options", "nosniff");
-      return res.type(match[1]).send(image);
-    }
-    let photoUrl;
-    try { photoUrl = new URL(row.file_url); } catch { return res.sendStatus(404); }
-    if (!["http:", "https:"].includes(photoUrl.protocol)) return res.sendStatus(404);
-    res.redirect(302, photoUrl.toString());
+    const photo = await db("media_consent as m").join("field_entries as e", "e.entry_id", "m.entry_id")
+      .where({ "m.entry_id": Number(req.params.id), "m.media_num": 1, "m.consent_given": true })
+      .whereNull("m.withdrawn_at").whereNot("e.review_status", "withdrawn")
+      .first("m.file_url", "m.storage_key");
+    return await servePhoto(res, photo, { allowExternal: true });
   } catch (error) {
     console.error("Field review photo unavailable:", error.code || error.name);
     res.sendStatus(503);
@@ -181,9 +559,13 @@ router.get("/field-review/:id", async (req, res) => {
   if (!db) return res.status(503).json({ error: "Review records are unavailable." });
   if (!/^\d+$/.test(req.params.id)) return res.sendStatus(400);
   try {
-    const row = await db("media_consent").where({ entry_id: Number(req.params.id), media_num: 1 }).first("file_url as photo");
-    if (!row) return res.sendStatus(404);
-    res.json({ photo: row.photo || "" });
+    const row = await db("media_consent as m").join("field_entries as e", "e.entry_id", "m.entry_id")
+      .where({ "m.entry_id": Number(req.params.id), "m.media_num": 1, "m.consent_given": true })
+      .whereNull("m.withdrawn_at").whereNot("e.review_status", "withdrawn")
+      .first("m.file_url", "m.storage_key");
+    res.set("Cache-Control", "no-store").json({
+      photo: row?.file_url || row?.storage_key ? `/admin/field-review/${Number(req.params.id)}/photo` : ""
+    });
   } catch (error) {
     console.error("Field review detail unavailable:", error.code || error.name);
     res.status(503).json({ error: "The entry could not be loaded." });
@@ -203,25 +585,32 @@ router.post("/field-review/:id/decision", async (req, res) => {
   }
   try {
     const entryId = Number(req.params.id);
-    const current = await db("field_entries").where({ entry_id: entryId }).first("review_status", "entry_type");
-    if (!current) return res.sendStatus(404);
-    if (["approve", "request_changes"].includes(action) && !["pending", "changes_requested"].includes(current.review_status)) {
-      return res.status(409).json({ error: "This entry is no longer waiting for review." });
-    }
-    if (action === "approve") {
-      const consent = await db("media_consent").where({ entry_id: entryId }).whereNull("withdrawn_at").first("consenter_name", "file_url");
-      if ((current.entry_type === "story" || consent?.file_url) && !consent?.consenter_name) {
-        return res.status(409).json({ error: "This story or photo cannot be approved until its consent record is complete." });
+    const result = await db.transaction(async trx => {
+      const current = await trx("field_entries").where({ entry_id: entryId }).forUpdate().first("review_status", "entry_type");
+      if (!current) return { status: 404 };
+      if (["approve", "request_changes"].includes(action) && !["pending", "changes_requested"].includes(current.review_status)) {
+        return { status: 409, error: "This entry is no longer waiting for review." };
       }
-    }
-    if (action === "return_to_review" && current.review_status !== "approved") return res.status(409).json({ error: "Only an approved entry can be returned to review." });
-    const fields = action === "approve" ? { review_status: "approved", reviewed_by_user_id: user.id, reviewed_at: db.fn.now(), review_note: null }
-      : action === "request_changes" ? { review_status: "changes_requested", reviewed_by_user_id: user.id, reviewed_at: db.fn.now(), review_note: note }
-        : { review_status: "pending", reviewed_by_user_id: null, reviewed_at: null, review_note: null };
-    await db.transaction(async trx => {
+      if (action === "approve") {
+        const consent = await trx("media_consent").where({ entry_id: entryId, media_num: 1 }).whereNull("withdrawn_at")
+          .first("consenter_name", "file_url", "storage_key", "photo_expected");
+        if ((current.entry_type === "story" || consent?.file_url || consent?.storage_key) && !consent?.consenter_name) {
+          return { status: 409, error: "This story or photo cannot be approved until its consent record is complete." };
+        }
+        if (consent?.photo_expected && !consent.storage_key && !consent.file_url) {
+          return { status: 409, error: "Wait for the field worker’s photo to finish syncing before approving this entry." };
+        }
+      }
+      if (action === "return_to_review" && current.review_status !== "approved") return { status: 409, error: "Only an approved entry can be returned to review." };
+      const fields = action === "approve" ? { review_status: "approved", reviewed_by_user_id: user.id, reviewed_at: db.fn.now(), review_note: null }
+        : action === "request_changes" ? { review_status: "changes_requested", reviewed_by_user_id: user.id, reviewed_at: db.fn.now(), review_note: note }
+          : { review_status: "pending", reviewed_by_user_id: null, reviewed_at: null, review_note: null };
       await trx("field_entries").where({ entry_id: entryId }).update(fields);
       await trx("audit_logs").insert({ user_id: user.id, action_type: action === "approve" ? "Field entry approved" : action === "request_changes" ? "Field changes requested" : "Field entry returned to review", target_table: "field_entries", target_record_id: entryId });
+      return { status: 200 };
     });
+    if (result.status === 404) return res.sendStatus(404);
+    if (result.error) return res.status(result.status).json({ error: result.error });
     res.json({ ok: true });
   } catch (error) {
     console.error("Field review decision failed:", error.code || error.name);
@@ -237,19 +626,35 @@ router.post("/field-review/:id/withdraw-consent", async (req, res) => {
   if (!/^\d+$/.test(req.params.id)) return res.sendStatus(400);
   try {
     const entryId = Number(req.params.id);
-    const storageKey = await db.transaction(async trx => {
-      const consent = await trx("media_consent").where({ entry_id: entryId }).whereNull("withdrawn_at").first("media_id", "storage_key");
-      if (!consent) throw Object.assign(new Error("No active consent record was found."), { status: 404 });
-      await trx("media_consent").where({ entry_id: entryId }).whereNull("withdrawn_at").update({ withdrawn_at: trx.fn.now() });
-      await trx("field_entries").where({ entry_id: entryId }).update({ review_status: "withdrawn", review_note: "Consent withdrawn; removed from public display.", reviewed_by_user_id: user.id, reviewed_at: trx.fn.now() });
-      await trx("audit_logs").insert({ user_id: user.id, action_type: "Story/photo consent withdrawn", target_table: "field_entries", target_record_id: entryId });
-      return consent.storage_key;
+    const pending = await db.transaction(async trx => {
+      const entry = await trx("field_entries").where({ entry_id: entryId }).forUpdate().first("entry_id");
+      const consent = entry && await trx("media_consent").where({ entry_id: entryId }).first("media_id");
+      if (!consent) throw Object.assign(new Error("No consent record was found."), { status: 404 });
+      const changed = await trx("media_consent").where({ entry_id: entryId }).whereNull("withdrawn_at")
+        .update({ withdrawn_at: trx.fn.now() });
+      if (changed) {
+        await trx("field_entries").where({ entry_id: entryId }).update({ review_status: "withdrawn", review_note: "Consent withdrawn; removed from public display.", reviewed_by_user_id: user.id, reviewed_at: trx.fn.now() });
+        await trx("audit_logs").insert({ user_id: user.id, action_type: "Story/photo consent withdrawn", target_table: "field_entries", target_record_id: entryId });
+      }
+      return trx("media_consent").where({ entry_id: entryId }).whereNotNull("withdrawn_at")
+        .whereNull("photo_deleted_at")
+        .where(q => q.whereNotNull("storage_key").orWhere(orphan =>
+          orphan.whereNull("file_url").whereRaw("photo_expected IS NOT FALSE")))
+        .select("media_id", "storage_key");
     });
-    if (storageKey) {
-      try { await fieldMediaStorage.remove(storageKey); }
-      catch (error) { console.error("Withdrawn field photo deletion failed:", error.code || error.name); }
-    }
-    res.json({ ok: true });
+    // Commit revocation first. A repeated request retries any unfinished deletion.
+    const deleted = await Promise.all(pending.map(async photo => {
+      try {
+        await fieldMediaStorage.remove(fieldMediaStorage.keyFor(photo.media_id, photo.storage_key));
+        await db("media_consent").where({ media_id: photo.media_id }).whereNotNull("withdrawn_at")
+          .whereNull("photo_deleted_at").update({ photo_deleted_at: db.fn.now() });
+        return true;
+      } catch (error) {
+        console.error("Withdrawn field photo deletion failed:", { mediaId: photo.media_id, code: error.code || error.name });
+        return false;
+      }
+    }));
+    res.json({ ok: true, deletionPending: deleted.includes(false) });
   } catch (error) {
     if (error.status) return res.status(error.status).json({ error: error.message });
     console.error("Consent withdrawal failed:", error.code || error.name);

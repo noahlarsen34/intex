@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><%= editing ? 'Edit project' : 'Create project' %> | SR&amp;C</title><link rel="stylesheet" href="/css/site.css"><link rel="stylesheet" href="/css/admin-projects.css"></head>
+<body class="admin-page">
+  <a class="skip-link" href="#project-create-main">Skip to content</a>
+  <%- include('../partials/admin-sidebar', { projectsActive: true, staffRole }) %>
+  <div class="admin-shell">
+    <header class="admin-header projects-header"><button class="sidebar-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="false">Menu</button><strong>Project management</strong></header>
+    <main class="admin-main admin-projects" id="project-create-main">
+      <div class="admin-title"><div><span class="eyebrow">Projects</span><h1><%= editing ? 'Edit project' : 'Create a project' %></h1><p>Project details can be updated before publication.</p></div></div>
+      <% if (error) { %><p class="login-status" role="alert"><%= error %></p><% } %>
+      <form class="project-create-form panel" method="post" action="<%= editing ? `/admin/projects/${projectId}` : '/admin/projects' %>">
+        <input type="hidden" name="token" value="<%= token %>">
+        <label>Project name<input name="project_name" maxlength="150" required value="<%= values.project_name || '' %>"></label>
+        <label>Program category<select name="pillar_id" required><option value="">Choose a category</option><% pillars.forEach(pillar => { %><option value="<%= pillar.pillar_id %>" <%= String(values.pillar_id || '') === String(pillar.pillar_id) ? 'selected' : '' %>><%= pillar.pillar_name %></option><% }) %></select></label>
+        <label>Central hub<select name="hub_id" required><option value="">Choose a hub</option><% hubs.forEach(hub => { %><option value="<%= hub.hub_id %>" <%= String(values.hub_id || '') === String(hub.hub_id) ? 'selected' : '' %>><%= hub.hub_name %> · <%= hub.location_name %></option><% }) %></select><a href="/admin/hubs">Add or manage hubs</a></label>
+        <label>Start date<input type="date" name="project_start_date" required value="<%= values.project_start_date || '' %>"></label>
+        <label>Project Funding Status<select name="self_sustaining_progress" required><option value="">Choose a funding status</option><% ['Grant-Funded', 'Self-Sustaining', 'Internal Donations', 'External Donations', 'Mixed Funding', 'Unfunded'].forEach(status => { %><option value="<%= status %>" <%= values.self_sustaining_progress === status ? 'selected' : '' %>><%= status %></option><% }) %></select></label>
+        <label class="wide">Public description<textarea name="project_public_description" rows="4" required><%= values.project_public_description || '' %></textarea><small>Required for the public impact map.</small></label>
+        <label>Project Status<select name="project_public_status" required><option value="">Choose a project status</option><% ['Early Planning', 'In Progress', 'Near Completion', 'Completed'].forEach(status => { %><option value="<%= status %>" <%= values.project_public_status === status ? 'selected' : '' %>><%= status %></option><% }) %></select></label>
+        <% if (editing) { %>
+          <fieldset class="wide project-worker-list"><legend>Assigned field staff</legend><p class="form-note">Select all field staff currently assigned to this project.</p><% if (workers.length) { %><div class="project-worker-options"><% workers.forEach(worker => { %><label><input type="checkbox" name="field_worker_ids" value="<%= worker.user_id %>" <%= assignedWorkerIds.some(id => Number(id) === Number(worker.user_id)) ? 'checked' : '' %>><span><%= worker.first_name %> <%= worker.last_name %></span></label><% }) %></div><% } else { %><p>No active field staff accounts are available.</p><% } %></fieldset>
+        <% } else { %>
+          <label>Assign field worker (optional)<select name="field_worker_id"><option value="">No assignment</option><% workers.forEach(worker => { %><option value="<%= worker.user_id %>" <%= String(values.field_worker_id || '') === String(worker.user_id) ? 'selected' : '' %>><%= worker.first_name %> <%= worker.last_name %></option><% }) %></select></label>
+        <% } %>
+        <label class="publish-check"><input type="checkbox" name="project_is_published" <%= values.project_is_published === 'on' ? 'checked' : '' %>> Publish on the public impact map</label>
+        <p class="wide form-note">The selected hub supplies the project's central map point. Add separate project sites for individual work locations.</p>
+        <div class="wide form-actions"><a href="/admin/projects">Cancel</a><button class="button button-dark" type="submit"><%= editing ? 'Save changes' : 'Create project' %></button></div>
+      </form>
+    </main>
+  </div>
+  <script src="/js/site.js" defer></script>
+</body>
+</html>

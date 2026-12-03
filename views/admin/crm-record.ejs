@@ -29,7 +29,7 @@
           ['organization', 'Organization', 'organization', 150, false], ['org_role', 'Organization role', 'org_role', 100, false],
           ['location', 'Location', 'country_state', 100, false]
         ]) { %>
-          <label><%= label %><input name="<%= name %>" type="<%= name === 'email' ? 'email' : name === 'phone' ? 'tel' : 'text' %>" maxlength="<%= max %>" value="<%= row?.[key] || '' %>" <%= required ? 'required' : '' %>></label>
+          <label><%= label %><input name="<%= name %>" type="<%= name === 'email' ? 'email' : name === 'phone' ? 'tel' : 'text' %>" maxlength="<%= max %>" value="<%= formValues[name] %>" <%= required ? 'required' : '' %>></label>
         <% } %>
         <label>Type<select name="type"><% for (const type of types) { %><option <%= type === (row?.inquiry_type || 'Other') ? 'selected' : '' %>><%= type %></option><% } %></select></label>
         <label>Status<select name="status"><% for (const status of statuses) { %><option <%= status === row?.inquiry_status ? 'selected' : '' %>><%= status %></option><% } %></select></label>
@@ -38,22 +38,22 @@
         <label>Spam?<select name="triage_spam" required><option value="false" <%= row?.triage_spam ? '' : 'selected' %>>No</option><option value="true" <%= row?.triage_spam ? 'selected' : '' %>>Yes</option></select></label>
         <label>Owner<select name="owner"><option value="">Unassigned</option>
           <% if (row?.assigned_owner_id && !owners.some(owner => owner.user_id === row.assigned_owner_id)) { %>
-            <option value="<%= row.assigned_owner_id %>" selected><%= row.assigned_name %> (unavailable)</option>
+            <option value="<%= row.assigned_owner_id %>" <%= String(formValues.owner) === String(row.assigned_owner_id) ? 'selected' : '' %>><%= row.assigned_name %> (unavailable)</option>
           <% } %>
-          <% for (const owner of owners) { %><option value="<%= owner.user_id %>" <%= owner.user_id === row?.assigned_owner_id ? 'selected' : '' %>><%= owner.first_name %> <%= owner.last_name %></option><% } %>
+          <% for (const owner of owners) { %><option value="<%= owner.user_id %>" <%= String(owner.user_id) === String(formValues.owner) ? 'selected' : '' %>><%= owner.first_name %> <%= owner.last_name %></option><% } %>
         </select></label>
         <div class="crm-wide crm-record-groups">
           <fieldset><legend>Follow-up</legend>
-            <label>Next follow-up date<input type="date" name="follow_up_on" value="<%= dateInput %>"></label>
+            <label>Next follow-up date<input type="date" name="follow_up_on" value="<%= formValues.follow_up_on %>"></label>
             <% if (row?.first_response_at) { %>
               <p>First response recorded <%= new Date(row.first_response_at).toLocaleDateString('en-GB', { timeZone: 'Pacific/Guadalcanal' }) %></p>
             <% } else { %>
-              <label class="crm-check"><input type="checkbox" name="responded"> Record first staff response</label>
+              <label class="crm-check"><input type="checkbox" name="responded" <%= formValues.responded ? 'checked' : '' %>> Record first staff response</label>
             <% } %>
           </fieldset>
           <% for (const [label, name, options] of [
-            ['Pillars', 'pillars', pillars.map(p => [p.pillar_id, p.pillar_name, selected.includes(p.pillar_id)])],
-            ['Support interests', 'support', supportTypes.map(type => [type, type, support.includes(type)])]
+            ['Pillars', 'pillars', pillars.map(p => [p.pillar_id, p.pillar_name, formValues.pillars.includes(p.pillar_id)])],
+            ['Support interests', 'support', supportTypes.map(type => [type, type, formValues.support.includes(type)])]
           ]) { %>
             <fieldset><legend><%= label %></legend>
               <% for (const [value, option, checked] of options) { %><label class="crm-check"><input type="checkbox" name="<%= name %>" value="<%= value %>" <%= checked ? 'checked' : '' %>><%= option %></label><% } %>
@@ -63,7 +63,7 @@
         <% if (row?.giving_range) { %>
           <label>Giving range<input type="text" value="<%= row.giving_range %>" readonly></label>
         <% } %>
-        <label class="crm-wide">Inquiry or background<textarea name="message" maxlength="10000" required><%= row?.message || '' %></textarea></label>
+        <label class="crm-wide">Inquiry or background<textarea name="message" maxlength="10000" required><%= formValues.message %></textarea></label>
         <% if (canEdit) { %><div><button>Save relationship</button></div><% } %>
       </fieldset>
     </form>
@@ -73,19 +73,78 @@
         <button type="submit">Approve inquiry</button>
       </form>
     <% } %>
-    <% if (row?.university_program) { %><p>University and program: <%= row.university_program %></p><% } %>
+
+    <% if (row?.university_name) { %>
+      <p>University: <%= row.university_name %></p>
+    <% } %>
+    <% if (row?.university_program) { %>
+      <p>Program: <%= row.university_program %></p>
+    <% } %>
+    <% if (row?.university_brief_id) { %>
+      <p><strong>Applied project brief:</strong> <%= row.university_brief_id %><% if (row.university_brief_title) { %> · <%= row.university_brief_title %><% } %></p>
+    <% } %>
   </section>
+
   <% if (row) { const recordUrl = base + '/' + row.inquiry_id; %>
-    <% if (triageOverrides.length) { %><section class="crm-panel">
-      <h2>Triage overrides</h2>
-      <p>Changes from Gemini’s suggestions are recorded for accuracy review.</p>
-      <% for (const change of triageOverrides) { %>
-        <article class="crm-entry"><strong><%= change.field_name %></strong>
-          <p>Suggested: <%= change.suggested_value || 'Unassigned' %> · Changed from: <%= change.previous_value || 'Unassigned' %> · Final: <%= change.final_value || 'Unassigned' %></p>
-          <small><%= change.first_name %> <%= change.last_name %> · <%= new Date(change.overridden_at).toLocaleString('en-GB', { timeZone: 'Pacific/Guadalcanal' }) %></small>
+    <% if (triageOverrides.length) { %>
+      <section class="crm-panel">
+        <h2>Triage overrides</h2>
+        <p>Changes from Gemini’s suggestions are recorded for accuracy review.</p>
+        <% for (const change of triageOverrides) { %>
+          <article class="crm-entry">
+            <strong><%= change.field_name %></strong>
+            <p>Suggested: <%= change.suggested_value || 'Unassigned' %> · Changed from: <%= change.previous_value || 'Unassigned' %> · Final: <%= change.final_value || 'Unassigned' %></p>
+            <small><%= change.first_name %> <%= change.last_name %> · <%= new Date(change.overridden_at).toLocaleString('en-GB', { timeZone: 'Pacific/Guadalcanal' }) %></small>
+          </article>
+        <% } %>
+      </section>
+    <% } %>
+
+    <section class="crm-panel" id="emails">
+      <header class="crm-section-header">
+        <div>
+          <h2>Email history <small><%= emails.length %></small></h2>
+          <p>Messages sent from SRCA and emails received and logged by staff.</p>
+        </div>
+        <% if (canEdit) { %>
+          <a class="crm-button" href="<%= recordUrl %>/email">Email contact</a>
+        <% } %>
+      </header>
+
+      <% if (canEdit) { %>
+        <details class="crm-email-log-form">
+          <summary>Log a received email</summary>
+          <form method="post" action="<%= recordUrl %>/emails/incoming">
+            <input type="hidden" name="token" value="<%= token %>">
+            <div class="crm-grid">
+              <label>From<input type="email" name="from" maxlength="255" value="<%= emailValues.from %>" required></label>
+              <label>To<input type="email" name="to" maxlength="255" value="<%= emailValues.to %>" required></label>
+              <label class="crm-wide">Subject<input type="text" name="subject" maxlength="255" value="<%= emailValues.subject %>" required></label>
+              <label class="crm-wide">Message<textarea name="message" maxlength="10000" rows="8" required><%= emailValues.message %></textarea></label>
+              <div><button type="submit">Save received email</button></div>
+            </div>
+          </form>
+        </details>
+      <% } %>
+
+      <% if (!emails.length) { %>
+        <p>No emails have been recorded for this relationship.</p>
+      <% } %>
+      <% for (const email of emails) { %>
+        <article class="crm-email-record">
+          <header>
+            <strong><%= email.email_direction === 'outbound' ? 'Sent from SRCA' : 'Received by SRCA' %>: <%= email.email_subject %></strong>
+            <small><%= new Date(email.email_occurred_at).toLocaleString('en-GB', { timeZone: 'Pacific/Guadalcanal' }) %></small>
+          </header>
+          <p class="crm-email-addresses">
+            <span><strong>From:</strong> <%= email.email_from %></span>
+            <span><strong>To:</strong> <%= email.email_to %></span>
+          </p>
+          <p class="crm-email-body"><%= email.email_body %></p>
+          <small>Recorded by <%= email.logged_by_name || (email.email_logged_by ? 'staff' : 'system') %></small>
         </article>
       <% } %>
-    </section><% } %>
+    </section>
     <section class="crm-panel" id="notes">
       <h2>Internal notes</h2>
       <% if (!notes.length) { %><p>No notes yet.</p><% } %>

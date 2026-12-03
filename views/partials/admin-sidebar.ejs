@@ -1,18 +1,20 @@
 <aside class="admin-sidebar" id="admin-sidebar">
+  <% const projectsNavActive = typeof projectsActive !== 'undefined' && projectsActive; %>
+  <% const reportsNavActive = typeof reportsActive !== 'undefined' && reportsActive; %>
   <a class="brand brand-light admin-brand" href="/">
     <span class="brand-mark">SR</span><span><b>SR&amp;C</b><small>Admin portal</small></span>
   </a>
   <nav aria-label="Admin navigation">
-    <a href="/admin"<% if (!(typeof projectsActive !== 'undefined' && projectsActive) && !(typeof contentActive !== 'undefined' && contentActive) && !(typeof staffAccountsActive !== 'undefined' && staffAccountsActive) && !(typeof inquiriesActive !== 'undefined' && inquiriesActive) && !(typeof reviewActive !== 'undefined' && reviewActive)) { %> class="active" aria-current="page"<% } %>><span>▦</span>Overview</a>
+    <a href="/admin"<% if (!projectsNavActive && !reportsNavActive && !(typeof settingsActive !== 'undefined' && settingsActive) && !(typeof contentActive !== 'undefined' && contentActive) && !(typeof staffAccountsActive !== 'undefined' && staffAccountsActive) && !(typeof inquiriesActive !== 'undefined' && inquiriesActive) && !(typeof reviewActive !== 'undefined' && reviewActive)) { %> class="active" aria-current="page"<% } %>><span>▦</span>Overview</a>
     <a href="/admin/field-review"<% if (typeof reviewActive !== 'undefined' && reviewActive) { %> class="active" aria-current="page"<% } %>><span>✓</span>Review queue</a>
-    <a href="/admin/projects"<% if (typeof projectsActive !== 'undefined' && projectsActive) { %> class="active" aria-current="location"<% } %>><span>▤</span>Projects</a>
+    <a href="/admin/projects"<% if (projectsNavActive) { %> class="active" aria-current="location"<% } %>><span>▤</span>Projects</a>
     <a href="/admin/inquiries"<% if (typeof inquiriesActive !== 'undefined' && inquiriesActive) { %> class="active" aria-current="page"<% } %>><span>◇</span>Relationships</a>
     <a href="/admin/content"<% if (typeof contentActive !== 'undefined' && contentActive) { %> class="active" aria-current="location"<% } %>><span>◫</span>Stories &amp; content</a>
-    <a href="/admin/reports"><span>↗</span>Reports</a>
+    <a href="/admin/reports"<% if (reportsNavActive) { %> class="active" aria-current="page"<% } %>><span>↗</span>Reports</a>
     <% if (typeof staffRole !== 'undefined' && staffRole === 'Admin') { %><a href="/admin/users-roles"<% if (typeof staffAccountsActive !== 'undefined' && staffAccountsActive) { %> class="active" aria-current="page"<% } %>><span aria-hidden="true">♙</span>Staff accounts</a><% } %>
   </nav>
   <div class="sidebar-bottom">
-    <a href="#"><span>⚙</span>Settings</a><a href="/field"><span>◉</span>Field app</a>
+    <a href="/admin/settings"<% if (typeof settingsActive !== 'undefined' && settingsActive) { %> class="active" aria-current="page"<% } %>><span>⚙</span>Settings</a><a href="/field"><span>◉</span>Field app</a>
     <form action="/logout" method="post"><button class="admin-logout" type="submit">Log out</button></form>
   </div>
 </aside>

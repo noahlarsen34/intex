@@ -54,7 +54,7 @@ const pages = {
         involvement: ["Get involved button", "Get involved", 40],
         menu: ["Mobile menu button", "Menu", 40],
         contact: ["Footer contact link", "Contact", 40],
-        impact: ["Footer accountability link", "Impact & Accountability", 60],
+        impact: ["Footer accountability link", "Accountability", 60],
         privacy: ["Footer privacy link", "Privacy Policy", 40],
         legalName: ["Full organization name", "Solomon Rise & Care Association", 100],
         location: ["About footer location", "Honiara, Solomon Islands", 100],
@@ -178,7 +178,7 @@ const pages = {
         discussAUniversityPartnership: ["Discuss a university partnership","Discuss a university partnership",160],
         discussABusinessPartnership: ["Discuss a business partnership","Discuss a business partnership",160]
     }),
-    "impact": definePage("Impact & Accountability", "/impact", "public/accountability", {
+    "impact": definePage("Accountability", "/accountability", "public/accountability", {
         backToHome: ["← Back to home","← Back to home",160],
         impactAccountability: ["Impact & accountability","Impact & accountability",160],
         clearWorkAccountableResults: ["Clear work. Accountable results.","Clear work. Accountable results.",160],
@@ -281,11 +281,11 @@ const pages = {
         prepareRequestEmail: ["Prepare request email","Prepare request email",160],
         srCWillNotReceive: ["SR&C will not receive this form until you send the email from your …","SR&C will not receive this form until you send the email from your mail app.",160]
     }),
-    "impact-map": definePage("Impact Map", "/impact-map", "public/impact-map", {
+    "impact-map": definePage("Impact Map", "/projects-map", "public/impact-map", {
         impactMap: ["Impact Map","Impact Map",160],
-        interactiveMapContainerForThe: ["[Interactive map container for the Solomon Islands.]","[Interactive map container for the Solomon Islands.]",160],
-        approvedFieldProjectsAndBusinesses: ["Approved field projects and businesses","Approved field projects and businesses",160],
-        approvedListingWithGpsCoordinates: ["[Approved listing with GPS coordinates and photos.]","[Approved listing with GPS coordinates and photos.]",160]
+        interactiveMapContainerForThe: ["Impact map introduction","Explore approved project locations across the Solomon Islands. Select a marker or project to view published details.",500],
+        approvedFieldProjectsAndBusinesses: ["Impact map heading","Explore published projects and businesses",160],
+        approvedListingWithGpsCoordinates: ["Map review note","Project locations and details are shown after publication and administrative review.",500]
     }),
     "universities": definePage("University Projects", "/university-projects", "public/university-projects", {
         heroIntro: ["Hero introduction", "SR&C’s team in the Solomon Islands has identified practical challenges it needs more time or specialist support to tackle. A class or student team can help.", 1500],

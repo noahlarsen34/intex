@@ -2,34 +2,29 @@ const express = require("express");
 const { pages, renderPublic, pageLocals: { pillars, inquiryTypes } } = require("./aboutContent");
 const fieldMediaStorage = require("./fieldMediaStorage");
 const { classifyInquiry } = require("./inquiryTriage");
+const { pages, renderPublic, publishedContent, pageLocals: { pillars, inquiryTypes } } = require("./aboutContent");
+const projectBriefLabels = require("./universityBriefs");
+const { loadOperationalSettings, renderEmailTemplate, appendSignature } = require("./operationalSettings");
+const { publicConsentScope, servePhoto } = require("./fieldPhoto");
 
 const router = express.Router();
 
 router.get("/field-media/:mediaId", async (req, res) => {
   const db = req.app.locals.db;
-  const mediaId = /^\d+$/.test(req.params.mediaId) ? Number(req.params.mediaId) : 0;
-  if (!db || !mediaId) return res.sendStatus(404);
+  const mediaId = /^\d{1,10}$/.test(req.params.mediaId) ? Number(req.params.mediaId) : 0;
+  if (!db || !mediaId || mediaId > 2147483647) return res.sendStatus(404);
 
   try {
     const media = await db("media_consent as m")
       .join("field_entries as e", "e.entry_id", "m.entry_id")
+      .join("projects_businesses as p", "p.project_id", "e.project_id")
       .where({
-        "m.media_id": mediaId,
-        "m.consent_given": true,
-        "e.review_status": "approved"
+        "m.media_id": mediaId, "m.consent_given": true, "m.consent_scope": publicConsentScope,
+        "e.review_status": "approved", "p.project_is_published": true
       })
       .whereNull("m.withdrawn_at")
-      .first("m.storage_key", "m.file_content_type");
-    if (!media?.storage_key) return res.sendStatus(404);
-
-    const stream = await fieldMediaStorage.createReadStream(media.storage_key);
-    res.set({ "Content-Type": media.file_content_type || "image/jpeg", "Cache-Control": "no-store" });
-    stream.on("error", error => {
-      console.error("Approved field photo read failed:", error.code || error.name);
-      if (!res.headersSent) res.sendStatus(404);
-      else res.destroy(error);
-    });
-    stream.pipe(res);
+      .first("m.storage_key", "m.file_url");
+    return await servePhoto(res, media);
   } catch (error) {
     console.error("Approved field photo lookup failed:", error.code || error.name);
     res.sendStatus(503);
@@ -79,6 +74,38 @@ router.use((req, res, next) => {
 
 // Each public URL maps directly to a small EJS page. Placeholder data is kept
 // here until the site has approved content and data sources.
+router.get("/impact/projects/:id", async (req, res, next) => {
+  const projectId = Number(req.params.id);
+  const db = req.app.locals.db;
+  if (!Number.isInteger(projectId) || projectId < 1 || !db) return res.status(404).render("public/not-found", { title: "Project not found" });
+  try {
+    const project = await db("projects_businesses as p")
+      .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
+      .leftJoin("project_hubs as h", "h.hub_id", "p.hub_id")
+      .where({ "p.project_id": projectId, "p.project_is_published": true })
+      .first("p.project_id", "p.project_name", "p.project_public_description", "p.project_public_status", "p.project_start_date", "pil.pillar_name", db.raw("COALESCE(h.location_name, p.project_location_name) AS location"), db.raw("COALESCE(h.area, p.project_area) AS area"));
+    if (!project) return res.status(404).render("public/not-found", { title: "Project not found" });
+    const [sites, metricRows, images, chrome, footerContent] = await Promise.all([
+      db("project_sites").where({ project_id: projectId, is_published: true }).select("site_id", "site_name", "site_type", "location_name", "public_description", "site_status").orderBy("site_name"),
+      db("field_entries").where({ project_id: projectId, review_status: "approved" })
+        .sum("people_served as people_served").sum("employees_count as employees_count").count("entry_id as approved_entries").first(),
+      db("media_consent as m").join("field_entries as e", "e.entry_id", "m.entry_id")
+        .where({ "e.project_id": projectId, "e.review_status": "approved",
+          "m.consent_given": true, "m.consent_scope": publicConsentScope }).whereNull("m.withdrawn_at")
+        .where(q => q.whereNotNull("m.storage_key").orWhere("m.file_url", "like", "data:image/%"))
+        .select(db.raw("'/field-media/' || m.media_id as file_url"), "m.caption")
+        .orderBy("e.entry_date", "desc").orderBy("m.media_num").limit(12),
+      publishedContent(db, "navigation"),
+      publishedContent(db, "home")
+    ]);
+    const metrics = metricRows || {};
+    return res.render("public/impact-project", { title: project.project_name, project, sites, metrics, images, chrome, footerContent, impactPage: true });
+  } catch (error) {
+    if (["42P01", "42703"].includes(error.code)) return res.status(404).render("public/not-found", { title: "Project not found" });
+    return next(error);
+  }
+});
+
 router.get("/", renderPublic("home"));
 router.get("/about", renderPublic("about"));
 router.get("/our-work", renderPublic("work-index", { pillars }));
@@ -88,7 +115,6 @@ router.get("/our-work/:pillar", (req, res) => {
   if (!pillars.includes(pillar)) return res.status(404).render("public/not-found", { title: "Page not found" });
   return renderPublic("work-pillar", { title: pillar.replaceAll("-", " "), pillar })(req, res);
 });
-router.get("/impact-map", (_req, res) => res.redirect(301, "/impact#impact-map"));
 const businessLandingLocals = { businesses: Object.values(businessProfiles) };
 router.get("/our-businesses", renderPublic("businesses-index", businessLandingLocals));
 router.get("/our-businesses/:slug", (req, res) => {
@@ -102,18 +128,19 @@ async function getPublicImpactProjects(db) {
       p.project_id,
       p.project_name,
       p.project_public_description AS description,
-      p.project_location_name AS location,
-      p.project_area AS area,
+      COALESCE(h.location_name, p.project_location_name) AS location,
+      COALESCE(h.area, p.project_area) AS area,
       p.project_public_status AS status,
       pil.pillar_name,
-      p.project_lat AS latitude,
-      p.project_lng AS longitude,
+      COALESCE(h.latitude, p.project_lat) AS latitude,
+      COALESCE(h.longitude, p.project_lng) AS longitude,
       recent.entry_date AS last_updated,
       people.people_served,
       employees.employees_count,
       photo.file_url AS image_url
     FROM projects_businesses AS p
     JOIN pillars AS pil ON pil.pillar_id = p.pillar_id
+    LEFT JOIN project_hubs AS h ON h.hub_id = p.hub_id
     LEFT JOIN LATERAL (
       SELECT e.entry_date
       FROM field_entries AS e
@@ -141,13 +168,14 @@ async function getPublicImpactProjects(db) {
       LIMIT 1
     ) AS employees ON TRUE
     LEFT JOIN LATERAL (
-      SELECT m.file_url
+      SELECT '/field-media/' || m.media_id AS file_url
       FROM media_consent AS m
       JOIN field_entries AS e ON e.entry_id = m.entry_id
       WHERE e.project_id = p.project_id
         AND e.review_status = 'approved'
         AND m.consent_given = TRUE
-        AND m.file_url IS NOT NULL
+        AND m.consent_scope = ?
+        AND (m.storage_key IS NOT NULL OR m.file_url LIKE 'data:image/%')
         AND m.withdrawn_at IS NULL
       ORDER BY e.entry_date DESC, e.submitted_at DESC, m.media_num
       LIMIT 1
@@ -158,20 +186,43 @@ async function getPublicImpactProjects(db) {
       AND p.project_lat BETWEEN -13 AND -4
       AND p.project_lng BETWEEN 154 AND 171
     ORDER BY p.project_name
-  `);
+  `, [publicConsentScope]);
 
-  return result.rows.map(project => ({
+  return result.rows.map(project => {
+    const projectText = `${project.project_name} ${project.description || ""}`.toLocaleLowerCase();
+    let project_type = project.pillar_name;
+    let business_slug = null;
+    if (/cafe|caf[eé]|shave ice/.test(projectText)) business_slug = "cafe-and-shave-ice";
+    else if (/farm|garden|poultry|coconut oil/.test(projectText)) business_slug = "farming-and-gardens";
+    else if (/her project|menstrual|reusable pad/.test(projectText)) business_slug = "her-project";
+    if (project.pillar_name === "Basic Human Needs") {
+      project_type = /water|wash|sanitation|filter/.test(projectText) ? "Clean Water" : "Shelter Improvement";
+    }
+    return {
     ...project,
+    project_type,
+      business_slug,
     project_id: Number(project.project_id),
     latitude: Number(project.latitude),
     longitude: Number(project.longitude),
     people_served: project.people_served === null ? null : Number(project.people_served),
     employees_count: project.employees_count === null ? null : Number(project.employees_count)
-  }));
+  };
+  });
 }
 
-router.get("/impact", async (req, res, next) => {
+async function getPublishedProjectSites(db) {
+  const result = await db("project_sites as s")
+    .join("projects_businesses as p", "p.project_id", "s.project_id")
+    .where({ "s.is_published": true, "p.project_is_published": true })
+    .select("s.site_id", "s.project_id", "s.site_name", "s.site_type", "s.location_name", "s.public_description", "s.latitude", "s.longitude", "s.site_status", "p.project_name")
+    .orderBy("s.site_name");
+  return result.map(site => ({ ...site, site_id: Number(site.site_id), project_id: Number(site.project_id), latitude: Number(site.latitude), longitude: Number(site.longitude) }));
+}
+
+router.get(["/impact-map", "/projects-map"], async (req, res, next) => {
   let mapProjects = [];
+  let mapSites = [];
   let mapDataState = "ready";
   const db = req.app.locals.db;
 
@@ -180,6 +231,7 @@ router.get("/impact", async (req, res, next) => {
   } else {
     try {
       mapProjects = await getPublicImpactProjects(db);
+      mapSites = await getPublishedProjectSites(db);
       if (!mapProjects.length) mapDataState = "no-published-projects";
     } catch (error) {
       if (["42P01", "42703"].includes(error.code)) {
@@ -192,15 +244,28 @@ router.get("/impact", async (req, res, next) => {
     }
   }
 
-  return renderPublic("impact", {
+  return renderPublic("impact-map", {
     mapProjects,
+    mapSites,
     mapDataState,
     googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || "",
     googleMapsMapId: process.env.GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID"
   })(req, res);
 });
-router.get("/accountability", (_req, res) => res.redirect(301, "/impact"));
-router.get("/get-involved", renderPublic("get-involved"));
+router.get("/accountability", renderPublic("impact"));
+router.get("/impact", (_req, res) => res.redirect(301, "/accountability"));
+router.get("/get-involved", (req, res) => {
+  const requestedType = String(req.query.type || "").toLowerCase();
+  const selectedType = inquiryTypes.includes(requestedType) ? requestedType : "";
+  const requestedBrief = String(req.query.brief || "");
+  const selectedBrief = selectedType === "university" ? projectBriefLabels.find(brief => brief.id === requestedBrief) || null : null;
+  const showForm = (req.query.step === "form" || Boolean(selectedBrief)) && Boolean(selectedType);
+  if (!showForm) return renderPublic("get-involved")(req, res);
+  return renderPublic("contact", {
+    inquiryTypes, selectedType, showForm, sourcePage: "/get-involved", selectedBrief,
+    submitted: req.query.submitted === "1", formError: ""
+  })(req, res);
+});
 const projectBriefs = [
   { id: "SRCA-UNI-01", title: "Offline-First Field Data Sync & Compression Optimization", pillars: ["Job Creation", "Education"], status: "Open", disciplines: "Information Systems, Computer Science", timeline: "1 Semester", problem: "Field teams often work with intermittent connectivity, making timely and reliable data synchronization difficult. SRCA needs a lightweight approach that preserves accurate records while reducing data use.", deliverables: ["Assess current field data and connectivity workflows", "Prototype and document an offline-first sync and compression approach", "Recommend a small pilot with privacy and reliability measures"] },
   { id: "SRCA-UNI-02", title: "Solar-Powered Village Water Filtration Monitoring System", pillars: ["Basic Human Needs"], status: "Open", disciplines: "Civil or Mechanical Engineering, Environmental Science", timeline: "1–2 Semesters", problem: "Community water systems need practical ways to track filter condition and basic performance where grid power and connectivity may be limited.", deliverables: ["Define locally maintainable water quality and filter monitoring indicators", "Design a solar-powered monitoring concept and field test plan", "Provide a maintenance guide and bill of materials"] },
@@ -212,23 +277,9 @@ const universityLandingLocals = {
 };
 router.get("/university-projects", renderPublic("universities", universityLandingLocals));
 router.get("/contact", (req, res) => {
-  // Calls to action can preselect an inquiry type through ?type=...
-  const requestedType = String(req.query.type || "").toLowerCase();
-  const selectedType = inquiryTypes.includes(requestedType) ? requestedType : "";
-  const showForm = req.query.step === "form" && Boolean(selectedType);
-  let sourcePage = "/contact";
-  const requestedSource = String(req.query.source_page || "");
-  if (["/", "/get-involved", "/impact", "/our-work", "/university-projects", "/our-businesses", "/about"].includes(requestedSource)) {
-    sourcePage = requestedSource;
-  }
-  try {
-    const referrer = new URL(req.get("referer"));
-    if (sourcePage === "/contact" && referrer.host === req.get("host")) sourcePage = referrer.pathname;
-  } catch {}
-  return renderPublic("contact", {
-    inquiryTypes, selectedType, showForm, sourcePage,
-    submitted: req.query.submitted === "1", formError: ""
-  })(req, res);
+  const query = new URLSearchParams(req.query);
+  if (!query.has("source_page")) query.set("source_page", "/get-involved");
+  res.redirect(301, `/get-involved?${query.toString()}`);
 });
 const { sendCrmEmail } = require("./crmEmail");
 const inquiryAttempts = new Map();
@@ -302,7 +353,10 @@ router.post("/contact", async (req, res) => {
   const supportTypes = [...new Set(list(body.support_types))];
   const message = text(body.message, 10000);
   const givingRange = text(body.giving_range, 50);
+  const universityName = text(body.university_name, 150);
   const universityProgram = text(body.university_program, 150);
+  const requestedBriefId = text(body.university_brief_id, 32);
+  const selectedBrief = typeKey === "university" ? projectBriefLabels.find(brief => brief.id === requestedBriefId) || null : null;
   const consent = body.consent_to_contact === "on";
   const newsletterOptIn = body.newsletter_opt_in === "on";
   const allowedGivingRanges = ["Under 500", "500–999", "1,000–4,999", "5,000–9,999", "10,000 or more", "Prefer not to say"];
@@ -321,14 +375,15 @@ router.post("/contact", async (req, res) => {
           ? "Choose at least one valid pillar and one type of support."
           : needsGivingRange && !allowedGivingRanges.includes(givingRange)
             ? "Choose a valid giving range when selecting funding."
-            : typeKey === "university" && !universityProgram
+            : typeKey === "university" && (!universityName || !universityProgram)
               ? "Please enter your university and program." : "";
-  const sourcePages = ["/", "/get-involved", "/impact", "/our-work", "/university-projects", "/our-businesses", "/about"];
+  const sourcePages = ["/", "/get-involved", "/accountability", "/impact-map", "/projects-map", "/our-work", "/university-projects", "/our-businesses", "/about"];
   const sourcePage = sourcePages.includes(text(body.source_page, 255)) ? text(body.source_page, 255) : "/contact";
   const renderError = (status, message) => {
     res.status(status);
     return renderPublic("contact", {
-      selectedType, showForm: true, sourcePage, submitted: false, formError: message
+      inquiryTypes: Object.keys(inquiryTypes), selectedType, showForm: true, sourcePage, selectedBrief,
+      submitted: false, formError: message
     })(req, res);
   };
 
@@ -374,7 +429,14 @@ router.post("/contact", async (req, res) => {
     : defaultOwner;
 
   try {
-    const inquiryId = await db.transaction(async trx => {
+    const operationalSettings = await loadOperationalSettings(db);
+    const { inquiryId, owner } = await db.transaction(async trx => {
+      const ownerId = operationalSettings.defaultCrmOwnerId;
+      const owner = Number.isInteger(ownerId) && ownerId > 0 && ownerId <= 2147483647
+        ? await trx("users as u").join("roles as r", "r.role_id", "u.role_id")
+          .where({ "u.user_id": ownerId, "u.is_active": true }).whereIn("r.role_name", ["Admin", "Editor"])
+          .select("u.user_id", "u.email").first()
+        : null;
       const contactFields = {
         contact_first: firstName, contact_last: lastName, contact_email: email, phone: phone || null,
         organization: organization || null, org_role: role || null,
@@ -393,7 +455,9 @@ router.post("/contact", async (req, res) => {
         ai_triage_status: triage ? "completed" : "unavailable",
         triage_review_status: "pending",
         giving_range: needsGivingRange ? givingRange : null,
+        university_name: typeKey === "university" ? universityName : null,
         university_program: typeKey === "university" ? universityProgram : null,
+        university_brief_id: selectedBrief?.id || null,
         message, source_page: sourcePage, consent_to_contact: true, assigned_owner_id: owner?.user_id ?? null
       }).returning("inquiry_id");
       const selectedPillarNames = pillars.map(value => pillarNames[value]);
@@ -405,10 +469,29 @@ router.post("/contact", async (req, res) => {
       })));
       return inquiry.inquiry_id;
     });
-    await Promise.all([
-      sendCrmEmail(email, "We received your SRCA inquiry", "Thank you for getting in touch with Solomon Rise & Care Association. Our team will review your inquiry."),
-      sendCrmEmail(owner?.email, "New SRCA inquiry", `Inquiry #${inquiryId} was assigned to you. Open the Admin portal and select Relationships to review it.`)
+    const templateValues = { inquiry_id: inquiryId, contact_name: `${firstName} ${lastName}` };
+    const acknowledgementSubject = renderEmailTemplate(operationalSettings.inquiryAckSubject, templateValues);
+    const acknowledgementBody = appendSignature(renderEmailTemplate(operationalSettings.inquiryAckBody, {
+      ...templateValues
+    }), operationalSettings.crmEmailSignature);
+    const [acknowledgementSent] = await Promise.all([
+      sendCrmEmail(email, acknowledgementSubject, acknowledgementBody),
+      sendCrmEmail(owner?.email, renderEmailTemplate(operationalSettings.ownerAssignmentSubject, templateValues),
+        appendSignature(renderEmailTemplate(operationalSettings.ownerAssignmentBody, {
+          ...templateValues
+        }), operationalSettings.crmEmailSignature))
     ]);
+    if (acknowledgementSent) {
+      try {
+        await db("inquiry_emails").insert({
+          inquiry_id: inquiryId, email_direction: "outbound", email_from: process.env.CRM_EMAIL_FROM,
+          email_to: email, email_subject: acknowledgementSubject, email_body: acknowledgementBody,
+          email_logged_by: null
+        });
+      } catch (logError) {
+        console.error("Public inquiry acknowledgement history could not be saved:", logError.code || logError.name);
+      }
+    }
     return res.redirect(303, "/contact?submitted=1");
   } catch (error) {
     console.error("Inquiry submission failed:", error.code || error.name);

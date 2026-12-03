@@ -1,17 +1,20 @@
 (function () {
   const mapElement = document.getElementById("impact-google-map");
   const projectData = document.getElementById("impact-map-project-data");
+  const siteData = document.getElementById("impact-map-site-data");
   const statusElement = document.getElementById("impact-map-status");
-  const areaFilter = document.getElementById("map-area-filter");
-  const pillarFilter = document.getElementById("map-pillar-filter");
+  const locationFilter = document.getElementById("map-area-filter");
+  const projectTypeFilter = document.getElementById("map-pillar-filter");
   const results = document.getElementById("map-project-results");
   const count = document.getElementById("map-project-count");
   const emptyState = document.getElementById("map-project-empty");
-  if (!mapElement || !projectData || !statusElement || !areaFilter || !pillarFilter || !results || !count || !emptyState) return;
+  if (!mapElement || !projectData || !statusElement || !locationFilter || !projectTypeFilter || !results || !count || !emptyState) return;
 
   let projects = [];
+  let sites = [];
   try {
     projects = JSON.parse(projectData.textContent || "[]");
+    sites = JSON.parse(siteData?.textContent || "[]");
   } catch (_error) {
     statusElement.textContent = "Project locations could not be loaded.";
     return;
@@ -20,6 +23,7 @@
   const projectById = new Map(projects.map(project => [String(project.project_id), project]));
   const cards = Array.from(results.querySelectorAll("[data-project-id]"));
   const markers = new Map();
+  const siteMarkers = new Map();
   let map = null;
   let selectedProjectId = null;
 
@@ -33,18 +37,26 @@
   }
 
   function applyFilters() {
-    const area = normalized(areaFilter.value);
-    const pillar = normalized(pillarFilter.value);
+    const location = normalized(locationFilter.value);
+    const projectType = normalized(projectTypeFilter.value);
     let visibleCount = 0;
 
     cards.forEach(card => {
-      const matches = (!area || normalized(card.dataset.area) === area)
-        && (!pillar || normalized(card.dataset.pillar) === pillar);
-      card.hidden = !matches;
+      const matches = (!location || normalized(card.dataset.location) === location)
+        && (!projectType || normalized(card.dataset.projectType) === projectType);
+      card.closest("[data-project-item]").hidden = !matches;
       if (matches) visibleCount += 1;
 
       const marker = markers.get(card.dataset.projectId);
       if (marker && map) marker.map = matches ? map : null;
+    });
+    siteMarkers.forEach((marker, siteId) => {
+      const site = sites.find(item => String(item.site_id) === siteId);
+      const projectMatches = selectedProjectId && String(site?.project_id) === selectedProjectId;
+      const locationMatches = !location || normalized(site?.location_name) === location;
+      const toggle = Array.from(results.querySelectorAll("[data-site-project-id]"))
+        .find(item => item.dataset.siteProjectId === selectedProjectId);
+      marker.map = toggle?.getAttribute("aria-pressed") === "true" && projectMatches && locationMatches ? map : null;
     });
 
     count.textContent = visibleCount === cards.length
@@ -52,30 +64,45 @@
       : `Showing ${visibleCount} of ${cards.length} projects`;
     emptyState.hidden = visibleCount > 0;
 
-    if (selectedProjectId && cards.some(card => card.dataset.projectId === selectedProjectId && card.hidden)) {
+    if (selectedProjectId && cards.some(card => card.dataset.projectId === selectedProjectId && card.closest("[data-project-item]").hidden)) {
       selectedProjectId = null;
     }
+    if (!selectedProjectId) results.querySelectorAll("[data-site-project-id]").forEach(toggle => {
+      toggle.setAttribute("aria-pressed", "false");
+      toggle.textContent = "Show Individual Sites";
+    });
     cards.forEach(card => card.setAttribute("aria-pressed", String(card.dataset.projectId === selectedProjectId)));
+    markers.forEach((marker, projectId) => {
+      marker.content?.classList.toggle("is-selected", projectId === selectedProjectId);
+    });
   }
 
   function selectProject(project) {
     const projectId = String(project.project_id);
     const card = cards.find(item => item.dataset.projectId === projectId);
-    if (!card || card.hidden) return;
+    if (!card || card.closest("[data-project-item]").hidden) return;
 
     selectedProjectId = projectId;
+    results.querySelectorAll("[data-site-project-id]").forEach(toggle => {
+      if (toggle.dataset.siteProjectId !== projectId) {
+        toggle.setAttribute("aria-pressed", "false");
+        toggle.textContent = "Show Individual Sites";
+      }
+    });
     cards.forEach(item => item.setAttribute("aria-pressed", String(item === card)));
+    markers.forEach((item, id) => item.content?.classList.toggle("is-selected", id === projectId));
     card.scrollIntoView({ block: "nearest", behavior: "smooth" });
 
     const marker = markers.get(projectId);
     if (marker && map) {
       map.panTo(marker.position);
-      if (map.getZoom() < 7) map.setZoom(7);
+      if (map.getZoom() < 9) map.setZoom(9);
     }
+    applyFilters();
   }
 
-  areaFilter.addEventListener("change", applyFilters);
-  pillarFilter.addEventListener("change", applyFilters);
+  locationFilter.addEventListener("change", applyFilters);
+  projectTypeFilter.addEventListener("change", applyFilters);
   cards.forEach(card => {
     card.addEventListener("click", () => {
       const project = projectById.get(card.dataset.projectId);
@@ -83,15 +110,13 @@
     });
   });
 
-  if (!projects.length) {
-    const state = mapElement.dataset.dataState;
-    showMapStatus(state === "database-migration-needed"
-      ? "Run database/sql/add-public-impact-map.sql to prepare project profiles for the map."
-      : state === "database-unavailable"
+  const emptyMapMessage = !projects.length
+    ? mapElement.dataset.dataState === "database-migration-needed"
+      ? "The project map schema is incomplete. Apply any pending migrations from database/sql/migrations/ and database/sql/add-public-impact-map.sql, then refresh."
+      : mapElement.dataset.dataState === "database-unavailable"
         ? "The project database is unavailable. Published project locations will appear when it reconnects."
-        : "No published projects with reviewed public locations are available yet.");
-    return;
-  }
+        : "No published projects with reviewed public locations are available yet."
+    : "";
 
   const apiKey = mapElement.dataset.apiKey;
   if (!apiKey) {
@@ -144,17 +169,57 @@
         bounds.extend(position);
       });
 
+      sites.forEach(site => {
+        const siteId = String(site.site_id);
+        const pin = document.createElement("div");
+        pin.className = "impact-map-pin impact-site-pin";
+        pin.setAttribute("aria-hidden", "true");
+        const marker = new AdvancedMarkerElement({
+          map: null,
+          position: { lat: Number(site.latitude), lng: Number(site.longitude) },
+          title: `${site.site_name} · ${site.project_name}`,
+          gmpClickable: true,
+          content: pin
+        });
+        marker.addEventListener("gmp-click", () => {
+          map.panTo(marker.position);
+          if (map.getZoom() < 10) map.setZoom(10);
+          siteMarkers.forEach(item => item.content?.classList.remove("is-selected"));
+          pin.classList.add("is-selected");
+        });
+        siteMarkers.set(siteId, marker);
+      });
+
       if (projects.length > 1) map.fitBounds(bounds, 48);
-      else {
+      else if (projects.length === 1) {
         map.setCenter({ lat: Number(projects[0].latitude), lng: Number(projects[0].longitude) });
         map.setZoom(7);
       }
       applyFilters();
-      statusElement.hidden = true;
+      if (emptyMapMessage) showMapStatus(emptyMapMessage);
+      else statusElement.hidden = true;
     } catch (_error) {
       showMapStatus("The interactive map could not load. Project briefs and filters remain available.");
     }
   };
+
+  results.addEventListener("click", event => {
+    const selectButton = event.target.closest("[data-select-project]");
+    if (selectButton) {
+      const project = projectById.get(selectButton.dataset.selectProject);
+      if (project) selectProject(project);
+      return;
+    }
+    const toggle = event.target.closest("[data-site-project-id]");
+    if (!toggle) return;
+    const projectId = toggle.dataset.siteProjectId;
+    const project = projectById.get(projectId);
+    const show = selectedProjectId !== projectId || toggle.getAttribute("aria-pressed") !== "true";
+    if (project) selectProject(project);
+    toggle.setAttribute("aria-pressed", String(show));
+    toggle.textContent = show ? "Hide Individual Sites" : "Show Individual Sites";
+    applyFilters();
+  });
 
   const apiScript = document.createElement("script");
   apiScript.async = true;

@@ -8,30 +8,11 @@ class PostgresSessionStore extends session.Store {
   constructor(db) {
     super();
     this.db = db;
-    this.tableReady = null;
     this.lastCleanupAt = 0;
   }
 
-  ensureTable() {
-    if (!this.tableReady) {
-      this.tableReady = (async () => {
-        await this.db.raw(`
-          CREATE TABLE IF NOT EXISTS ${TABLE_NAME} (
-            sid VARCHAR(255) PRIMARY KEY,
-            sess JSONB NOT NULL,
-            expire TIMESTAMPTZ NOT NULL
-          )
-        `);
-        await this.db.raw(`
-          CREATE INDEX IF NOT EXISTS ${TABLE_NAME}_expire_idx
-          ON ${TABLE_NAME} (expire)
-        `);
-      })().catch(error => {
-        this.tableReady = null;
-        throw error;
-      });
-    }
-    return this.tableReady;
+  sessions() {
+    return this.db(TABLE_NAME).withSchema("public");
   }
 
   expiryFor(sess) {
@@ -40,15 +21,14 @@ class PostgresSessionStore extends session.Store {
   }
 
   run(callback, operation) {
-    this.ensureTable()
+    Promise.resolve()
       .then(operation)
-      .then(result => callback(null, result))
-      .catch(callback);
+      .then(result => callback(null, result), error => callback(error));
   }
 
   get(sid, callback) {
     this.run(callback, async () => {
-      const row = await this.db(TABLE_NAME)
+      const row = await this.sessions()
         .where({ sid })
         .where("expire", ">", new Date())
         .first("sess");
@@ -58,7 +38,7 @@ class PostgresSessionStore extends session.Store {
 
   set(sid, sess, callback) {
     this.run(callback, async () => {
-      await this.db(TABLE_NAME)
+      await this.sessions()
         .insert({ sid, sess: JSON.stringify(sess), expire: this.expiryFor(sess) })
         .onConflict("sid")
         .merge({ sess: JSON.stringify(sess), expire: this.expiryFor(sess) });
@@ -67,19 +47,19 @@ class PostgresSessionStore extends session.Store {
       // can keep a command-line process alive.
       if (Date.now() - this.lastCleanupAt > 10 * 60 * 1000) {
         this.lastCleanupAt = Date.now();
-        await this.db(TABLE_NAME).where("expire", "<=", new Date()).del().catch(() => {});
+        await this.sessions().where("expire", "<=", new Date()).del().catch(() => {});
       }
     });
   }
 
   touch(sid, sess, callback) {
-    this.run(callback, () => this.db(TABLE_NAME)
+    this.run(callback, () => this.sessions()
       .where({ sid })
       .update({ expire: this.expiryFor(sess) }));
   }
 
   destroy(sid, callback) {
-    this.run(callback, () => this.db(TABLE_NAME).where({ sid }).del());
+    this.run(callback, () => this.sessions().where({ sid }).del());
   }
 }
 
