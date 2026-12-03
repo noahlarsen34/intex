@@ -28,7 +28,7 @@
             <div><dt>Pillar</dt><dd><%= entry.pillar_name %></dd></div>
             <div><dt>Entry type</dt><dd><%= title %></dd></div>
             <div><dt>Date of activity</dt><dd><%= entry.dateLabel %></dd></div>
-            <div><dt>Status</dt><dd><%= ({ pending: 'Pending review', approved: 'Approved', rejected: 'Needs changes' })[entry.review_status] || 'Submitted' %></dd></div>
+            <div><dt>Status</dt><dd><%= ({ pending: 'Pending review', approved: 'Approved', rejected: 'Needs changes', changes_requested: 'Needs changes', withdrawn: 'Consent withdrawn' })[entry.review_status] || 'Submitted' %></dd></div>
           </dl>
         </fieldset>
         <% const metrics = [
@@ -50,7 +50,7 @@
           <fieldset class="report-form-section">
             <legend>Media consent</legend>
             <% consent.forEach(item => { %>
-              <% if (item.file_url) { %><figure class="entry-view-media"><img src="<%= item.file_url %>" alt="<%= item.caption || 'Field entry photo' %>" loading="lazy"><% if (item.caption) { %><figcaption><%= item.caption %></figcaption><% } %></figure><% } %>
+              <% if (item.consent_given && (item.file_url || item.storage_key)) { %><figure class="entry-view-media"><img src="/field/photos/<%= item.media_id %>" alt="<%= item.caption || 'Field entry photo' %>" loading="lazy"><% if (item.caption) { %><figcaption><%= item.caption %></figcaption><% } %></figure><% } %>
               <dl class="entry-view-fields">
                 <div><dt>Consent given</dt><dd><%= item.consent_given ? 'Yes' : 'No' %></dd></div>
                 <div><dt>Consenter</dt><dd><%= item.consenter_name %></dd></div>

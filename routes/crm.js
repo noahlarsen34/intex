@@ -2,6 +2,7 @@ const router = require("express").Router();
 const { randomBytes } = require("node:crypto");
 const { sendCrmEmail } = require("./crmEmail");
 const universityBriefs = require("./universityBriefs");
+const { loadOperationalSettings, renderEmailTemplate, appendSignature } = require("./operationalSettings");
 
 const types = ["Donor", "Funder", "University", "Business", "Volunteer/Mentor", "Other"];
 const statuses = ["New", "Contacted", "In conversation", "Partner/Donor", "Closed"];
@@ -12,9 +13,9 @@ const id = value => /^\d+$/.test(value || "") && Number(value) <= 2147483647 ? N
 const list = value => Array.isArray(value) ? value : value ? [value] : [];
 const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Guadalcanal", year: "numeric", month: "2-digit", day: "2-digit" });
 
-function responseDue(submittedAt) {
+function responseDue(submittedAt, businessDays = 5) {
   const date = new Date(day.format(new Date(submittedAt)) + "T00:00:00Z");
-  for (let weekdays = 0; weekdays < 5;) {
+  for (let weekdays = 0; weekdays < businessDays;) {
     date.setUTCDate(date.getUTCDate() + 1);
     if (date.getUTCDay() !== 0 && date.getUTCDay() !== 6) weekdays++;
   }
@@ -53,6 +54,7 @@ router.use((req, res, next) => {
 
 async function inbox(req, res, exportCsv = false) {
   const db = req.app.locals.db;
+  const operationalSettings = await loadOperationalSettings(db);
   const filters = Object.fromEntries(["type", "status", "pillar", "assigned", "q", "needs", "brief"].map(key => [key, text(req.query[key], 150)]));
   const query = records(db).orderBy("i.submitted_at", "desc");
   if (types.includes(filters.type)) query.where("i.inquiry_type", filters.type);
@@ -66,7 +68,7 @@ async function inbox(req, res, exportCsv = false) {
   let rows = (await query).map(row => ({
     ...row,
     university_brief_title: universityBriefs.find(brief => brief.id === row.university_brief_id)?.title || "",
-    overdue: !row.first_response_at && !["Closed", "Partner/Donor"].includes(row.inquiry_status) && responseDue(row.submitted_at) < today,
+    overdue: !row.first_response_at && !["Closed", "Partner/Donor"].includes(row.inquiry_status) && responseDue(row.submitted_at, operationalSettings.crmResponseSlaDays) < today,
     followUpDue: row.inquiry_status !== "Closed" && row.follow_up_date && row.follow_up_date <= today
   }));
   if (filters.needs === "attention") rows = rows.filter(row => row.overdue || row.followUpDue || !row.assigned_owner_id && row.inquiry_status === "New");
@@ -88,18 +90,19 @@ async function inbox(req, res, exportCsv = false) {
   }
   const [staff, pillars] = await Promise.all([owners(db), db("pillars").orderBy("pillar_name")]);
   res.render("admin/inquiries", { title: "Relationships", rows, filters, owners: staff, pillars, universityBriefs,
+    responseSlaDays: operationalSettings.crmResponseSlaDays,
     exportQuery: new URLSearchParams(filters).toString() });
 }
 
 router.get("/", (req, res) => inbox(req, res));
 router.get("/export.csv", (req, res) => res.locals.isAdmin ? inbox(req, res, true) : res.sendStatus(403));
 
-async function detail(req, res, error) {
+async function detail(req, res, error, emailValues = {}, submittedValues = {}) {
   const db = req.app.locals.db;
   const inquiryId = id(req.params.id);
   const row = inquiryId ? await records(db).where("i.inquiry_id", inquiryId).first() : null;
   if (req.params.id && !row) return res.sendStatus(404);
-  const [staff, pillars, selected, support, notes, additional, history] = await Promise.all([
+  const [staff, pillars, selected, support, notes, additional, history, emails] = await Promise.all([
     owners(db), db("pillars").orderBy("pillar_name"),
     row ? db("inquiry_pillars").where("inquiry_id", inquiryId).pluck("pillar_id") : [],
     row ? db("inquiry_support_types").where("inquiry_id", inquiryId).pluck("support_type") : [],
@@ -107,16 +110,124 @@ async function detail(req, res, error) {
       .where("n.inquiry_id", inquiryId).select("n.*", "u.first_name", "u.last_name").orderBy("n.note_num", "desc") : [],
     row ? db("inquiry_additional_contacts").where("inquiry_id", inquiryId).orderBy("full_name") : [],
     row ? db("inquiries").where("contact_id", row.contact_id).whereNot("inquiry_id", inquiryId)
-      .select("inquiry_id", "submitted_at", "inquiry_type", "inquiry_status").orderBy("submitted_at", "desc") : []
+      .select("inquiry_id", "submitted_at", "inquiry_type", "inquiry_status").orderBy("submitted_at", "desc") : [],
+    row ? db("inquiry_emails as e").leftJoin("users as u", "u.user_id", "e.email_logged_by")
+      .where("e.inquiry_id", inquiryId).select("e.*", db.raw("concat_ws(' ', u.first_name, u.last_name) as logged_by_name"))
+      .orderBy("e.email_occurred_at", "desc").orderBy("e.email_id", "desc") : []
   ]);
+  const visibleNotes = notes.filter(note => !note.internal_note.startsWith("Email sent to "));
   if (row) row.university_brief_title = universityBriefs.find(brief => brief.id === row.university_brief_id)?.title || "";
+  const formValues = {
+    first: submittedValues.first ?? row?.contact_first ?? "",
+    last: submittedValues.last ?? row?.contact_last ?? "",
+    email: submittedValues.email ?? row?.contact_email ?? "",
+    phone: submittedValues.phone ?? row?.phone ?? "",
+    organization: submittedValues.organization ?? row?.organization ?? "",
+    org_role: submittedValues.org_role ?? row?.org_role ?? "",
+    location: submittedValues.location ?? row?.country_state ?? "",
+    type: submittedValues.type ?? row?.inquiry_type ?? "Other",
+    status: submittedValues.status ?? row?.inquiry_status ?? "New",
+    owner: submittedValues.owner ?? row?.assigned_owner_id ?? "",
+    follow_up_on: submittedValues.follow_up_on ?? row?.follow_up_date ?? "",
+    message: submittedValues.message ?? row?.message ?? "",
+    pillars: submittedValues.pillars ?? selected,
+    support: submittedValues.support ?? support,
+    responded: submittedValues.responded === true
+  };
   res.render("admin/crm-record", { title: row ? `${row.contact_first} ${row.contact_last}` : "Add relationship",
-    row, owners: staff, pillars, selected, support, notes, additional, history, error,
+    row, owners: staff, pillars, selected, support, notes: visibleNotes, additional, history, emails, error,
+    formValues,
+    emailValues: { from: emailValues.from || row?.contact_email || "", to: emailValues.to || process.env.CRM_EMAIL_FROM || "", subject: emailValues.subject || "", message: emailValues.message || "" },
     dateInput: row?.follow_up_date || "" });
 }
 
 router.get("/new", (req, res) => res.locals.canEdit ? detail(req, res) : res.sendStatus(403));
 router.get("/:id", (req, res) => detail(req, res));
+
+async function emailComposer(req, res, error = "", status = 200, values = {}) {
+  const inquiryId = id(req.params.id);
+  const row = inquiryId ? await records(req.app.locals.db).where("i.inquiry_id", inquiryId).first() : null;
+  if (!row) return res.sendStatus(404);
+  const operationalSettings = await loadOperationalSettings(req.app.locals.db);
+  return res.status(status).render("admin/crm-email", {
+    title: `Email ${row.contact_first} ${row.contact_last}`,
+    row,
+    sender: process.env.CRM_EMAIL_FROM || "",
+    signature: operationalSettings.crmEmailSignature,
+    error,
+    subject: values.subject || "",
+    message: values.message || ""
+  });
+}
+
+router.get("/:id/email", (req, res) => res.locals.canEdit
+  ? emailComposer(req, res)
+  : res.sendStatus(403));
+
+router.post("/:id/email", async (req, res) => {
+  if (!res.locals.canEdit) return res.sendStatus(403);
+  const inquiryId = id(req.params.id);
+  const subject = text(req.body.subject, 150);
+  const message = text(req.body.message, 10000);
+  if (!inquiryId || !subject || !message) {
+    return emailComposer(req, res, "Enter both a subject and a message.", 422, { subject, message });
+  }
+  if (!process.env.CRM_EMAIL_FROM) {
+    return emailComposer(req, res, "SRCA email sending is not configured. Ask the administrator to configure the verified CRM sender.", 503, { subject, message });
+  }
+  const row = await records(req.app.locals.db).where("i.inquiry_id", inquiryId).first();
+  if (!row) return res.sendStatus(404);
+  const operationalSettings = await loadOperationalSettings(req.app.locals.db);
+  const signedMessage = appendSignature(message, operationalSettings.crmEmailSignature);
+  const sent = await sendCrmEmail(row.contact_email, subject, signedMessage);
+  if (!sent) {
+    return emailComposer(req, res, "The email could not be sent. Check the SRCA email configuration and try again.", 502, { subject, message });
+  }
+  try {
+    await req.app.locals.db.transaction(async trx => {
+      if (!await trx("inquiries").where("inquiry_id", inquiryId).forUpdate().first()) return;
+      await trx("inquiry_emails").insert({
+        inquiry_id: inquiryId,
+        email_direction: "outbound",
+        email_from: process.env.CRM_EMAIL_FROM,
+        email_to: row.contact_email,
+        email_subject: subject,
+        email_body: signedMessage,
+        email_logged_by: req.session.staff.id
+      });
+    });
+  } catch (error) {
+    console.error("CRM sent email history could not be saved:", error.code || error.name);
+    return emailComposer(req, res, "The email was sent, but its history record could not be saved. Check the email history before sending again.", 503, { subject, message });
+  }
+  res.redirect(303, `${base}/${inquiryId}#emails`);
+});
+
+router.post("/:id/emails/incoming", async (req, res) => {
+  if (!res.locals.canEdit) return res.sendStatus(403);
+  const inquiryId = id(req.params.id);
+  const from = text(req.body.from, 255).toLowerCase();
+  const to = text(req.body.to, 255).toLowerCase();
+  const subject = text(req.body.subject, 255);
+  const message = text(req.body.message, 10000);
+  const validEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  if (!inquiryId) return res.sendStatus(404);
+  if (!validEmail(from) || !validEmail(to) || !subject || !message) {
+    return detail(req, res.status(422), "Enter valid From and To addresses, a subject, and the message.", { from, to, subject, message });
+  }
+  try {
+    const exists = await req.app.locals.db("inquiries").where("inquiry_id", inquiryId).first("inquiry_id");
+    if (!exists) return res.sendStatus(404);
+    await req.app.locals.db("inquiry_emails").insert({
+      inquiry_id: inquiryId, email_direction: "inbound", email_from: from, email_to: to,
+      email_subject: subject, email_body: message, email_logged_by: req.session.staff.id
+    });
+  } catch (error) {
+    console.error("CRM incoming email could not be logged:", error.code || error.name);
+    return detail(req, res.status(503), "The received email could not be added to the history. Please try again.", { from, to, subject, message });
+  }
+  res.redirect(303, `${base}/${inquiryId}#emails`);
+});
 
 router.post(["/new", "/:id/save"], async (req, res) => {
   const db = req.app.locals.db;
@@ -131,13 +242,20 @@ router.post(["/new", "/:id/save"], async (req, res) => {
   };
   const fields = { inquiry_type: body.type, inquiry_status: body.status,
     message: text(body.message, 10000), assigned_owner_id: id(body.owner), follow_up_on: text(body.follow_up_on, 10) || null };
-  const reject = message => detail(req, res.status(422), message);
+  const pillars = [...new Set(list(body.pillars).map(id).filter(Boolean))];
+  const support = [...new Set(list(body.support).filter(value => supportTypes.includes(value)))];
+  const formValues = {
+    first: contact.contact_first, last: contact.contact_last, email: contact.contact_email,
+    phone: contact.phone || "", organization: contact.organization || "", org_role: contact.org_role || "",
+    location: contact.country_state || "", type: fields.inquiry_type, status: fields.inquiry_status,
+    owner: fields.assigned_owner_id || "", follow_up_on: text(body.follow_up_on, 10),
+    message: fields.message, pillars, support, responded: body.responded === "on"
+  };
+  const reject = message => detail(req, res.status(422), message, {}, formValues);
   if (!contact.contact_first || !contact.contact_last || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.contact_email) ||
     !types.includes(fields.inquiry_type) || !statuses.includes(fields.inquiry_status) || !fields.message ||
     (fields.follow_up_on && !/^\d{4}-\d{2}-\d{2}$/.test(fields.follow_up_on))) return reject("Check the required fields and email address.");
   const owner = fields.assigned_owner_id ? await owners(db).where("u.user_id", fields.assigned_owner_id).first() : null;
-  const pillars = [...new Set(list(body.pillars).map(id).filter(Boolean))];
-  const support = [...new Set(list(body.support).filter(value => supportTypes.includes(value)))];
   let saved;
   let notifyOwner;
   try {
@@ -177,7 +295,16 @@ router.post(["/new", "/:id/save"], async (req, res) => {
   }
   if (saved === false) return reject("Choose an active staff owner.");
   if (!saved) return res.sendStatus(404);
-  if (notifyOwner) await sendCrmEmail(owner.email, "SRCA CRM assignment", `Relationship #${saved} has been assigned to you. Open the Admin portal and select Relationships to review it.`);
+  if (notifyOwner) {
+    const operationalSettings = await loadOperationalSettings(db);
+    await sendCrmEmail(owner.email,
+      renderEmailTemplate(operationalSettings.ownerAssignmentSubject, {
+        inquiry_id: saved, contact_name: `${contact.contact_first} ${contact.contact_last}`
+      }),
+      appendSignature(renderEmailTemplate(operationalSettings.ownerAssignmentBody, {
+        inquiry_id: saved, contact_name: `${contact.contact_first} ${contact.contact_last}`
+      }), operationalSettings.crmEmailSignature));
+  }
   res.redirect(303, `${base}/${saved}`);
 });
 

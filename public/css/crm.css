@@ -36,6 +36,20 @@
 .crm button.crm-danger { background: #8b302b; }
 .crm a:not(.crm-button) { color: #145453; text-decoration: underline; }
 .crm-table { overflow-x: auto; }
+.crm-row-actions { text-align: right; white-space: nowrap; }
+.crm-email-form textarea { min-height: 14rem; }
+.crm-section-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.crm-section-header h2 { margin-bottom: .25rem; }
+.crm-section-header p { margin-top: 0; }
+.crm-email-record { border-top: 1px solid #dbe3ed; padding: .9rem 0; }
+.crm-email-record > header, .crm-email-addresses { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem 1rem; }
+.crm-email-record > header small { color: #526170; }
+.crm-email-addresses { justify-content: flex-start; overflow-wrap: anywhere; }
+.crm-email-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.crm-email-log-form { margin: .75rem 0; }
+.crm-settings-section { display: grid; gap: .9rem; padding: 1rem; border: 1px solid #cbd5e1; border-radius: .5rem; }
+.crm-settings-section legend { padding: 0 .4rem; font-weight: 700; }
+.crm-settings-section p, .crm-settings-section small { margin: 0; color: #526170; }
 .crm table { width: 100%; border-collapse: collapse; min-width: 600px; }
 .crm th, .crm td { text-align: left; vertical-align: top; padding: .7rem; border-bottom: 1px solid #dbe3ed; }
 .crm thead { background: #e9f0f3; }

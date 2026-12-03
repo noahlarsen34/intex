@@ -106,6 +106,37 @@ CREATE TABLE inquiry_notes (
     UNIQUE (inquiry_id, note_num)
 );
 
+CREATE TABLE inquiry_emails (
+    email_id SERIAL PRIMARY KEY,
+    inquiry_id INT NOT NULL REFERENCES inquiries(inquiry_id) ON DELETE CASCADE,
+    email_direction VARCHAR(10) NOT NULL CHECK (email_direction IN ('inbound', 'outbound')),
+    email_from VARCHAR(255) NOT NULL,
+    email_to VARCHAR(255) NOT NULL,
+    email_subject VARCHAR(255) NOT NULL,
+    email_body TEXT NOT NULL,
+    email_occurred_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    email_logged_by INT REFERENCES users(user_id) ON DELETE RESTRICT,
+    source_note_id INT UNIQUE REFERENCES inquiry_notes(note_id) ON DELETE SET NULL
+);
+
+CREATE INDEX inquiry_emails_history_idx ON inquiry_emails (inquiry_id, email_occurred_at DESC);
+
+CREATE TABLE app_settings (
+    settings_id SMALLINT PRIMARY KEY CHECK (settings_id = 1),
+    crm_default_owner_id INT REFERENCES users(user_id) ON DELETE SET NULL,
+    crm_default_owner_overridden BOOLEAN NOT NULL DEFAULT FALSE,
+    crm_response_sla_business_days SMALLINT NOT NULL DEFAULT 5 CHECK (crm_response_sla_business_days BETWEEN 1 AND 30),
+    crm_email_signature TEXT NOT NULL DEFAULT 'Solomon Rise & Care Association',
+    inquiry_ack_email_subject VARCHAR(150) NOT NULL DEFAULT 'We received your SRCA inquiry',
+    inquiry_ack_email_body TEXT NOT NULL DEFAULT 'Thank you for getting in touch with Solomon Rise & Care Association. Our team will review your inquiry.',
+    owner_assignment_email_subject VARCHAR(150) NOT NULL DEFAULT 'New SRCA inquiry',
+    owner_assignment_email_body TEXT NOT NULL DEFAULT 'Inquiry #{{inquiry_id}} from {{contact_name}} was assigned to you. Open the Admin portal and select Relationships to review it.',
+    updated_by_user_id INT REFERENCES users(user_id) ON DELETE SET NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT INTO app_settings (settings_id) VALUES (1);
+
 -- 4. Projects/Businesses, Field Entries & Media Consent
 -- Field app submissions attach to a project; reviewed project data can feed public listings and impact reporting.
 CREATE TABLE projects_businesses (
@@ -211,6 +242,8 @@ CREATE TABLE media_consent (
     guardian_name VARCHAR(100),
     consent_date DATE NOT NULL,
     withdrawn_at TIMESTAMPTZ,
+    photo_expected BOOLEAN,
+    photo_deleted_at TIMESTAMPTZ,
     UNIQUE (entry_id, media_num),
     -- Enforces minor guardian consent rule at the database level
     CONSTRAINT chk_minor_guardian CHECK (

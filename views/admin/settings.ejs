@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<%- include('../partials/crm-head') %>
+<body class="admin-page">
+<%- include('../partials/admin-sidebar', { settingsActive: true }) %>
+<div class="admin-shell"><main class="crm admin-settings">
+  <header class="crm-header"><div><h1>Admin settings</h1><p>Set CRM ownership, reply targets, and operational email content.</p></div></header>
+  <% if (success) { %><p class="crm-panel" role="status">Settings saved.</p><% } %>
+  <% if (error) { %><p class="crm-panel crm-alert" role="alert"><%= error %></p><% } %>
+  <form class="crm-panel crm-grid" method="post" action="/admin/settings">
+    <input type="hidden" name="token" value="<%= token %>">
+    <fieldset class="crm-wide crm-settings-section">
+      <legend>Relationship workflow</legend>
+      <label>Default relationship owner<select name="default_crm_owner_id">
+        <option value="" <%= settings.defaultCrmOwnerId == null ? 'selected' : '' %>>No automatic owner</option>
+        <% for (const owner of owners) { %><option value="<%= owner.user_id %>" <%= String(settings.defaultCrmOwnerId) === String(owner.user_id) ? 'selected' : '' %>><%= owner.first_name %> <%= owner.last_name %> (<%= owner.email %>)</option><% } %>
+      </select><small>New public inquiries will be assigned to this active Admin or Editor.</small></label>
+      <label>Initial response target (business days)<input name="crm_response_sla_business_days" type="number" min="1" max="30" step="1" value="<%= settings.crmResponseSlaDays %>" required><small>The Relationships queue flags unanswered records after this many weekdays.</small></label>
+    </fieldset>
+    <fieldset class="crm-wide crm-settings-section">
+      <legend>Public inquiry acknowledgement</legend>
+      <p>Sent after a public contact form is saved.</p>
+      <label>Subject<input name="inquiry_ack_email_subject" type="text" maxlength="150" value="<%= settings.inquiryAckSubject %>" required></label>
+      <label>Message<textarea name="inquiry_ack_email_body" maxlength="5000" rows="5" required><%= settings.inquiryAckBody %></textarea></label>
+      <small>Template variables: <code>{{inquiry_id}}</code> and <code>{{contact_name}}</code>.</small>
+    </fieldset>
+    <fieldset class="crm-wide crm-settings-section">
+      <legend>Staff assignment notification</legend>
+      <p>Sent to the assigned owner when a public inquiry is assigned or a relationship is assigned in the CRM.</p>
+      <label>Subject<input name="owner_assignment_email_subject" type="text" maxlength="150" value="<%= settings.ownerAssignmentSubject %>" required></label>
+      <label>Message<textarea name="owner_assignment_email_body" maxlength="5000" rows="5" required><%= settings.ownerAssignmentBody %></textarea></label>
+      <small>Template variables: <code>{{inquiry_id}}</code> and <code>{{contact_name}}</code>.</small>
+    </fieldset>
+    <fieldset class="crm-wide crm-settings-section">
+      <legend>SRCA email signature</legend>
+      <label>Signature<textarea name="crm_email_signature" maxlength="1000" rows="4"><%= settings.crmEmailSignature %></textarea></label>
+      <small>Added to CRM emails sent to contacts and public inquiry acknowledgements.</small>
+    </fieldset>
+    <div class="crm-wide crm-actions"><button type="submit">Save settings</button></div>
+  </form>
+</main></div>
+</body>
+</html>

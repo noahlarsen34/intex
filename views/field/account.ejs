@@ -14,7 +14,7 @@
 <body class="field-page">
   <main class="field-app field-home-app field-account-app">
     <header class="field-header field-home-header">
-      <a class="field-account-back" href="/field" aria-label="Back to home">←</a>
+      <a class="field-account-back" href="/field/" aria-label="Back to home">←</a>
       <div class="field-heading-copy">
         <h1>Account</h1>
         <small>Your profile and access</small>
@@ -64,7 +64,11 @@
           <button class="sync-button" type="button"><span aria-hidden="true">↻</span> Sync now</button>
         </div>
         <% if (typeof dualWorkspace !== 'undefined' && dualWorkspace) { %>
-          <a class="button" href="/auth/workspace">Switch workspace</a>
+          <a class="field-account-switch-workspace" href="/auth/workspace">
+            <span class="field-account-switch-icon" aria-hidden="true">⇄</span>
+            <span>Switch workspace</span>
+            <span class="field-account-switch-arrow" aria-hidden="true">›</span>
+          </a>
         <% } %>
         <form action="/logout" method="post">
           <button class="field-account-logout" type="submit">Log out</button>
