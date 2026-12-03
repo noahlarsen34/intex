@@ -24,6 +24,9 @@
   const guardianNameInput = form.querySelector("[data-guardian-name]");
   const deleteDraftButton = form.querySelector("[data-delete-field-draft]");
   const completionIndicator = form.querySelector("[data-entry-completion]");
+  const locationStatus = form.querySelector("[data-location-status]");
+  const locationCoordinates = form.querySelector("[data-location-coordinates]");
+  const updateLocationButton = form.querySelector("[data-update-location]");
   let savedPhotoExists = false;
   let savedPhotoBytes = 0;
   let photoWasRemoved = false;
@@ -32,6 +35,10 @@
   let photoProcessing = false;
   let photoProcessVersion = 0;
   let photoRestorePromise = Promise.resolve();
+  let locationInfo = null;
+  let locationAttempted = false;
+  let locationState = "idle";
+  let locationRequestVersion = 0;
   const fields = {
     project: form.elements.project,
     entryType: typeInput,
@@ -84,6 +91,93 @@
       input.max = today;
       input.setCustomValidity(input.value && input.value > today ? "Choose today or an earlier date." : "");
     });
+  };
+
+  const renderLocation = () => {
+    if (!locationStatus || !updateLocationButton) return;
+    updateLocationButton.disabled = locationState === "locating";
+    updateLocationButton.textContent = locationState === "locating" ? "Locating…" : "Update coordinates";
+    locationStatus.dataset.state = locationState === "captured" ? "captured"
+      : ["permission-denied", "unavailable", "timeout", "unsupported"].includes(locationState) ? "error" : "";
+    if (locationInfo) {
+      locationCoordinates.hidden = false;
+      locationCoordinates.textContent = `${Number(locationInfo.gpsLat).toFixed(6)}, ${Number(locationInfo.gpsLong).toFixed(6)}`;
+      const accuracy = locationInfo.gpsAccuracyM != null && Number.isFinite(Number(locationInfo.gpsAccuracyM))
+        ? ` · ±${Number(locationInfo.gpsAccuracyM).toFixed(0)} m` : "";
+      const time = locationInfo.gpsCapturedAt ? new Date(locationInfo.gpsCapturedAt) : null;
+      const capturedAt = time && !Number.isNaN(time.getTime()) ? ` · ${time.toLocaleString()}` : "";
+      const warnings = {
+        "permission-denied": "Update failed because location permission is blocked; keeping the previous coordinates. ",
+        unavailable: "Update failed because the device could not get a fix; keeping the previous coordinates. ",
+        timeout: "Update timed out; keeping the previous coordinates. ",
+        unsupported: "Location sensing is unavailable; keeping the previous coordinates. "
+      };
+      const warning = warnings[locationState] || "";
+      locationStatus.textContent = `${warning}Captured${accuracy}${capturedAt}.`;
+    } else {
+      locationCoordinates.hidden = true;
+      locationCoordinates.textContent = "";
+      const messages = {
+        idle: "Location will be requested the first time this draft is saved.",
+        locating: "Requesting a location fix from this device…",
+        "permission-denied": "Location permission was denied. Enable it in browser or device settings, then retry.",
+        unavailable: "The device could not determine a location. Check location services, then retry.",
+        timeout: "No location fix arrived in time. Move to a clearer area and retry.",
+        unsupported: "Location sensing is unavailable here. Check browser support and secure connection."
+      };
+      locationStatus.textContent = messages[locationState] || "Location unavailable. Tap Update coordinates to retry.";
+    }
+  };
+
+  const persistLocation = async draftId => {
+    if (!draftId) return;
+    const drafts = readDrafts();
+    const draft = drafts.find(item => item.id === draftId);
+    if (!draft) return;
+    draft.gpsLat = locationInfo?.gpsLat ?? null;
+    draft.gpsLong = locationInfo?.gpsLong ?? null;
+    draft.gpsAccuracyM = locationInfo?.gpsAccuracyM ?? null;
+    draft.gpsCapturedAt = locationInfo?.gpsCapturedAt ?? null;
+    draft.locationCaptureAttempted = locationAttempted;
+    draft.locationState = locationState;
+    draft.locationCapturePending = locationState === "locating";
+    await writeDrafts(drafts, { schedule: locationState !== "locating" });
+  };
+
+  const captureLocation = async draftId => {
+    const requestVersion = ++locationRequestVersion;
+    locationAttempted = true;
+    if (!navigator.geolocation || !window.isSecureContext) {
+      locationState = "unsupported";
+      renderLocation();
+      await persistLocation(draftId).catch(() => {});
+      return;
+    }
+    locationState = "locating";
+    renderLocation();
+    // Persist the attempt before prompting, so saving again never causes another prompt.
+    await persistLocation(draftId).catch(() => {});
+    try {
+      const position = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, {
+        enableHighAccuracy: true,
+        maximumAge: 0,
+        timeout: 20000
+      }));
+      if (requestVersion !== locationRequestVersion) return;
+      locationInfo = {
+        gpsLat: position.coords.latitude,
+        gpsLong: position.coords.longitude,
+        gpsAccuracyM: position.coords.accuracy,
+        gpsCapturedAt: new Date(position.timestamp || Date.now()).toISOString()
+      };
+      locationState = "captured";
+    } catch (error) {
+      if (requestVersion !== locationRequestVersion) return;
+      locationState = error?.code === 1 ? "permission-denied"
+        : error?.code === 3 ? "timeout" : "unavailable";
+    }
+    renderLocation();
+    await persistLocation(draftId || form.dataset.draftId).catch(() => {});
   };
 
   const encodeJpeg = (canvas, quality) => new Promise((resolve, reject) => {
@@ -225,6 +319,21 @@
     consentMinorInput.value = draft.consentIsMinor === true ? "true"
       : draft.consentIsMinor === false ? "false" : "";
     guardianNameInput.value = draft.guardianName || "";
+    locationInfo = Number.isFinite(Number(draft.gpsLat)) && Number.isFinite(Number(draft.gpsLong))
+      && draft.gpsLat != null && draft.gpsLong != null
+      ? {
+        gpsLat: Number(draft.gpsLat), gpsLong: Number(draft.gpsLong),
+        gpsAccuracyM: draft.gpsAccuracyM == null ? null : Number(draft.gpsAccuracyM),
+        gpsCapturedAt: draft.gpsCapturedAt || null
+      }
+      : null;
+    locationAttempted = draft.locationCaptureAttempted === true || Boolean(locationInfo);
+    const interruptedLocationRequest = draft.locationCapturePending === true || draft.locationState === "locating";
+    locationState = draft.locationState === "locating" ? "unavailable"
+      : draft.locationState || (locationInfo ? "captured" : locationAttempted ? "unavailable" : "idle");
+    if (interruptedLocationRequest) locationState = locationInfo ? "captured" : "unavailable";
+    renderLocation();
+    if (interruptedLocationRequest) void persistLocation(draft.id);
     showTypeFields();
     projectUnavailable = Boolean(draft.project && !fields.project.value);
     if (projectUnavailable) {
@@ -254,6 +363,7 @@
   consentMinorInput.addEventListener("change", updateConsent);
   form.addEventListener("input", updateCompletion);
   form.addEventListener("change", updateCompletion);
+  updateLocationButton?.addEventListener("click", () => captureLocation(form.dataset.draftId));
   deleteDraftButton.addEventListener("click", async () => {
     const id = form.dataset.draftId;
     if (!id || !window.confirm("Delete this draft and its saved photo from this device? This cannot be undone.")) return;
@@ -400,6 +510,13 @@
       hoursWorked: fields.hoursWorked.value,
       monthlyRevenue: fields.monthlyRevenue.value,
       fieldNote: fields.fieldNote.value.trim(),
+      gpsLat: locationInfo?.gpsLat ?? null,
+      gpsLong: locationInfo?.gpsLong ?? null,
+      gpsAccuracyM: locationInfo?.gpsAccuracyM ?? null,
+      gpsCapturedAt: locationInfo?.gpsCapturedAt ?? null,
+      locationCaptureAttempted: locationAttempted,
+      locationState,
+      locationCapturePending: locationState === "locating" || (!locationAttempted && !locationInfo),
       hasPhoto: !photoWasRemoved && (Boolean(photoInput.files.length) || savedPhotoExists),
       title: entryTypeName(fields.entryType.value),
       updatedAt: new Date().toISOString()
@@ -431,6 +548,7 @@
       message.textContent = savedPhotoExists
         ? "Entry saved on this device with its photo. You can open it again from Home."
         : "Entry saved on this device. You can open it again from Home.";
+      if (!locationAttempted && !locationInfo) void captureLocation(id);
       updateCompletion();
     } catch (error) {
       message.classList.add("error");
