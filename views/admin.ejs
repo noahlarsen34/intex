@@ -13,6 +13,7 @@
   <%- include('partials/admin-sidebar', { projectsActive: false, staffRole: profile.role_name }) %>
   <div class="admin-shell">
     <main id="admin-main" class="admin-main">
+      <% if (accessDenied) { %><div class="access-toast" role="status">The Field App isn’t available for your current role.</div><script>window.setTimeout(() => document.querySelector('.access-toast')?.classList.add('is-hidden'), 5000);</script><% } %>
       <div class="admin-title">
         <div>
           <span class="eyebrow"><%= new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) %></span>
