@@ -93,42 +93,48 @@ router.get("/field-review", (req, res) => res.render("admin/field-review", {
   canReview: ["Admin", "Editor"].includes(req.session?.staff?.role)
 }));
 
+async function getReviewQueueEntries(db) {
+  const rows = await db("field_entries as e")
+    .join("projects_businesses as p", "p.project_id", "e.project_id")
+    .leftJoin("users as u", "u.user_id", "e.recorded_by_user_id")
+    .leftJoin("media_consent as mc", function () {
+      this.on("mc.entry_id", "e.entry_id").andOn("mc.media_num", db.raw("?", [1]));
+    })
+    .select("e.entry_id", "e.entry_type", "e.entry_date", "e.people_served", "e.employees_count", "e.hours_worked", "e.monthly_revenue", "e.field_note", "e.review_status", "e.review_note", "e.submitted_at", "p.project_name", "u.first_name", "u.last_name", "mc.consenter_name", "mc.consent_date", "mc.is_minor", "mc.guardian_name", "mc.consent_scope")
+    .select(db.raw("mc.file_url IS NOT NULL AS has_photo"))
+    .orderBy("e.submitted_at", "desc");
+  return rows.map(row => ({
+    id: String(row.entry_id),
+    type: row.entry_type === "story" ? "Community story" : ({ visit: "Project visit", "people served": "People served", "business metrics": "Business metrics" }[row.entry_type] || row.entry_type),
+    label: row.entry_type === "visit" ? "VISIT" : row.entry_type === "people served" ? "PEOPLE" : row.entry_type === "business metrics" ? "METRICS" : "STORY",
+    project: row.project_name,
+    location: "",
+    title: row.field_note?.slice(0, 72) || ({ visit: "Project visit", "people served": "People served update", "business metrics": "Business metrics update", story: "Community story" }[row.entry_type]),
+    summary: row.field_note || "No additional notes provided.",
+    submittedBy: [row.first_name, row.last_name].filter(Boolean).join(" ") || "Field staff",
+    submitted: new Date(row.submitted_at).toLocaleString(),
+    submittedAt: row.submitted_at,
+    review: "Ready to review",
+    status: row.review_status === "approved" ? "approved" : ["changes_requested", "rejected", "withdrawn"].includes(row.review_status) ? "followup" : "pending",
+    requestNote: row.review_note || "",
+    consent: row.review_status === "withdrawn" ? "Withdrawn" : row.consenter_name ? "Recorded" : row.entry_type === "story" ? "Needs checking" : "",
+    hasPhoto: row.has_photo === true,
+    detailTitle: row.entry_type === "story" ? "Story" : "Entry details",
+    detail: row.field_note || "No notes provided.",
+    fields: [
+      ["Activity date", row.entry_date instanceof Date ? row.entry_date.toISOString().slice(0, 10) : String(row.entry_date).slice(0, 10)],
+      ["People served", row.people_served ?? "Not reported"], ["Employees", row.employees_count ?? "Not reported"],
+      ["Hours worked", row.hours_worked ?? "Not reported"], ["Monthly revenue", row.monthly_revenue ?? "Not reported"],
+      ...(row.consenter_name ? [["Consent given by", row.consenter_name], ["Consent date", row.consent_date instanceof Date ? row.consent_date.toISOString().slice(0, 10) : String(row.consent_date).slice(0, 10)], ["Minor pictured or quoted", row.is_minor ? "Yes" : "No"], ["Guardian", row.guardian_name || "Not applicable"], ["Permission covers", row.consent_scope]] : [])
+    ]
+  }));
+}
+
 router.get("/field-review/data", async (req, res) => {
   const db = req.app.locals.db;
   if (!db) return res.status(503).json({ error: "Review records are unavailable because the database is not connected." });
   try {
-    const rows = await db("field_entries as e")
-      .join("projects_businesses as p", "p.project_id", "e.project_id")
-      .leftJoin("users as u", "u.user_id", "e.recorded_by_user_id")
-      .leftJoin("media_consent as mc", function () {
-        this.on("mc.entry_id", "e.entry_id").andOn("mc.media_num", db.raw("?", [1]));
-      })
-      .select("e.entry_id", "e.entry_type", "e.entry_date", "e.people_served", "e.employees_count", "e.hours_worked", "e.monthly_revenue", "e.field_note", "e.review_status", "e.review_note", "e.submitted_at", "p.project_name", "u.first_name", "u.last_name", "mc.consenter_name", "mc.consent_date", "mc.is_minor", "mc.guardian_name", "mc.consent_scope", "mc.file_url as photo")
-      .orderBy("e.submitted_at", "desc");
-    res.json({ entries: rows.map(row => ({
-      id: String(row.entry_id),
-      type: row.entry_type === "story" ? "Community story" : ({ visit: "Project visit", "people served": "People served", "business metrics": "Business metrics" }[row.entry_type] || row.entry_type),
-      label: row.entry_type === "visit" ? "VISIT" : row.entry_type === "people served" ? "PEOPLE" : row.entry_type === "business metrics" ? "METRICS" : "STORY",
-      project: row.project_name,
-      location: "",
-      title: row.field_note?.slice(0, 72) || ({ visit: "Project visit", "people served": "People served update", "business metrics": "Business metrics update", story: "Community story" }[row.entry_type]),
-      summary: row.field_note || "No additional notes provided.",
-      submittedBy: [row.first_name, row.last_name].filter(Boolean).join(" ") || "Field staff",
-      submitted: new Date(row.submitted_at).toLocaleString(),
-      review: "Ready to review",
-      status: row.review_status === "approved" ? "approved" : ["changes_requested", "rejected", "withdrawn"].includes(row.review_status) ? "followup" : "pending",
-      requestNote: row.review_note || "",
-      consent: row.review_status === "withdrawn" ? "Withdrawn" : row.consenter_name ? "Recorded" : row.entry_type === "story" ? "Needs checking" : "",
-      hasPhoto: Boolean(row.photo),
-      detailTitle: row.entry_type === "story" ? "Story" : "Entry details",
-      detail: row.field_note || "No notes provided.",
-      fields: [
-        ["Activity date", row.entry_date instanceof Date ? row.entry_date.toISOString().slice(0, 10) : String(row.entry_date).slice(0, 10)],
-        ["People served", row.people_served ?? "Not reported"], ["Employees", row.employees_count ?? "Not reported"],
-        ["Hours worked", row.hours_worked ?? "Not reported"], ["Monthly revenue", row.monthly_revenue ?? "Not reported"],
-        ...(row.consenter_name ? [["Consent given by", row.consenter_name], ["Consent date", row.consent_date instanceof Date ? row.consent_date.toISOString().slice(0, 10) : String(row.consent_date).slice(0, 10)], ["Minor pictured or quoted", row.is_minor ? "Yes" : "No"], ["Guardian", row.guardian_name || "Not applicable"], ["Permission covers", row.consent_scope]] : [])
-      ]
-    })) });
+    res.json({ entries: await getReviewQueueEntries(db) });
   } catch (error) {
     console.error("Field review list unavailable:", error.code || error.name);
     res.status(503).json({ error: "Review records are temporarily unavailable. Apply database/sql/add-field-review-workflow.sql and try again." });
@@ -237,3 +243,4 @@ router.post("/field-review/:id/withdraw-consent", async (req, res) => {
 router.get("/login", (_req, res) => res.redirect("/login"));
 
 module.exports = router;
+module.exports.getReviewQueueEntries = getReviewQueueEntries;

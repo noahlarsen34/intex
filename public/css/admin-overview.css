@@ -1,0 +1,31 @@
+.admin-overview-page .admin-header{gap:1rem}
+.admin-overview-page .header-search{width:min(420px,55vw)}
+.admin-overview-page .profile-summary{display:grid;gap:.15rem;margin-left:auto;min-width:0;text-align:right}
+.admin-overview-page .profile-summary b{overflow:hidden;color:var(--charcoal);font-size:.84rem;text-overflow:ellipsis;white-space:nowrap}
+.admin-overview-page .profile-summary small{color:var(--muted);font-size:.7rem}
+.admin-overview-page .admin-main{max-width:1280px;padding:clamp(1.1rem,2.5vw,2.25rem)}
+.admin-overview-page .admin-title{align-items:center;gap:1.5rem;margin-bottom:1.5rem}
+.admin-overview-page .admin-title h1{font-size:clamp(1.8rem,3vw,2.25rem);line-height:1.15}
+.admin-overview-page .admin-title p{font-size:.88rem;line-height:1.5}
+.admin-overview-page .admin-title .button{flex:0 0 auto;padding:.7rem 1rem;font-size:.8rem}
+.admin-overview-page .metric-grid{gap:.85rem;margin-bottom:1.4rem}
+.admin-overview-page .metric-grid>div{min-width:0;padding:1rem 1.1rem;border:1px solid var(--line);border-radius:6px;background:#fff}
+.admin-overview-page .metric-grid p{margin:0 0 .5rem;font-size:.76rem;line-height:1.35}
+.admin-overview-page .metric-grid strong{font-size:clamp(1.5rem,2.4vw,1.85rem);line-height:1.1}
+.admin-overview-page .review-panel{overflow:hidden;border-radius:6px}
+.admin-overview-page .panel-heading{gap:1rem;padding:1rem 1.2rem}
+.admin-overview-page .panel-heading h2{font-size:1.15rem;line-height:1.3}
+.admin-overview-page .panel-heading p{font-size:.73rem;line-height:1.45}
+.admin-overview-page .panel-heading a{flex:0 0 auto;font-size:.74rem;white-space:nowrap}
+.admin-overview-page .queue-list article{grid-template-columns:42px minmax(0,1fr) minmax(115px,auto) auto auto;gap:.8rem;padding:.85rem 1.2rem}
+.admin-overview-page .queue-icon{width:38px;height:38px;font-size:.58rem;font-weight:800}
+.admin-overview-page .queue-list article>div{min-width:0}
+.admin-overview-page .queue-list h3{overflow-wrap:anywhere;font-size:.82rem;line-height:1.35}
+.admin-overview-page .queue-list p{overflow-wrap:anywhere;font-size:.7rem;line-height:1.4}
+.admin-overview-page .queue-list time{font-size:.66rem;white-space:nowrap}
+.admin-overview-page .queue-list .tag{font-size:.62rem;white-space:nowrap}
+.admin-overview-page .queue-list article>a{font-size:.7rem;font-weight:750;color:var(--blue);white-space:nowrap}
+.admin-overview-page .empty-review{margin:0;padding:1.25rem;color:var(--muted);font-size:.82rem}
+@media(max-width:1050px){.admin-overview-page .queue-list article{grid-template-columns:38px minmax(0,1fr) auto auto;gap:.65rem}.admin-overview-page .queue-list time{display:none}}
+@media(max-width:760px){.admin-overview-page .admin-title{align-items:flex-start;flex-direction:column}.admin-overview-page .admin-title .button{display:inline-flex}.admin-overview-page .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-overview-page .queue-list article{grid-template-columns:36px minmax(0,1fr) auto}.admin-overview-page .queue-list .tag{grid-column:2;justify-self:start}.admin-overview-page .queue-list article>a{grid-column:3;grid-row:2}}
+@media(max-width:480px){.admin-overview-page .admin-main{padding:1rem}.admin-overview-page .admin-title{gap:.8rem;margin-bottom:1rem}.admin-overview-page .admin-title h1{font-size:1.75rem}.admin-overview-page .admin-header{height:62px;padding:0 .8rem}.admin-overview-page .profile-summary b{max-width:120px;font-size:.74rem}.admin-overview-page .profile-summary small{font-size:.65rem}.admin-overview-page .metric-grid{gap:.55rem}.admin-overview-page .metric-grid>div{padding:.8rem}.admin-overview-page .metric-grid p{font-size:.69rem}.admin-overview-page .metric-grid strong{font-size:1.45rem}.admin-overview-page .panel-heading{align-items:flex-start;padding:.85rem}.admin-overview-page .queue-list article{grid-template-columns:32px minmax(0,1fr);padding:.8rem;gap:.6rem}.admin-overview-page .queue-list .tag{grid-column:2}.admin-overview-page .queue-list article>a{grid-column:2;grid-row:auto}.admin-overview-page .queue-list .tag{display:inline-flex}}
