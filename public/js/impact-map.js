@@ -113,7 +113,7 @@
   if (!projects.length) {
     const state = mapElement.dataset.dataState;
     showMapStatus(state === "database-migration-needed"
-      ? "Run database/sql/add-public-impact-map.sql to prepare project profiles for the map."
+      ? "The project map schema is incomplete. Apply any pending migrations from database/sql/migrations/ and database/sql/add-public-impact-map.sql, then refresh."
       : state === "database-unavailable"
         ? "The project database is unavailable. Published project locations will appear when it reconnects."
         : "No published projects with reviewed public locations are available yet.");
