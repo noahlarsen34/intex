@@ -82,29 +82,6 @@ app.get("/admin", async (req, res) => {
     console.error("Admin dashboard submission query failed:", error.code || error.name);
   }
   res.render("admin", { profile, projects, dashboardCounts, recentSubmissions, dashboardError });
-  try {
-    const entries = await adminRoutes.getReviewQueueEntries(db);
-    const count = status => entries.filter(entry => entry.status === status).length;
-    res.render("admin", {
-      profile,
-      dashboardCounts: {
-        total: entries.length,
-        pending: count("pending"),
-        approved: count("approved"),
-        followup: count("followup")
-      },
-      recentSubmissions: entries.slice(0, 5),
-      dashboardError: null
-    });
-  } catch (error) {
-    console.error("Admin overview review data unavailable:", error.code || error.name);
-    res.status(503).render("admin", {
-      profile,
-      dashboardCounts: null,
-      recentSubmissions: [],
-      dashboardError: "Submission data is temporarily unavailable. Check the database and review workflow migration."
-    });
-  }
 });
 app.get("/admin/profile", async (req, res) => {
   const profile = await db("users").join("roles", "users.role_id", "roles.role_id")
