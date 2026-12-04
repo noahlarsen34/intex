@@ -200,7 +200,9 @@ router.get("/projects/:projectId", async (req, res) => {
         .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
         .where("p.project_id", projectId)
         .first("p.project_id", "p.project_name", "p.project_start_date", "p.self_sustaining_progress", "p.project_public_description", "pil.pillar_name");
-      project = row ? presentProject(row) : null;
+      // Initialize the detail view's collection before the entry lookup so a
+      // failed secondary query still leaves the project page renderable.
+      project = row ? { ...presentProject(row), reports: [] } : null;
       if (project) {
         const staffId = req.session?.staff?.id;
         const rows = staffId ? await db("field_entries")
