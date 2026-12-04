@@ -15,6 +15,8 @@ const requirements = [
   ["inquiries", ["university_brief_id"], "add-university-application-tracking.sql"],
   ["inquiries", ["triage_pillar", "triage_value", "triage_spam", "ai_triage_status", "triage_review_status"], "migrations/005_inquiry_ai_triage.sql"],
   ["inquiries", ["first_response_at", "follow_up_on"], "add-lite-crm.sql"],
+  ["inquiries", ["contact_details"], "migrations/008_inquiry_contact_details.sql"],
+  ["accountability_document_requests", ["request_id", "name", "email", "organization", "requested", "message", "status", "submitted_at"], "add-accountability-document-requests.sql"],
   ["pillars", ["pillar_id", "pillar_name"], "setup.sql"],
   ["inquiry_pillars", ["inquiry_id", "pillar_id"], "setup.sql"],
   ["inquiry_support_types", ["inquiry_id", "support_type"], "setup.sql"],
