@@ -518,10 +518,11 @@ router.post("/contact", async (req, res) => {
     console.error("Inquiry triage feedback unavailable:", correctionResult.reason?.code || correctionResult.reason?.name || "unknown");
   }
   try {
+    // Send validated form selections and the message without contact_details.
     triage = await classifyInquiry({
       message, selectedType: inquiryTypes[typeKey], selectedPillars: pillars.map(value => pillarNames[value]),
       supportTypes: supportTypes.map(value => supportNames[value]), givingRange: needsGivingRange ? givingRange : "",
-      universityProgram: typeKey === "university" ? universityProgram : "", owners: ownerCandidates, corrections
+      owners: ownerCandidates, corrections
     });
   } catch (error) {
     console.error("Gemini inquiry triage unavailable:", error.status || error.code || error.name);

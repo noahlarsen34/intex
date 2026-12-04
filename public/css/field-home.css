@@ -511,6 +511,63 @@
 .field-sync-details strong { font-size: .75rem; line-height: 1.35; overflow-wrap: anywhere; }
 .field-account-logout { width: 100%; min-height: 48px; border: 1px solid #bf7169; border-radius: 7px; background: #fff; color: #963f38; font-size: .86rem; font-weight: 750; cursor: pointer; }
 
+.field-menu {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .field-home-header > .field-settings,
+  .field-account-app .field-home-header > .field-logo {
+    display: none;
+  }
+
+  .field-home-header.field-report-header {
+    grid-template-columns: 40px minmax(0, 1fr) 44px;
+  }
+
+  .field-menu {
+    display: block;
+    position: relative;
+    justify-self: end;
+  }
+
+  .field-menu summary {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border-radius: 8px;
+    background: rgb(255 255 255 / 14%);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .field-menu summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .field-menu nav {
+    position: absolute;
+    top: calc(100% + .5rem);
+    right: 0;
+    min-width: 10rem;
+    padding: .25rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+  }
+
+  .field-menu a {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    padding: .5rem .75rem;
+    color: var(--blue);
+    font-weight: 700;
+  }
+}
+
 @media (min-width: 601px) {
   .field-fab { bottom: calc(82px + env(safe-area-inset-bottom)); }
 }
