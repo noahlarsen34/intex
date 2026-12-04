@@ -28,7 +28,7 @@
         <article class="priority-card priority-yellow">
           <span class="priority-icon" aria-hidden="true">&#10003;</span>
           <div><strong><%= dashboardCounts ? dashboardCounts.pending : '-' %> field entries</strong><p>Waiting for review</p></div>
-          <a href="/admin/field-review">Review now</a>
+          <a href="/admin/field-review"><%= profile.role_name === 'Viewer' ? 'View queue' : 'Review now' %></a>
         </article>
         <article class="priority-card">
           <span class="priority-icon" aria-hidden="true">&#9993;</span>
@@ -38,7 +38,7 @@
         <article class="priority-card">
           <span class="priority-icon" aria-hidden="true">!</span>
           <div><strong><%= dashboardCounts ? dashboardCounts.followup : '-' %> field entries</strong><p>Need follow-up</p></div>
-          <a href="/admin/field-review">Review follow-ups</a>
+          <a href="/admin/field-review"><%= profile.role_name === 'Viewer' ? 'View queue' : 'Review follow-ups' %></a>
         </article>
       </section>
 
