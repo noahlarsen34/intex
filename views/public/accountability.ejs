@@ -11,6 +11,21 @@
       <a class="button button-yellow" href="/projects-map">Explore the Impact Map</a>
     </div>
   </header>
+  <section class="funds-use-section section-pad" aria-labelledby="funds-use-heading">
+    <div class="section-heading"><span class="eyebrow">Financial transparency</span><h2 id="funds-use-heading">Where every dollar goes</h2><p>Donations are allocated across program delivery, the operations that support that work, and fundraising.</p></div>
+    <% const fundsPrograms = Number(content.programsPercent || 82); const fundsOperations = Number(content.operationsPercent || 11); const fundsFundraising = Number(content.fundraisingPercent || 7); %>
+    <div class="funds-allocation-bar" role="img" aria-label="Funds allocation: <%= fundsPrograms %>% programs in the field, <%= fundsOperations %>% operations, <%= fundsFundraising %>% fundraising">
+      <div class="funds-allocation-programs" style="flex-basis:<%= fundsPrograms %>%"></div>
+      <div class="funds-allocation-operations" style="flex-basis:<%= fundsOperations %>%"></div>
+      <div class="funds-allocation-fundraising" style="flex-basis:<%= fundsFundraising %>%"></div>
+    </div>
+    <div class="funds-allocation-legend">
+      <article><strong><%= fundsPrograms %>%</strong><h3><%= content.programsInTheField %></h3><p>Supports programs and services delivered with communities across the Solomon Islands.</p></article>
+      <article><strong><%= fundsOperations %>%</strong><h3><%= content.operations %></h3><p>Covers the coordination, staffing, transport, supplies, and systems needed to deliver and oversee programs.</p></article>
+      <article><strong><%= fundsFundraising %>%</strong><h3><%= content.fundraising %></h3><p>Supports the work of reaching donors and raising funds for community programs.</p></article>
+    </div>
+    <p class="funds-use-note">Expenditures are recorded using cash-based accounting, reported monthly to donors and authorities, and reviewed and approved. Request financial summaries or supporting documents below.</p>
+  </section>
 <section class="featured-impact section-pad">
   <div class="section-heading row-heading"><div><span class="eyebrow"><%= content.fromTheField %></span><h2><%= content.featuredProjectsStories %></h2></div><a class="text-link" href="/our-work"><%= content.exploreAllFocusAreas %></a></div>
   <p class="preview-disclaimer"><%= content.theseCardsUseIllustrativeProject %></p>

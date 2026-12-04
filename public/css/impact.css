@@ -238,3 +238,21 @@
 .impact-project-navigation{display:flex;flex-wrap:wrap;gap:.65rem}.impact-project-navigation .button{text-decoration:none}.impact-project-map-link{background:var(--blue);color:#fff}.impact-project-map-link:hover,.impact-project-map-link:focus-visible{background:#12485f;color:#fff}.impact-project-navigation .button:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 .impact-project-photo-row{margin-top:3rem}.impact-project-photo-row .section-heading{margin-bottom:1.25rem}.impact-project-photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}.impact-project-photo-grid figure,.impact-project-photo-placeholder{position:relative;min-height:190px;margin:0;overflow:hidden;border:1px solid var(--line);border-radius:.8rem;background:#e6e8df}.impact-project-photo-grid figure:nth-child(2),.impact-project-photo-placeholder:nth-child(2){background:#e8e2d2}.impact-project-photo-grid figure:nth-child(3),.impact-project-photo-placeholder:nth-child(3){background:#dce6e5}.impact-project-photo-grid img{display:block;width:100%;height:100%;min-height:190px;object-fit:cover}.impact-project-photo-grid figcaption{position:absolute;right:.6rem;bottom:.6rem;left:.6rem;padding:.45rem .6rem;border-radius:.35rem;background:rgba(255,255,255,.9);color:var(--charcoal);font-size:.75rem}.impact-project-photo-placeholder{display:flex;align-items:end;padding:1rem;color:var(--muted);font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 @media(max-width:600px){.impact-project-photo-grid{grid-template-columns:1fr}}
+.impact-page-content .funds-use-section{background:#fff}
+.funds-use-section .section-heading{margin-bottom:1.5rem}
+.funds-allocation-bar{display:flex;width:min(100%,80rem);height:3rem;margin:0 auto;overflow:hidden;border-radius:1.5rem;background:#e6e8df}
+.funds-allocation-bar>div{min-width:0}
+.funds-allocation-programs{background:var(--green)}
+.funds-allocation-operations{background:var(--blue)}
+.funds-allocation-fundraising{background:var(--yellow)}
+.funds-allocation-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5rem;width:min(100%,80rem);margin:1.5rem auto 0}
+.funds-allocation-legend article{padding-left:1rem;border-left:3px solid var(--green)}
+.funds-allocation-legend article:nth-child(2){border-left-color:var(--blue)}
+.funds-allocation-legend article:nth-child(3){border-left-color:var(--yellow)}
+.funds-allocation-legend strong{display:block;color:var(--green);font-size:1.7rem;line-height:1.1}
+.funds-allocation-legend article:nth-child(2) strong{color:var(--blue)}
+.funds-allocation-legend article:nth-child(3) strong{color:var(--yellow)}
+.funds-allocation-legend h3{margin:.3rem 0;font-size:1rem}
+.funds-allocation-legend p,.funds-use-note{color:var(--muted);line-height:1.65}
+.funds-use-note{max-width:80rem;margin:1.25rem auto 0;padding:1rem 1.2rem;border-left:3px solid var(--yellow);background:var(--shell)}
+@media(max-width:700px){.funds-allocation-bar{height:2.25rem}.funds-allocation-legend{grid-template-columns:1fr;gap:1rem}}
