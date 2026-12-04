@@ -45,7 +45,12 @@
       <form method="post" action="<%= base %>/<%= row.inquiry_id %>/save">
         <input type="hidden" name="token" value="<%= token %>">
         <fieldset class="crm-grid" <%= isAdmin ? '' : 'disabled' %>>
-          <legend>Triage fields</legend>
+          <legend>Inquiry and triage fields</legend>
+          <label>Inquiry type<select name="type"><%# Render this block for each item selected by const type of types. %><% for (const type of types) { %><option value="<%= type %>" <%= formValues.type === type ? 'selected' : '' %>><%= type %></option><% } %></select></label>
+          <label>Assigned staff member (ID)<select name="owner"><option value="">Unassigned</option>
+            <%# Show this block when row.assigned_owner_id && !owners.some(owner => owner.user_id === row.assigned_owner_id). %><% if (row.assigned_owner_id && !owners.some(owner => owner.user_id === row.assigned_owner_id)) { %><option value="<%= row.assigned_owner_id %>" <%= formValues.owner === String(row.assigned_owner_id) ? 'selected' : '' %>><%= row.assigned_owner_id %> — Current assignee (not eligible for reassignment)</option><% } %>
+            <%# Render this block for each item selected by const owner of owners. %><% for (const owner of owners) { %><option value="<%= owner.user_id %>" <%= formValues.owner === String(owner.user_id) ? 'selected' : '' %>><%= owner.user_id %> — <%= [owner.first_name, owner.last_name].filter(Boolean).join(' ') %></option><% } %>
+          </select></label>
           <label>Pillar<select name="triage_pillar"><option value="">Unspecified</option>
             <%# Render this block for each item selected by const pillar of triagePillars. %><% for (const pillar of triagePillars) { %><option value="<%= pillar %>" <%= formValues.triage_pillar === pillar ? 'selected' : '' %>><%= pillar === 'Basic Human Needs' ? 'Clean water & shelter' : pillar %></option><% } %>
           </select></label>

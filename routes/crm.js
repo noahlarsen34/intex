@@ -152,7 +152,7 @@ async function detail(req, res, error, emailValues = {}, submittedValues = {}) {
   const row = inquiryId ? await records(db).where("i.inquiry_id", inquiryId).first() : null;
   if (req.params.id && !row) return res.sendStatus(404);
   const [staff, pillars, support, notes, additional, history, triageOverrides, emails] = await Promise.all([
-    row ? [] : owners(db), row ? [] : db("pillars").orderBy("pillar_name"),
+    owners(db), row ? [] : db("pillars").orderBy("pillar_name"),
     row ? db("inquiry_support_types").where("inquiry_id", inquiryId).pluck("support_type") : [],
     row ? db("inquiry_notes as n").join("users as u", "u.user_id", "n.note_author_id")
       .where("n.inquiry_id", inquiryId).select("n.*", "u.first_name", "u.last_name").orderBy("n.note_num", "desc") : [],
@@ -168,6 +168,8 @@ async function detail(req, res, error, emailValues = {}, submittedValues = {}) {
   ]);
   const visibleNotes = notes.filter(note => !note.internal_note.startsWith("Email sent to "));
   const formValues = row ? {
+    type: submittedValues.type ?? row.inquiry_type,
+    owner: submittedValues.owner ?? String(row.assigned_owner_id ?? ""),
     triage_pillar: submittedValues.triage_pillar ?? row.triage_pillar ?? "",
     triage_value: submittedValues.triage_value ?? row.triage_value,
     triage_spam: submittedValues.triage_spam ?? String(row.triage_spam),
@@ -395,10 +397,17 @@ router.post(["/:id/save", "/:id/approve"], async (req, res) => {
   // The older approval button submits only the token. Keep its saved suggestions.
   const approveSaved = approve && Object.keys(body).every(key => key === "token");
   const reviewStatus = approve ? "approved" : body.triage_review_status;
+  const ownerId = body.owner === "" ? null : id(body.owner);
+  const eligibleOwners = await owners(req.app.locals.db);
+  const existing = await req.app.locals.db("inquiries").where("inquiry_id", inquiryId).first("assigned_owner_id");
+  if (!existing) return res.sendStatus(404);
+  const validOwner = body.owner === "" || (ownerId !== null &&
+    (eligibleOwners.some(owner => owner.user_id === ownerId) || ownerId === existing.assigned_owner_id));
   const validSuggestions = (body.triage_pillar === "" || triagePillars.includes(body.triage_pillar)) &&
-    triageValues.includes(body.triage_value) && ["true", "false"].includes(body.triage_spam);
+    triageValues.includes(body.triage_value) && ["true", "false"].includes(body.triage_spam) &&
+    types.includes(body.type) && validOwner;
   if (!reviewStatuses.includes(reviewStatus) || (!approveSaved && !validSuggestions)) {
-    return detail(req, res.status(422), "Choose a valid pillar, likely value, spam flag, and review status.", {}, body);
+    return detail(req, res.status(422), "Choose a valid inquiry type, assigned staff member, pillar, likely value, spam flag, and review status.", {}, body);
   }
 
   const saved = await req.app.locals.db.transaction(async trx => {
@@ -406,6 +415,8 @@ router.post(["/:id/save", "/:id/approve"], async (req, res) => {
     if (!prior) return false;
     const changes = { triage_review_status: reviewStatus };
     if (!approveSaved) {
+      changes.inquiry_type = body.type;
+      changes.assigned_owner_id = ownerId;
       changes.triage_pillar = body.triage_pillar || null;
       changes.triage_value = body.triage_value;
       changes.triage_spam = body.triage_spam === "true";
@@ -413,8 +424,8 @@ router.post(["/:id/save", "/:id/approve"], async (req, res) => {
     await trx("inquiries").where("inquiry_id", inquiryId).update(changes);
     if (prior.ai_triage_status === "completed" && !approveSaved) {
       const overrides = [];
-      for (const field of ["pillar", "value", "spam"]) {
-        const column = "triage_" + field;
+      for (const field of ["pillar", "value", "spam", "owner"]) {
+        const column = field === "owner" ? "assigned_owner_id" : "triage_" + field;
         if (prior[column] === changes[column]) continue;
         const original = await trx("inquiry_triage_override_logs")
           .where({ inquiry_id: inquiryId, field_name: field })
