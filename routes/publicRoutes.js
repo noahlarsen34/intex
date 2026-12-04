@@ -84,8 +84,14 @@ router.get("/impact/projects/:id", async (req, res, next) => {
       publishedContent(db, "navigation"),
       publishedContent(db, "home")
     ]);
-    const projectPhotos = await db("project_photos").where({ project_id: projectId }).whereNotNull("storage_key")
-      .select(db.raw("'/project-photo/' || photo_id as file_url"), "caption").orderBy("uploaded_at", "desc").orderBy("photo_id");
+    let projectPhotos = [];
+    try {
+      projectPhotos = await db("project_photos").where({ project_id: projectId }).whereNotNull("storage_key")
+        .select(db.raw("'/project-photo/' || photo_id as file_url"), "caption").orderBy("uploaded_at", "desc").orderBy("photo_id");
+    } catch (error) {
+      // Older databases can still display the project and its approved field photos.
+      if (error.code !== "42P01") throw error;
+    }
     const metrics = metricRows || {};
     return res.render("public/impact-project", { title: project.project_name, project, sites, metrics, images: [...projectPhotos, ...images], chrome, footerContent, impactPage: true });
   } catch (error) {
@@ -116,18 +122,14 @@ async function workPage(req, res, next) {
         .leftJoin("project_hubs as h", "h.hub_id", "p.hub_id")
         .where("p.project_is_published", true)
         .whereRaw("LOWER(BTRIM(p.project_public_status)) = 'in progress'")
-        .whereNotNull("p.project_public_description")
         .select("p.project_id", "p.project_name", "p.project_public_description as description", "p.project_public_status as status", "pil.pillar_name",
           db.raw("COALESCE(h.location_name, p.project_location_name) AS location"),
           db.raw("COALESCE(h.area, p.project_area) AS area"), latestPublicPhoto)
         .orderBy("p.project_name");
-      workProjects = workProjects.map(project => {
-        const projectText = `${project.project_name} ${project.description || ""}`.toLocaleLowerCase();
-        const businessSlug = /cafe|caf[eé]|shave ice/.test(projectText) ? "cafe-and-shave-ice"
-          : /farm|garden|poultry|coconut oil/.test(projectText) ? "farming-and-gardens"
-          : /her project|menstrual|reusable pad/.test(projectText) ? "her-project" : null;
-        return { ...project, infoUrl: businessSlug ? `/our-businesses/${businessSlug}` : `/impact/projects/${project.project_id}` };
-      });
+      workProjects = workProjects.map(project => ({
+        ...project,
+        infoUrl: `/impact/projects/${project.project_id}`
+      }));
     } catch (error) {
       if (!["42P01", "42703", "ECONNREFUSED", "ECONNRESET", "ENOTFOUND", "EAI_AGAIN", "ETIMEDOUT", "28P01"].includes(error.code)) return next(error);
       console.error("Public in-progress project list unavailable:", error.code || error.name);
