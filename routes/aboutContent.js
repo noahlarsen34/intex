@@ -1,4 +1,15 @@
+const { photoUrls } = require("./contentPhotos");
+const businessProfiles = require("./businessProfiles");
+
+const businessCopyFields = Object.fromEntries(Object.values(businessProfiles).flatMap(profile => [
+    [profile.slug + "-summary", [profile.name + " — introduction", profile.summary, 1500]],
+    [profile.slug + "-description", [profile.name + " — details paragraph", profile.description, 1500]],
+    [profile.slug + "-progress", [profile.name + " — progress (one item per line)", profile.progress.join("\n"), 1500]],
+    [profile.slug + "-gallery", [profile.name + " — gallery introduction", profile.imageLabel, 1500]]
+]));
+
 const fields = {
+    foundersAlt: ["Founders photo description", "Corey and Janis Lindley with community members beside a donated water tank", 240],
     heading: ["Page heading", "About Solomon Rise & Care", 120],
     mission: ["Mission", "Solomon Rise & Care Association serves vulnerable families and communities through education, safe housing, clean water, and humanitarian aid. During emergencies, it works with local Church leaders and charitable donors to identify urgent needs. Its work is guided by humility and a commitment to sustainable change, one family at a time.", 1500],
     visionHeading: ["Vision heading", "Our vision", 120],
@@ -9,12 +20,10 @@ const fields = {
     valueIntegrity: ["Core value: integrity", "Honesty and accountability guide decisions.", 300],
     valueSelfReliance: ["Core value: self-reliance", "Build capacity for families to sustain their own progress.", 300],
     valueFamily: ["Core value: family-centered support", "Strong families are the foundation of strong communities.", 300],
-    beneficiariesHeading: ["Who we serve heading", "Who we serve and how support is guided", 160],
-    primaryBeneficiaries: ["Primary beneficiaries", "The profile identifies members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands as SR&C's primary beneficiaries.", 700],
-    widerCommunity: ["Wider community support", "Support may also reach others in the wider community when directed by Church leadership.", 500],
-    localNeedsAndDecisions: ["Local needs and decisions", "Needs are identified through local Church leaders, Relief Society sisters, and ministering assignments. A committee guides decisions in consultation with donors and partners.", 700],
-    history: ["History", "A couple serving a mission in the Solomon Islands founded SR&C in 2025. Today, a local team based in Honiara carries out its work, with about 115 employees.", 1500],
-    registrationReference: ["Charitable registration reference", "Company profile reference: CT 134 of 2026 under the Charitable Trust Act.", 300],
+    beneficiariesHeading: ["Partners heading", "Partners and community guidance", 160, "Who we serve and how support is guided"],
+    localNeedsAndDecisions: ["Local needs and decisions", "SR&C describes its work as guided by local relationships and charitable support. Needs are identified through local Church leaders, Relief Society sisters, and ministering assignments, with decisions guided by a committee in consultation with donors and partners.", 1500, "Needs are identified through local Church leaders, Relief Society sisters, and ministering assignments. A committee guides decisions in consultation with donors and partners."],
+    history: ["History", "Corey and Janis Lindley spent 18 months serving a mission in the Solomon Islands for The Church of Jesus Christ of Latter-day Saints. Living there helped them see interconnected humanitarian needs and the importance of responding with local knowledge and care.", 1500, "A couple serving a mission in the Solomon Islands founded SR&C in 2025. Today, a local team based in Honiara carries out its work, with about 115 employees."],
+    registrationReference: ["Registration reference", "CT 134 of 2026", 300, "Company profile reference: CT 134 of 2026 under the Charitable Trust Act."],
     education: ["Education", "Tuition support helps children from nursery through Form 7 stay in school. Uniforms, books, and other essentials are directed to families in genuine need. The program also includes student mentoring and access to higher or vocational training where possible.", 1000],
     needs: ["Basic human needs", "We provide water tanks and washing sinks, promote hygiene and sanitation, and help vulnerable families repair or reinforce homes against natural disasters.", 1000],
     jobs: ["Job creation", "We start small businesses and engage active Church members in project work, building livelihood and practical job skills before members choose whether to start a business of their own.", 1000],
@@ -24,17 +33,17 @@ const fields = {
     educationHeading: ["Education card heading", "Education", 160],
     needsHeading: ["Basic human needs card heading", "Basic human needs", 160],
     jobsHeading: ["Job creation card heading", "Job creation", 160],
-    snapshotHeading: ["At a glance heading", "SR&C at a glance", 160],
-    snapshotSource: ["At a glance reporting note", "Figures reported by SR&C in November 2026.", 160],
-    waterLabel: ["First metric label", "Water and sanitation stations built", 160],
-    waterValue: ["First metric value", "105", 24],
-    educationLabel: ["Second metric label", "Children supported with school fees", 160],
-    educationValue: ["Second metric value", "977", 24],
-    microloanLabel: ["Third metric label", "Microloans provided to start small businesses", 160],
-    microloanValue: ["Third metric value", "600+", 24],
     invitationHeading: ["Get involved heading", "Get involved", 160],
     contactLabel: ["Contact button label", "Contact SR&C", 160],
-    waterfrontPhotoAlt: ["Hero photo description", "A coastal village viewed from across the water in the Solomon Islands", 160]
+    waterfrontPhotoAlt: ["Hero photo description", "A coastal village viewed from across the water in the Solomon Islands", 160],
+    storyHeading: ["Story heading", "Built from service, shaped with local communities", 160],
+    founding: ["Founding", "With support from Solomon Islander citizens, they founded Solomon Rise & Care Association in 2025. The Lindley family continues to fund the work, while a local team in Honiara helps deliver programs and identify needs with community leaders.", 1500],
+    leadershipHeading: ["Leadership heading", "Meet the founders", 160],
+    leadershipIntro: ["Leadership intro", "SR&C was founded by Corey and Janis Lindley alongside Solomon Islander citizens.", 1500],
+    founderNames: ["Founder names", "Corey and Janis Lindley", 160],
+    coreyBiography: ["Corey biography", "Corey has held senior finance and executive roles at Nu Skin Enterprises, where he served as chief financial officer, and doTERRA International, where he served as chief financial officer and chief executive officer.", 1500],
+    janisBiography: ["Janis biography", "Janis has founded and supported charitable work, including Bridle Up Hope Mapleton, an equine-assisted nonprofit that combines connection with horses and personal development principles for girls and women.", 1500],
+    foundersSummary: ["Founders summary", "Together, the Lindleys bring charitable support and a long-term commitment to dignity and self-reliance for families in the Solomon Islands.", 1500]
 };
 
 function definePage(title, url, view, fields) {
@@ -45,41 +54,50 @@ function definePage(title, url, view, fields) {
 const pages = {
     navigation: definePage("Shared navigation and footer", "/", "public/home", {
         brand: ["Site name", "Solomon Rise & Care", 80],
-        mark: ["Brand initials", "SR&C", 12],
-        about: ["About link", "About", 40],
+        about: ["About", "About us", 160, "About"],
         work: ["Our Work link", "Our Work", 40],
-        map: ["Impact Map link", "Impact Map", 40],
-        businesses: ["Businesses link", "Businesses", 40],
-        universities: ["Universities link", "Universities", 40],
-        involvement: ["Get involved button", "Get involved", 40],
+        map: ["Map", "Impact Map", 160],
+        businesses: ["Businesses", "Businesses Created", 160, "Businesses"],
+        universities: ["Universities", "University Projects", 160, "Universities"],
+        involvement: ["Involvement", "Get Involved", 160, "Get involved"],
         menu: ["Mobile menu button", "Menu", 40],
-        contact: ["Footer contact link", "Contact", 40],
-        impact: ["Footer accountability link", "Accountability", 60],
-        privacy: ["Footer privacy link", "Privacy Policy", 40],
+        contact: ["Contact","Contact",160],
+        impact: ["Impact", "Accountability", 160],
         legalName: ["Full organization name", "Solomon Rise & Care Association", 100],
-        location: ["About footer location", "Honiara, Solomon Islands", 100],
-        association: ["About footer brand subtitle", "Association", 40],
-        footerMark: ["About footer initials", "SR", 12]
+        story: ["Story", "Our Story", 160],
+        projects: ["Projects", "Projects", 160]
     }),
     about: definePage("About", "/about", "public/about", fields),
     "home": definePage("Home", "/", "public/home", {
+        heroAlt: ["Hero photo description", "A waterfront village with homes, a wooden pier, and lagoon water", 240],
+        visionAlt: ["Vision photo description", "A family walking together along a village shoreline", 240],
+        missionLeftAlt: ["Mission left photo description", "Children learning in a village classroom", 240],
+        missionRightAlt: ["Mission right photo description", "Community members collecting water from a hand pump", 240],
+        valuesAlt: ["Values photo description", "A local market vendor selling fresh produce", 240],
+        educationAlt: ["Education photo description", "Students and visitors gathered in a Solomon Islands classroom", 240],
+        waterAlt: ["Water photo description", "A water tank project in the Solomon Islands", 240],
+        businessAlt: ["Business photo description", "Adults taking part in a small business class", 240],
+        invitationAlt: ["Invitation photo description", "A canoe on the water in the Solomon Islands", 240],
         skipToContent: ["Skip to content","Skip to content",160],
         solomonRiseCare: ["Solomon Rise & Care","Solomon Rise & Care",160],
         heroHeading: ["Rising Together, Caring Forever","Rising Together, Caring Forever",160],
-        ourVisionMission: ["Our vision & mission","Our vision & mission",160],
-        missionHeading: ["Uplift families in the Solomon Islands by bridging the gap between …","Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.",1500],
-        heroIntro: ["Solomon Rise and Care exists to serve vulnerable families and commu…","Solomon Rise and Care exists to serve vulnerable families and communities through:",160],
+        missionHeading: ["Vision statement", "Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.", 1500],
+        heroIntro: ["Mission tab introduction", "Solomon Rise and Care exists to serve vulnerable families and communities through:", 1500],
         educationalSupport: ["Educational support","Educational support",160],
-        fromNurseryToForm7: ["from nursery to Form 7, ensuring every child has the chance to lear…","from nursery to Form 7, ensuring every child has the chance to learn and grow.",160],
+        fromNurseryToForm7: ["Education description", "from nursery to Form 7, ensuring every child has the chance to learn and grow.", 160],
         housingRepairAndImprovement: ["Housing repair and improvement","Housing repair and improvement",160],
-        transformingSheltersIntoSafeAnd: [", transforming shelters into safe and dignified homes.",", transforming shelters into safe and dignified homes.",160],
+        transformingSheltersIntoSafeAnd: ["Housing description", "transforming shelters into safe and dignified homes.", 160, ", transforming shelters into safe and dignified homes."],
         cleanWaterInitiatives: ["Clean water initiatives","Clean water initiatives",160],
-        providingTanksSinksAndSanitation: [", providing tanks, sinks, and sanitation facilities for healthier l…",", providing tanks, sinks, and sanitation facilities for healthier living.",160],
+        providingTanksSinksAndSanitation: ["Water initiative description", "providing tanks, sinks, and sanitation facilities for healthier living.", 160, ", providing tanks, sinks, and sanitation facilities for healthier living."],
         humanitarianAid: ["Humanitarian aid","Humanitarian aid",160],
-        extendingAssistanceInPartnershipWith: [", extending assistance in partnership with The Church of Jesus Chri…",", extending assistance in partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors.",1500],
-        mission: ["Our mission is guided by gospel principles, humility, and a commitm…","Our mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.",1500],
-        ourStoryAndLeadership: ["Our story and leadership →","Our story and leadership →",160],
-        ourImpactSoFar: ["Our impact","Our impact",160],
+        extendingAssistanceInPartnershipWith: ["Humanitarian aid description", "extending assistance in partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors.", 1500, ", extending assistance in partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors."],
+        mission: ["Mission", "Our mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.", 1500],
+        faithValue: ["Values tab: Faith in Action", "Every effort is rooted in gospel-centred service.", 500],
+        compassionValue: ["Values tab: Compassion", "We listen with empathy and act with respect.", 500],
+        integrityValue: ["Values tab: Integrity", "Honesty and accountability guide all decisions.", 500],
+        selfRelianceValue: ["Values tab: Self-Reliance", "We build capacity for families to sustain their own progress.", 500],
+        familyValue: ["Values tab: Family-Centred Support", "Strong families are the foundation of strong communities.", 500],
+        ourImpactSoFar: ["Our impact so far", "Our impact", 160],
         metric105: ["Metric value (105 by default)","105",160],
         washStationsBuiltWaterToilets: ["WASH stations built: water, toilets, showers and sinks for 450+ people","WASH stations built: water, toilets, showers and sinks for 450+ people",160],
         metric977: ["Metric value (977 by default)","977",160],
@@ -89,35 +107,23 @@ const pages = {
         metric600: ["Microloan count","600+",24],
         microloansProvidedToStartSmall: ["Microloans provided to start small businesses","Microloans provided to start small businesses",160],
         seeEveryProject: ["See every project →","See every project →",160],
-        threePillars: ["Success Stories","Success Stories",160],
+        threePillars: ["Success stories label", "Success Stories", 160],
         whatWeBuildTogether: ["What we build together","What we build together",160],
         storyViewAllProjects: ["View all projects","View all projects",160],
         storyEducationCategory: ["Education","Education",160],
         storyNeedsCategory: ["Essential needs","Essential needs",160],
         storyBusinessCategory: ["Local livelihoods","Local livelihoods",160],
-        pillarsIntro: ["Explore SR&C’s three focus areas.","Explore SR&C’s three focus areas.",160],
         cleanWaterShelter: ["Clean water & shelter","Clean water & shelter",160],
         needs: ["Supporting essential needs and community wellbeing.","Supporting essential needs and community wellbeing.",160],
-        exploreThisFocusArea: ["Explore this focus area →","Explore this focus area →",160],
         education: ["Education","Education",160],
         education2: ["Supporting learning and opportunity for communities.","Supporting learning and opportunity for communities.",160],
         jobCreation: ["Job creation","Job creation",160],
         livelihoods: ["Encouraging local enterprise and economic opportunity.","Encouraging local enterprise and economic opportunity.",160],
-        workingTogetherForCommunityWellbeing: ["Find your place in the story","Find your place in the story",160],
-        seeOurWork: ["See our work","See our work",160],
-        findYourPlaceInThe: ["Three Pillars","Three Pillars",160],
-        getInvolved: ["Get involved","Get involved",160],
-        findWaysToSupportCommunity: ["Find ways to support community-led work.","Find ways to support community-led work.",160],
-        waysToParticipate: ["Ways to participate →","Ways to participate →",160],
-        universities: ["Universities","Universities",160],
-        learnAboutUniversityProjectsAnd: ["Learn about university projects and collaboration.","Learn about university projects and collaboration.",160],
+        workingTogetherForCommunityWellbeing: ["Invitation heading", "Find your place in the story", 160],
+        findYourPlaceInThe: ["Pillars heading", "Three Pillars", 160],
         exploreProjects: ["Explore University Projects","Explore University Projects",160],
-        localBusinesses: ["Local businesses","Local businesses",160],
-        meetTheBusinessesConnectedWith: ["Meet the businesses connected with SRCA’s work.","Meet the businesses connected with SRCA’s work.",160],
         exploreBusinesses: ["Explore Businesses","Explore Businesses",160],
-        stayConnected: ["Stay connected","Stay connected",160],
-        reachOutToTheSolomon: ["Reach out to the Solomon Rise & Care Association team.","Reach out to the Solomon Rise & Care Association team.",160],
-        contactUs: ["Contact us →","Contact us →",160],
+        contactUs: ["Contact us", "Contact Us", 160, "Contact us →"],
         transparency: ["Transparency","Transparency",160],
         whereEveryDollarGoes: ["Where every dollar goes","Where every dollar goes",160],
         wePublishHowFundsAre: ["We publish how funds are used so you can give with confidence.","We publish how funds are used so you can give with confidence.",160],
@@ -134,19 +140,23 @@ const pages = {
         officePhoneOne: ["Office phone 1","+677 715 0132",40],
         officePhoneTwo: ["Office phone 2","+677 756 6868",40],
         sendUsAMessage: ["Send us a message →","Send us a message →",160],
-        about: ["About","About",160],
-        ourWork: ["Our Work","Our Work",160],
-        impactMap: ["Impact Map","Impact Map",160],
-        businesses: ["Businesses","Businesses",160],
-        getInvolved2: ["Get Involved","Get Involved",160],
         universityProjects: ["University Projects","University Projects",160],
-        accountability: ["Accountability","Accountability",160],
         privacyPolicy: ["Privacy Policy","Privacy Policy",160],
         staffSignIn: ["Staff sign in","Staff sign in",160],
         fieldApp: ["Field app","Field app",160],
-        solomonRiseCareAssociation: ["Solomon Rise & Care Association","Solomon Rise & Care Association",160]
+        solomonRiseCareAssociation: ["Solomon Rise & Care Association","Solomon Rise & Care Association",160],
+        educationStoryTitle: ["Education story title", "A welcoming place to learn and grow", 160],
+        educationStorySummary: ["Education story summary", "Classrooms grow stronger when families, educators, and partners support local students together.", 1500],
+        waterStoryTitle: ["Water story title", "Clean water within closer reach", 160],
+        waterStorySummary: ["Water story summary", "Community water projects bring clean, dependable water closer to home.", 1500],
+        businessStoryTitle: ["Business story title", "Skills that help local ideas grow", 160],
+        businessStorySummary: ["Business story summary", "Practical training helps people build skills, grow local ideas, and create livelihood opportunities.", 1500]
     }),
     "work-index": definePage("Our Work", "/our-work", "public/work-index", {
+        noProjectsMessage: ["No Projects Message", "No published projects in progress for this focus area yet.", 1500],
+        waterAlt: ["Water photo description", "A water tank at a community installation", 240],
+        educationAlt: ["Education photo description", "Students and adults gathered in a classroom", 240],
+        businessAlt: ["Business photo description", "Participants gathered for a small business class", 240],
         heading: ["Page heading", "Our Work", 120],
         intro: ["Introduction", "Explore SR&C's work across three focus areas.", 1500],
         eyebrow: ["Intro label", "Solomon Islands", 80],
@@ -165,50 +175,47 @@ const pages = {
         contactLink: ["Contact button", "Contact SR&C", 80]
     }),
     "businesses-index": definePage("Our Businesses", "/our-businesses", "public/businesses-index", {
+        directoryIntro: ["Directory Intro", "Two pilot concepts are being planned. Project-level hiring and operating results will be added as they are confirmed.", 1500],
+        collaborationIntro: ["Collaboration Intro", "The HER Project concept with World Vision is a possible partnership, separate from SR&C’s two pilot businesses. It is not confirmed as an active project.", 1500],
+        heroAlt: ["Hero photo description", "A market vendor with fresh produce", 240],
         heading: ["Page heading", "Work that builds skills and self-reliance", 120],
         intro: ["Introduction", "SR&C’s job-creation pillar develops local businesses that provide meaningful work and practical experience. Employees can build skills to become self-reliant and, if they choose, start businesses of their own.", 1500],
-        businessProfilePlaceholder: ["[Business profile placeholder]","[Business profile placeholder]",160]
+        businessProfilePlaceholder: ["Project photo placeholder", "Project photos coming soon", 160, "[Business profile placeholder]"],
+        purposeHeading: ["Purpose heading", "Work that opens a next step.", 160],
+        purposeIntro: ["Purpose intro", "Each pilot is designed to create jobs and hands-on learning before business ownership, so members can build experience and choose their own path forward.", 1500],
+        directoryHeading: ["Directory heading", "Businesses in development", 160]
     }),
     "get-involved": definePage("Get Involved", "/get-involved", "public/get-involved", {
-        heading: ["Page heading", "Get Involved", 120],
-        donors: ["Donor section heading", "Donors", 120],
-        universities: ["University section heading", "Universities", 120],
-        businesses: ["Business section heading", "Businesses", 120],
-        contactSrcaAboutGiving: ["Contact SR&C about giving","Contact SR&C about giving",160],
-        discussAUniversityPartnership: ["Discuss a university partnership","Discuss a university partnership",160],
-        discussABusinessPartnership: ["Discuss a business partnership","Discuss a business partnership",160]
+        heading: ["Heading", "Start a conversation with SR&C.", 160, "Get Involved"],
+        donors: ["Donors", "Donors & funders", 160, "Donors"],
+        universities: ["Universities","Universities",160],
+        businesses: ["Businesses","Businesses",160],
+        contactSrcaAboutGiving: ["Donor inquiry link", "Donor Inquiry", 160, "Contact SR&C about giving"],
+        discussAUniversityPartnership: ["Discuss auniversity partnership", "University Inquiry", 160, "Discuss a university partnership"],
+        discussABusinessPartnership: ["Discuss abusiness partnership", "Business Inquiry", 160, "Discuss a business partnership"],
+        eyebrow: ["Eyebrow", "Get involved", 160],
+        intro: ["Intro", "We welcome thoughtful partnerships that support education, essential needs, and local livelihoods across the Solomon Islands.", 1500],
+        optionsLabel: ["Options label", "Ways to connect", 160],
+        optionsHeading: ["Options heading", "Tell us what brings you here.", 160],
+        optionsIntro: ["Options intro", "Choose a starting point and we will direct your inquiry to the right conversation.", 1500],
+        donorsIntro: ["Donors intro", "Discuss supporting current work and building long-term community impact.", 1500],
+        universitiesIntro: ["Universities intro", "Explore student projects, research, and practical collaboration with SR&C.", 1500],
+        businessesIntro: ["Businesses intro", "Connect on local enterprise, employment, and business partnerships.", 1500],
+        contactEyebrow: ["Contact eyebrow", "Not sure where to begin?", 160],
+        contactHeading: ["Contact heading", "Share your idea with us.", 160],
+        contactLink: ["Contact link", "Make a general inquiry", 160]
     }),
     "impact": definePage("Accountability", "/accountability", "public/accountability", {
-        backToHome: ["← Back to home","← Back to home",160],
-        impactAccountability: ["Impact & accountability","Impact & accountability",160],
+        dashboardIntro: ["Dashboard Intro", "Totals below use approved field reports for projects that an administrator has published. People served is a reported total across entries and may include repeat counts.", 1500],
+        educationAlt: ["Education photo description", "Students gathered in a classroom", 240],
+        waterAlt: ["Water photo description", "A household water tank installation", 240],
+        businessAlt: ["Business photo description", "Community members participating in a business class", 240],
+        impactAccountability: ["Hero label", "Accountability", 160, "Impact & accountability"],
         clearWorkAccountableResults: ["Clear work. Accountable results.","Clear work. Accountable results.",160],
-        publicProjectInformationIsPublished: ["Public project information is published from field reports after ad…","Public project information is published from field reports after administrative review and approval.",1500],
-        publicUpdatesAreReviewedBefore: ["Public updates are reviewed before publication","Public updates are reviewed before publication",160],
-        childrenKeptInSchool: ["Children kept in school","Children kept in school",160],
+        publicProjectInformationIsPublished: ["Hero introduction", "See how project reports are submitted and reviewed, what information is currently available, and how to request supporting documents.", 1500, "Public project information is published from field reports after administrative review and approval."],
         metric977: ["Metric value (977 by default)","977",160],
-        reportedIn2026: ["Reported in 2026","Reported in 2026",160],
-        washStationsBuilt: ["WASH stations built","WASH stations built",160],
         metric105: ["Metric value (105 by default)","105",160],
-        metric450PeopleServed: ["Metric value (450+ people served by default)","450+ people served",160],
-        localEmployees: ["Local employees","Local employees",160],
         metric110: ["Metric value (110 by default)","110",160],
-        yearsOfService: ["Years of service","Years of service",160],
-        notYetPublished: ["Not yet published","Not yet published",160],
-        exploreTheWork: ["Explore the work","Explore the work",160],
-        impactAcrossTheSolomonIslands: ["Impact across the Solomon Islands","Impact across the Solomon Islands",160],
-        selectAnIllustrativeMarkerTo: ["Select an illustrative marker to preview the project details that a…","Select an illustrative marker to preview the project details that approved field updates will show.",1500],
-        projectUpdatesOriginateFromField: ["Project updates originate from field staff submissions and are publ…","Project updates originate from field staff submissions and are published only after administrative approval. Map locations and sample project details below are illustrative placeholders.",1500],
-        solomonIslands: ["SOLOMON ISLANDS","SOLOMON ISLANDS",160],
-        southPacific: ["South Pacific","South Pacific",160],
-        honiara: ["Honiara","Honiara",160],
-        malaita: ["Malaita","Malaita",160],
-        makira: ["Makira","Makira",160],
-        illustrativeProjectLocation: ["Illustrative project location","Illustrative project location",160],
-        locationsShownForPreviewOnly: ["Locations shown for preview only","Locations shown for preview only",160],
-        selectedProject: ["Selected project","Selected project",160],
-        chooseAMapMarker: ["Choose a map marker","Choose a map marker",160],
-        projectNameLocationImageStatus: ["Project name, location, image, status, last updated date, and impac…","Project name, location, image, status, last updated date, and impact measures will appear here.",1500],
-        selectHoniaraMalaitaOrMakira: ["Select Honiara, Malaita, or Makira to explore sample details.","Select Honiara, Malaita, or Makira to explore sample details.",160],
         fromTheField: ["From the field","From the field",160],
         featuredProjectsStories: ["Featured projects & stories","Featured projects & stories",160],
         exploreAllFocusAreas: ["Explore all focus areas","Explore all focus areas",160],
@@ -229,35 +236,12 @@ const pages = {
         afterLearningFromMicroloanPrograms: ["After learning from microloan programs, SR&C is emphasizing employm…","After learning from microloan programs, SR&C is emphasizing employment before business ownership.",1500],
         localEmployees2: ["local employees","local employees",160],
         honiaraSampleLocation: ["Honiara · sample location","Honiara · sample location",160],
-        howSupportCreatesImpact: ["How support creates impact","How support creates impact",160],
-        fromPartnershipToPublicUpdate: ["From partnership to public update.","From partnership to public update.",160],
-        eachPublicResultShouldHave: ["Each public result should have a clear path back to the work and th…","Each public result should have a clear path back to the work and the people who reported it.",1500],
-        supportersPartners: ["Supporters & partners","Supporters & partners",160],
-        projectPlanning: ["Project planning","Project planning",160],
-        resourceDistribution: ["Resource distribution","Resource distribution",160],
-        fieldImplementation: ["Field implementation","Field implementation",160],
-        fieldReportsSubmitted: ["Field reports submitted","Field reports submitted",160],
-        administrativeVerification: ["Administrative verification","Administrative verification",160],
-        publicImpactUpdates: ["Public impact updates","Public impact updates",160],
         transparencyDashboard: ["Transparency dashboard","Transparency dashboard",160],
         whatIsVerifiedAndVisible: ["What is verified and visible.","What is verified and visible.",160],
-        programResultsBelowAreSourced: ["Program results below are sourced from SR&C program data shared in …","Program results below are sourced from SR&C program data shared in November 2026. Project workflow counters await approved records.",1500],
-        activeProjects: ["Active projects","Active projects",160],
-        notPublished: ["Not published","Not published",160],
-        awaitingApprovedProjectRegister: ["Awaiting approved project register","Awaiting approved project register",160],
-        completedProjects: ["Completed projects","Completed projects",160],
-        communitiesServed: ["Communities served","Communities served",160],
-        metric450: ["Metric value (450+ by default)","450+",160],
-        peopleServedByWashStations: ["People served by WASH stations","People served by WASH stations",160],
-        recentUpdatesPublished: ["Recent updates published","Recent updates published",160],
-        updateLogNotYetAvailable: ["Update log not yet available","Update log not yet available",160],
-        verifiedFieldReports: ["Verified field reports","Verified field reports",160],
-        reportCountNotYetAvailable: ["Report count not yet available","Report count not yet available",160],
         leadershipGovernance: ["Leadership & governance","Leadership & governance",160],
         responsibleStewardshipGroundedLocally: ["Responsible stewardship, grounded locally.","Responsible stewardship, grounded locally.",160],
         srCDescribesALocal: ["Local needs assessment and decision process","The company profile says needs are identified through local Church leaders, Relief Society sisters, and ministering assignments. A committee guides decisions in consultation with donors and partners.",1500],
         publicDocumentsNotYetProvided: ["Public documents not yet provided","Public documents not yet provided",160],
-        oversightInformation: ["Financial oversight heading","Financial reporting & oversight",160],
         financialOversightHeading: ["Financial oversight heading","Financial reporting & oversight",160],
         financialOversightSummary: ["Financial oversight summary","SR&C's company profile reports cash-based accounting, monthly reports to donors and authorities, and review and approval of all expenditures. It identifies charitable contributions as the primary funding source, with other donors and potential Church grants also noted.",1500],
         leadershipNamesBoardStructureAudits: ["Public documentation status","Annual reports, audits, leadership records, and approved governance policies have not been provided here for public download.",1500],
@@ -265,21 +249,24 @@ const pages = {
         impactFiguresSourceSrC: ["Impact figures source: SR&C program data, November 2026. Sample pro…","Impact figures source: SR&C program data, November 2026. Sample project locations and details are illustrative pending approved, location-specific field reports.",1500],
         needMoreDetail: ["Need more detail?","Need more detail?",160],
         requestReportsOrDocumentation: ["Request reports or documentation.","Request reports or documentation.",160],
-        tellUsWhatInformationWould: ["Tell us what information would help your research, partnership, or …","Tell us what information would help your research, partnership, or review. Submitting opens a prepared email in your mail app.",1500],
+        tellUsWhatInformationWould: ["Document request introduction", "Request legal, financial, governance, impact, or project documents. Your request will be sent to our team for review.", 1500, "Tell us what information would help your research, partnership, or review. Submitting opens a prepared email in your mail app."],
         name: ["Name","Name",160],
         email: ["Email","Email",160],
         organization: ["Organization","Organization",160],
         informationRequested: ["Information requested","Information requested",160],
         chooseADocumentType: ["Choose a document type","Choose a document type",160],
-        annualReports: ["Annual reports","Annual reports",160],
-        financialSummaries: ["Financial summaries","Financial summaries",160],
-        governancePolicies: ["Governance policies","Governance policies",160],
-        impactReports: ["Impact reports","Impact reports",160],
-        projectInformation: ["Project information","Project information",160],
+        annualReports: ["Document option: Annual reports", "Annual reports", 160],
+        financialSummaries: ["Document option: Financial summaries", "Financial summaries", 160],
+        auditRecords: ["Document option: Audit records", "Audit records", 160],
+        registrationDocuments: ["Document option: Charitable registration documents", "Charitable registration documents", 160],
+        governingDocuments: ["Document option: Constitution and governing documents", "Constitution and governing documents", 160],
+        governancePolicies: ["Document option: Governance policies", "Governance policies", 160],
+        impactReports: ["Document option: Impact reports", "Impact reports", 160],
+        projectInformation: ["Document option: Project information", "Project information", 160],
         other: ["Other","Other",160],
         message: ["Message","Message",160],
-        prepareRequestEmail: ["Prepare request email","Prepare request email",160],
-        srCWillNotReceive: ["SR&C will not receive this form until you send the email from your …","SR&C will not receive this form until you send the email from your mail app.",160]
+        prepareRequestEmail: ["Submit request button", "Submit request", 160, "Prepare request email"],
+        srCWillNotReceive: ["Request privacy note", "Your contact details and request will be available to authorized staff.", 160, "SR&C will not receive this form until you send the email from your mail app."]
     }),
     "impact-map": definePage("Impact Map", "/projects-map", "public/impact-map", {
         impactMap: ["Impact Map","Impact Map",160],
@@ -288,46 +275,70 @@ const pages = {
         approvedListingWithGpsCoordinates: ["Map review note","Project locations and details are shown after publication and administrative review.",500]
     }),
     "universities": definePage("University Projects", "/university-projects", "public/university-projects", {
+        applyStepBody: ["Apply Step Body", "Choose an open challenge. Include your faculty sponsor, team capabilities, proposed scope, deliverables, timeline, and estimated budget in your inquiry.", 1500],
+        reviewStepBody: ["Review Step Body", "Reviewers assess community alignment and benefit, feasibility, team capacity, clear deliverables, and value for the proposed budget. Selected teams agree on scope and milestones before work begins.", 1500],
+        reportStepBody: ["Report Step Body", "Teams submit progress and spending updates at each agreed milestone. SRCA reviews the report and deliverables before deciding whether to release the next approved funding installment.", 1500],
+        collaborationBody: ["Collaboration Body", "Use the inquiry form to introduce your team, faculty sponsor, proposed scope, deliverables, and timeline. SRCA will follow up to discuss fit and possible next steps. Any partnership or funding arrangements are discussed directly with SRCA; this website does not process grants or payments.", 1500],
+        partnershipBody: ["Partnership Body", "Have a faculty-led idea or student club project in grant writing, GIS mapping, marketing, or another area? Tell us what your team could contribute.", 1500],
+        heroAlt: ["Hero photo description", "A teacher and students in a classroom", 240],
         heroIntro: ["Hero introduction", "SR&C’s team in the Solomon Islands has identified practical challenges it needs more time or specialist support to tackle. A class or student team can help.", 1500],
         universityProjects: ["University Projects","University Projects",160],
-        openProblemBriefsForUniversity: ["[Open problem briefs for university student teams.]","[Open problem briefs for university student teams.]",160],
-        applyOrAskAboutA: ["Apply or ask about a project","Apply or ask about a project",160]
+        openProblemBriefsForUniversity: ["Briefs heading", "Open problem briefs", 160, "[Open problem briefs for university student teams.]"],
+        applyOrAskAboutA: ["Brief application link", "Apply for This Brief", 160, "Apply or ask about a project"],
+        stepsHeading: ["Steps heading", "From brief to accountable impact", 160],
+        collaborationHeading: ["Collaboration heading", "Discussing a collaboration", 160],
+        partnershipHeading: ["Partnership heading", "Propose a university partnership", 160]
     }),
-    "contact": definePage("Contact", "/contact", "public/contact", {
-        contactSrC: ["Contact SR&C","Contact SR&C",160],
-        namedContactPeopleContactPerson: ["Named contact people","No named contact person has been provided; visitors can reach the SR&C office using the contact details below.",300],
-        officeAddress: ["Office address","Unit F, Ace Compound, Kukum Highway, Honiara, Solomon Islands",200],
-        officePhoneOne: ["Office phone 1","+677 715 0132",40],
-        officePhoneTwo: ["Office phone 2","+677 756 6868",40],
-        organizationEmail: ["Organization email","solomonriseandcare@gmail.com",160],
-        inquiryType: ["Inquiry type","Inquiry type",160],
-        chooseOne: ["Choose one","Choose one",160],
-        name: ["Name","Name",160],
+    "contact": definePage("Inquiry form", "/get-involved?type=donor&step=form", "public/contact", {
+        chooserIntro: ["Chooser Intro", "Choose the option that best describes you. We’ll use it to show the most relevant inquiry form.", 1500],
+        chooserInstructions: ["Chooser Instructions", "Select your inquiry type to continue to the matching form.", 1500],
+        detailsInstructions: ["Details Instructions", "Fields marked with an asterisk are required.", 1500],
+        interestInstructions: ["Interest Instructions", "Select all areas you’d like to discuss.", 1500],
+        supportInstructions: ["Support Instructions", "Select all types of support you’re interested in.", 1500],
+        inquiryType: ["Inquiry type", "I am a...", 160, "Inquiry type"],
+        chooseOne: ["Choose one", "Choose your inquiry type", 160, "Choose one"],
+        name: ["Name", "First name", 160, "Name"],
         email: ["Email","Email",160],
         phone: ["Phone","Phone",160],
         organization: ["Organization","Organization",160],
-        countryState: ["Country / State","Country / State",160],
+        countryState: ["Country label", "Country", 160, "Country / State"],
         pillarsOfInterest: ["Pillars of interest","Pillars of interest",160],
         education: ["Education","Education",160],
-        basicHumanNeeds: ["Basic Human Needs","Basic Human Needs",160],
-        jobCreation: ["Job Creation","Job Creation",160],
-        supportTypes: ["Support types","Support types",160],
+        basicHumanNeeds: ["Basic human needs", "Basic human needs", 160, "Basic Human Needs"],
+        jobCreation: ["Job creation", "Job creation", 160, "Job Creation"],
+        supportTypes: ["Support types", "Type of support", 160, "Support types"],
         givingRange: ["Giving range","Giving range",160],
-        universityProgram: ["University program","University program",160],
+        universityProgram: ["University program", "Program", 160, "University program"],
         message: ["Message","Message",160],
-        signMeUpForUpdates: ["Sign me up for updates","Sign me up for updates",160],
-        srCMayContactMe: ["SR&C may contact me","SR&C may contact me",160],
-        sendInquiry: ["Send inquiry","Send inquiry",160]
+        signMeUpForUpdates: ["Sign me up for updates", "Send me occasional updates about SR&C’s work.", 160, "Sign me up for updates"],
+        srCMayContactMe: ["Contact permission", "SR&C may contact me about this inquiry.", 160, "SR&C may contact me"],
+        sendInquiry: ["Send inquiry", "Submit inquiry", 160, "Send inquiry"],
+        lastName: ["Last name", "Last name", 160],
+        region: ["Region", "State / province / region", 160],
+        intro: ["Intro", "This form is tailored to your selected inquiry type. Required fields are marked with an asterisk.", 1500],
+        detailsHeading: ["Details heading", "Tell us what you have in mind.", 160]
     }),
     "privacy": definePage("Privacy Policy", "/privacy", "public/privacy", {
-        privacyPolicy: ["Privacy Policy","Privacy Policy",160],
-        srCSPublishedPrivacy: ["[SR&C's published privacy policy will appear here.]","[SR&C's published privacy policy will appear here.]",160]
+        consentNotice: ["Consent Notice", "By using the website, you acknowledge the practices described in this policy. Where we ask for consent, such as for optional updates or photographs, we will use the information as described here and in the consent request.", 1500],
+        interpretationBody: ["Interpretation Body", "Words with an initial capital letter have the meanings below. These meanings apply whether the words appear in singular or plural form.", 1500],
+        definitionsIntro: ["Definitions Intro", "For the purposes of this Privacy Policy:", 1500],
+        inquiryUse: ["Inquiry Use", "We use inquiry information to respond, assess and route requests, maintain our relationship records, and send updates only when you opt in. Inquiry messages may be reviewed with automated assistance to suggest a category, priority, spam status, or staff assignment. Staff review the inquiry and can correct those suggestions; automated suggestions do not replace human review.", 1500],
+        fieldReportUse: ["Field Report Use", "We use field reports and photographs to document and review project activity, prepare internal summaries and reports, and support the work described on this site. We use account and technical information to operate, secure, and maintain the website.", 1500],
+        serviceProviderUse: ["Service Provider Use", "We use service providers to host the application and database, store submitted photographs, deliver email, and provide map or automated inquiry-classification features. Information is shared with them only as needed to provide those services. For example, inquiry text and selected inquiry details may be sent to Google’s Gemini service for classification when that feature is configured. Pages that display Google Maps may cause your browser to connect to Google. These providers may process information under their own terms and privacy policies.", 1500],
+        informationSharing: ["Information Sharing", "We do not sell personal information. We may disclose information when required by law, to protect people or the service, or as part of a reorganization or transfer of operations. Information may also be shared with SR&C staff and authorized reviewers who need it for the purposes described above.", 1500],
+        retentionBody: ["Retention Body", "We keep information for as long as needed to respond to inquiries, document and review our work, meet legal or operational requirements, and maintain security. Retention periods can vary by record type. We use access controls and other safeguards appropriate to the information, but no website or storage system can be guaranteed completely secure.", 1500],
+        cookiesBody: ["Cookies Body", "The staff area uses a session cookie for authentication. The field reporting tool uses browser storage to keep drafts available on the device, including while offline. Clearing browser data or removing a draft may delete locally saved content before it is submitted. Embedded third-party features, such as maps, may use their own technologies subject to the provider’s policies.", 1500],
+        childrenBody: ["Children Body", "This site is intended for organizational, project, and professional use and is not designed to collect information directly from children. Please do not submit children’s personal information or photographs unless you are authorized to do so and have obtained any required permissions.", 1500],
+        privacyPolicy: ["Privacy policy", "SR&C Privacy Policy", 160, "Privacy Policy"],
+        srCSPublishedPrivacy: ["Policy introduction", "This Privacy Policy describes how SR&C collects, uses, and shares information when you use this website, submit an inquiry, or use the staff field reporting tools. It also explains the choices available to you regarding your information.", 1500, "[SR&C's published privacy policy will appear here.]"]
     }),
-    "business-detail": definePage("Business profile page copy", "/our-businesses/sample-business", "public/business-detail", {
-        businessDescriptionDescription: ["Business description: [Description.]","Business description: [Description.]",160],
-        localEmployeesNumber: ["Local employees: [Number]","Local employees: [Number]",160],
-        startedDate: ["Started: [Date]","Started: [Date]",160],
-        progressTowardSelfSustainingProgress: ["Progress toward self-sustaining: [Progress update]","Progress toward self-sustaining: [Progress update]",160]
+    "business-detail": definePage("Business profile page copy", "/our-businesses/cafe-and-shave-ice", "public/business-detail", {
+        ...businessCopyFields,
+        figuresNote: ["Figures note", "Project-specific figures will be published when they are confirmed.", 500],
+        backLink: ["Back link", "All businesses and pilots", 160],
+        detailsHeading: ["Details heading", "Building work experience and opportunity.", 160],
+        progressHeading: ["Progress heading", "Progress so far", 160],
+        galleryHeading: ["Gallery heading", "The work as it develops", 160]
     }),
 };
 
@@ -347,6 +358,17 @@ const pageLocals = {
     universityHeroIntro: pages.universities.defaults.heroIntro,
 };
 
+// Historical versions include the old form's defaults along with staff edits.
+// When the redesign changed a default, keep custom copy and use the current
+// wording for the original default saved by the previous editor.
+function versionContent(page, saved = {}) {
+    const content = { ...page.defaults, ...saved };
+    for (const [key, [, current, , former]] of Object.entries(page.fields)) {
+        if (!saved.layoutVersion && former !== undefined && saved[key] === former) content[key] = current;
+    }
+    return content;
+}
+
 async function publishedContent(db, key) {
         const page = pages[key];
         let published;
@@ -362,16 +384,25 @@ async function publishedContent(db, key) {
                 }
             }
         }
-        return { ...page.defaults, ...published?.content };
+        return versionContent(page, published?.content);
 }
 
 function renderPublic(key, locals = {}) {
     return async (req, res) => {
         const db = req.app.locals.db;
-        const [content, chrome] = await Promise.all([publishedContent(db, key), publishedContent(db, "navigation")]);
+        const draft = res.locals.contentPreview;
+        const load = pageKey => draft?.key === pageKey ? draft.content : publishedContent(db, pageKey);
+        const [content, chrome, footer] = await Promise.all([
+            load(key), load("navigation"), key === "home" ? null : load("home")
+        ]);
         const page = pages[key];
-        res.render(page.view, { ...pageLocals, title: page.title, ...locals, content, chrome, preview: false });
+        res.render(page.view, {
+            ...pageLocals, title: page.title, ...locals, content, chrome, footerContent: footer || content,
+            photos: photoUrls(key, content, draft?.key === key),
+            preview: Boolean(draft), editorUrl: draft?.editorUrl,
+            currentPath: draft ? page.url.split("?")[0] : req.path
+        });
     };
 }
 
-module.exports = { pages, versions, latest, renderPublic, pageLocals, publishedContent };
+module.exports = { versionContent, pages, versions, latest, renderPublic, pageLocals, publishedContent };

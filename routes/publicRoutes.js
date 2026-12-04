@@ -7,6 +7,7 @@ const { loadOperationalSettings, renderEmailTemplate, appendSignature } = requir
 const { publicConsentScope, servePhoto } = require("./fieldPhoto");
 
 const router = express.Router();
+router.get("/site-photos/:pageKey/:slot/:digest", require("./contentPhotos").photoHandler(publishedContent));
 
 router.get("/field-media/:mediaId", async (req, res) => {
   const db = req.app.locals.db;
@@ -45,37 +46,7 @@ router.get("/project-photo/:photoId", async (req, res) => {
   }
 });
 
-const businessProfiles = {
-  "cafe-and-shave-ice": {
-    slug: "cafe-and-shave-ice", name: "Café and shave ice shop", category: "SR&C pilot business",
-    heroImage: "/images/business-class.jpg",
-    status: "In development", location: "Site under consideration",
-    summary: "A women-led café and shave ice shop intended to create local jobs and practical experience in food service and business operations.",
-    description: "SR&C’s women’s team is exploring a café and shave ice shop as a pilot business. The concept is being developed to provide meaningful work and hands-on experience that can help employees build skills for future self-employment or business ownership if they choose.",
-    progress: ["A location outside the hotels is being explored.", "Rent quotes and a financial forecast are in progress."],
-    jobsCreated: "Not yet reported", employees: "Not yet reported", launched: "Not yet launched",
-    imageLabel: "Café and shave ice shop images will be added when approved project photos are available."
-  },
-  "farming-and-gardens": {
-    slug: "farming-and-gardens", name: "Farming and gardens", category: "SR&C pilot business",
-    heroImage: "/images/home/business.webp",
-    status: "In development", location: "Location not yet published",
-    summary: "A potential local enterprise producing poultry, pigs, and crops for nearby markets while building practical agricultural and business skills.",
-    description: "SR&C is developing a farming and gardens pilot that could produce chickens, pigs, and crops for local markets. The project notes identify strong poultry demand; the business model and implementation plans are still being worked through.",
-    progress: ["Potential products include poultry, pigs, and crops.", "Market demand and feasibility are being considered."],
-    jobsCreated: "Not yet reported", employees: "Not yet reported", launched: "Not yet launched",
-    imageLabel: "Farming and gardens images will be added when approved project photos are available."
-  },
-  "her-project": {
-    slug: "her-project", name: "HER Project collaboration", category: "Potential partner collaboration",
-    status: "Exploratory", location: "Makira Province (proposed)",
-    summary: "A possible collaboration with World Vision pairing reusable pad production and sales with menstrual health education for girls.",
-    description: "SR&C has explored a possible collaboration with World Vision’s HER Project in Makira Province. The concept would combine reusable pad production and sales with menstrual health education for girls. This is a potential partnership and has not been confirmed as an active SR&C business.",
-    progress: ["A partnership concept has been discussed.", "The collaboration and implementation details remain unconfirmed."],
-    jobsCreated: "Not yet reported", employees: "Not yet reported", launched: "Not confirmed",
-    imageLabel: "HER Project collaboration images will be added if the partnership proceeds and approved photos become available."
-  }
-};
+const businessProfiles = require("./businessProfiles");
 // Shared public templates use this route to mark the current navigation item.
 router.use((req, res, next) => {
   res.locals.currentPath = req.path;
@@ -124,7 +95,8 @@ router.get("/impact/projects/:id", async (req, res, next) => {
 
 router.get("/", renderPublic("home"));
 router.get("/about", renderPublic("about"));
-router.get("/our-work", async (req, res, next) => {
+router.get("/our-work", workPage);
+async function workPage(req, res, next) {
   const db = req.app.locals.db;
   let workProjects = [];
   if (db) {
@@ -152,8 +124,9 @@ router.get("/our-work", async (req, res, next) => {
     }
   }
   return renderPublic("work-index", { pillars, workProjects })(req, res, next);
-});
-router.get("/our-businesses", async (req, res, next) => {
+}
+router.get("/our-businesses", businessesPage);
+async function businessesPage(req, res, next) {
   try {
     const projects = await req.app.locals.db("projects_businesses as p")
       .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
@@ -173,7 +146,7 @@ router.get("/our-businesses", async (req, res, next) => {
     }));
     return renderPublic("businesses-index", { businesses })(req, res, next);
   } catch (error) { return next(error); }
-});
+}
 router.get("/our-businesses/:slug", (req, res) => {
   const business = businessProfiles[req.params.slug];
   if (!business) return res.status(404).render("public/not-found", { title: "Business not found" });
@@ -277,7 +250,8 @@ async function getPublishedProjectSites(db) {
   return result.map(site => ({ ...site, site_id: Number(site.site_id), project_id: Number(site.project_id), latitude: Number(site.latitude), longitude: Number(site.longitude) }));
 }
 
-router.get(["/impact-map", "/projects-map"], async (req, res, next) => {
+router.get(["/impact-map", "/projects-map"], mapPage);
+async function mapPage(req, res, next) {
   let mapProjects = [];
   let mapSites = [];
   let mapDataState = "ready";
@@ -331,8 +305,9 @@ router.get(["/impact-map", "/projects-map"], async (req, res, next) => {
     googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || "",
     googleMapsMapId: process.env.GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID"
   })(req, res);
-});
-router.get("/accountability", async (req, res, next) => {
+}
+router.get("/accountability", accountabilityPage);
+async function accountabilityPage(req, res, next) {
   const db = req.app.locals.db;
   let publicMetrics = { projects: 0, reports: 0, peopleServed: 0, hoursWorked: 0, lastUpdated: null, available: false };
   if (db) {
@@ -362,7 +337,7 @@ router.get("/accountability", async (req, res, next) => {
     publicMetrics,
     requestSubmitted: req.query.request === "submitted"
   })(req, res, next);
-});
+}
 router.post("/accountability/document-requests", async (req, res, next) => {
   const db = req.app.locals.db;
   const name = String(req.body.name || "").trim().slice(0, 160);
@@ -634,7 +609,19 @@ router.post("/contact", async (req, res) => {
 router.get("/privacy", renderPublic("privacy"));
 
 module.exports = router;
-module.exports.contentPreviewLocals = {
-  "business-detail": { business: businessProfiles["cafe-and-shave-ice"] },
-  universities: universityLandingLocals
+// The editor uses the live page handlers so its preview includes the same
+// published projects, metrics, briefs, and map settings as the public page.
+module.exports.contentPreviewHandlers = {
+  "work-index": workPage,
+  "businesses-index": businessesPage,
+  "impact-map": mapPage,
+  impact: accountabilityPage,
+  "business-detail": (req, res) => renderPublic("business-detail", {
+    business: (Object.hasOwn(businessProfiles, req.query.profile) && businessProfiles[req.query.profile]) || businessProfiles["cafe-and-shave-ice"]
+  })(req, res),
+  universities: renderPublic("universities", universityLandingLocals),
+  contact: (req, res) => renderPublic("contact", {
+    selectedType: inquiryTypes.includes(req.query.type) ? req.query.type : "donor", showForm: true,
+    sourcePage: "/get-involved", openUniversityBriefs: projectBriefs.filter(brief => brief.status === "Open"), selectedBrief: null
+  })(req, res)
 };

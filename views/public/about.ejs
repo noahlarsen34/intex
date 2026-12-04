@@ -1,7 +1,7 @@
 <%- include('../partials/public-header', { aboutPage: true }) %>
 <% if (preview) { %><p role="status">Staff preview · <a href="/admin/content">Back to editor</a></p><% } %>
 <header class="about-hero">
-  <div class="about-hero-image-clip"><img src="/images/about-waterfront.jpg" alt="<%= content.waterfrontPhotoAlt %>" fetchpriority="high"></div>
+  <div class="about-hero-image-clip"><img src="<%= photos.hero %>" alt="<%= content.waterfrontPhotoAlt %>" fetchpriority="high"></div>
   <div class="about-wrap">
     <p class="eyebrow"><%= content.eyebrow %></p>
     <h1><%= content.heading %></h1>
@@ -11,18 +11,18 @@
 <div class="about-wrap about-content">
 <section class="about-intro about-story reveal" aria-label="Vision and history">
   <div class="about-vision"><span class="eyebrow"><%= content.visionHeading %></span><p><%= content.vision %></p></div>
-  <div><span class="eyebrow">Our story</span><h2>Built from service, shaped with local communities</h2>
-    <p>Corey and Janis Lindley spent 18 months serving a mission in the Solomon Islands for The Church of Jesus Christ of Latter-day Saints. Living there helped them see interconnected humanitarian needs and the importance of responding with local knowledge and care.</p>
-    <p>With support from Solomon Islander citizens, they founded Solomon Rise &amp; Care Association in 2025. The Lindley family continues to fund the work, while a local team in Honiara helps deliver programs and identify needs with community leaders.</p>
+  <div><span class="eyebrow">Our story</span><h2><%= content.storyHeading %></h2>
+    <p><%= content.history %></p>
+    <p><%= content.founding %></p>
   </div>
 </section>
 
 <section class="about-section about-leadership" aria-labelledby="about-leadership-heading">
-  <div class="about-section-heading reveal"><span class="eyebrow">Leadership</span><h2 id="about-leadership-heading">Meet the founders</h2><p>SR&amp;C was founded by Corey and Janis Lindley alongside Solomon Islander citizens.</p></div>
-  <div class="founder-feature reveal"><img src="/images/about/founders-community.jpg" alt="Corey and Janis Lindley with community members beside a donated water tank" loading="lazy"><div><span class="eyebrow">Co-founders</span><h3>Corey and Janis Lindley</h3>
-    <p>Corey has held senior finance and executive roles at Nu Skin Enterprises, where he served as chief financial officer, and doTERRA International, where he served as chief financial officer and chief executive officer.</p>
-    <p>Janis has founded and supported charitable work, including Bridle Up Hope Mapleton, an equine-assisted nonprofit that combines connection with horses and personal development principles for girls and women.</p>
-    <p>Together, the Lindleys bring charitable support and a long-term commitment to dignity and self-reliance for families in the Solomon Islands.</p>
+  <div class="about-section-heading reveal"><span class="eyebrow">Leadership</span><h2 id="about-leadership-heading"><%= content.leadershipHeading %></h2><p><%= content.leadershipIntro %></p></div>
+  <div class="founder-feature reveal"><img src="<%= photos.founders %>" alt="<%= content.foundersAlt %>" loading="lazy"><div><span class="eyebrow">Co-founders</span><h3><%= content.founderNames %></h3>
+    <p><%= content.coreyBiography %></p>
+    <p><%= content.janisBiography %></p>
+    <p><%= content.foundersSummary %></p>
   </div></div>
 </section>
 
@@ -47,12 +47,12 @@
 </section>
 
 <section class="about-section about-partners reveal" aria-labelledby="about-partners-heading">
-  <div><span class="eyebrow">Working together</span><h2 id="about-partners-heading">Partners and community guidance</h2><p>SR&amp;C describes its work as guided by local relationships and charitable support. Needs are identified through local Church leaders, Relief Society sisters, and ministering assignments, with decisions guided by a committee in consultation with donors and partners.</p></div>
+  <div><span class="eyebrow">Working together</span><h2 id="about-partners-heading"><%= content.beneficiariesHeading %></h2><p><%= content.localNeedsAndDecisions %></p></div>
   <div class="partner-list"><article><strong>The Lindley family</strong><span>Foundational charitable support</span></article><article><strong>The Church of Jesus Christ of Latter-day Saints</strong><span>Spiritual guidance and humanitarian collaboration</span></article><article><strong>Local Church leaders, Relief Society sisters, and volunteers</strong><span>Community connections that help identify needs</span></article><article><strong>Families and community members</strong><span>Local participation, knowledge, and service</span></article></div>
 </section>
 
 <section class="about-section about-legality reveal" aria-labelledby="about-legal-heading">
-  <div><span class="eyebrow">Organization details</span><h2 id="about-legal-heading">Registered in the Solomon Islands</h2><p>Solomon Rise and Care Association lists its charitable trust registration as <strong>CT 134 of 2026</strong> under the Charitable Trust Act.</p></div>
+  <div><span class="eyebrow">Organization details</span><h2 id="about-legal-heading">Registered in the Solomon Islands</h2><p>Solomon Rise and Care Association lists its charitable trust registration as <strong><%= content.registrationReference %></strong> under the Charitable Trust Act.</p></div>
   <aside><span class="eyebrow">Contact</span><p>PO Box 739<br>Honiara, Solomon Islands</p><p><a href="mailto:solomonriseandcare@gmail.com">solomonriseandcare@gmail.com</a><br><a href="tel:+6777150132">+677 715 0132</a><br><a href="tel:+6777566868">+677 756 6868</a></p></aside>
 </section>
 

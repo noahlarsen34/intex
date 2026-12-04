@@ -13,3 +13,7 @@
 .about-editor-history li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; padding: .75rem 0; border-top: 1px solid var(--line); }
 .about-editor-history small { display: block; margin-top: .2rem; color: var(--muted); }
 .about-editor-history button { background: var(--shell); color: var(--blue); }
+.content-photo-fields { display: grid; gap: .55rem; margin: 0 0 1rem; padding: 1rem; border: 1px solid var(--line); }
+.content-photo-fields legend { font-weight: 700; }
+.content-photo-fields select, .content-photo-fields input { max-width: 100%; font: inherit; }
+.content-photo-fields img { width: 10rem; max-width: 100%; height: 6rem; object-fit: cover; }

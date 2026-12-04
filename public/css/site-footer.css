@@ -19,7 +19,7 @@ body.public-page>.site-footer .site-footer-grid{display:grid}
 .site-footer .eyebrow{margin:0 0 .75rem;color:var(--green);font-family:var(--footer-sans);font-size:.75rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
 .site-footer-image{
   padding:5rem 1.5rem 6rem;
-  background-image:linear-gradient(to bottom,var(--shell) 0%,rgba(247,245,237,0) 22%),linear-gradient(to top,var(--blue) 0%,rgba(25,92,120,0) 36%),url('/images/home/FOOTER-waterfront_home.jpeg');
+  background-image:linear-gradient(to bottom,var(--shell) 0%,rgba(247,245,237,0) 22%),linear-gradient(to top,var(--blue) 0%,rgba(25,92,120,0) 36%),var(--footer-photo);
   background-size:cover;
   background-position:center,center,center 50%;
 }
