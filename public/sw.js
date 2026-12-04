@@ -1,6 +1,6 @@
 const CACHE_PREFIX = "srca-field-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-v22`;
-const STATIC_CACHE = `${CACHE_PREFIX}static-v22`;
+const STATIC_CACHE = `${CACHE_PREFIX}static-v23`;
 const FIELD_SYNC_TAG = "field-entry-sync";
 importScripts("/js/field-entry-store.js");
 const OFFLINE_URL = "/field/offline.html";

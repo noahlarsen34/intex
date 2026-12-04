@@ -6,7 +6,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Solomon Rise &amp; Care Association works alongside communities across the Solomon Islands to support lasting wellbeing and opportunity.">
-  <title><%= title %> | Solomon Rise &amp; Care Association</title>
+  <title><%= title %> | <%= chrome.legalName %></title>
   <link rel="icon" type="image/png" sizes="1012x1012" href="/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,7 +30,7 @@
   <%- include("../partials/content-preview") %>
   <!-- Hero links guide visitors to existing work pages and the mission section. -->
   <section class="hero">
-    <div class="hero-image-clip"><img src="/images/home/HERO_stock-village.jpeg" alt="A waterfront village with homes, a wooden pier, and lagoon water" fetchpriority="high"></div>
+    <div class="hero-image-clip"><img src="<%= photos.hero %>" alt="<%= content.heroAlt %>" fetchpriority="high"></div>
     <div class="hero-shade"></div>
     <div class="wrap hero-text reveal">
       <p class="eyebrow yellow"><%= content.solomonRiseCare %></p>
@@ -56,35 +56,35 @@
         <h2 class="big"><%= content.missionHeading %></h2>
       </template>
       <template data-vm-content="mission">
-        <p class="vm-mission-intro">Solomon Rise and Care exists to serve vulnerable families and communities through:</p>
+        <p class="vm-mission-intro"><%= content.heroIntro %></p>
         <ul class="vm-values vm-activities">
-          <li><strong>Educational support</strong> <span>from nursery to Form 7, ensuring every child has the chance to learn and grow.</span></li>
-          <li><strong>Housing repair and improvement</strong> <span>transforming shelters into safe and dignified homes.</span></li>
-          <li><strong>Clean water initiatives</strong> <span>providing tanks, sinks, and sanitation facilities for healthier living.</span></li>
-          <li><strong>Humanitarian aid</strong> <span>extending assistance in partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors.</span></li>
+          <li><strong><%= content.educationalSupport %></strong> <span><%= content.fromNurseryToForm7 %></span></li>
+          <li><strong><%= content.housingRepairAndImprovement %></strong> <span><%= content.transformingSheltersIntoSafeAnd %></span></li>
+          <li><strong><%= content.cleanWaterInitiatives %></strong> <span><%= content.providingTanksSinksAndSanitation %></span></li>
+          <li><strong><%= content.humanitarianAid %></strong> <span><%= content.extendingAssistanceInPartnershipWith %></span></li>
         </ul>
-        <p class="vm-mission-close">Our mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.</p>
+        <p class="vm-mission-close"><%= content.mission %></p>
       </template>
       <template data-vm-content="values">
         <ul class="vm-values">
-          <li><strong>Faith in Action</strong><span>Every effort is rooted in gospel-centred service.</span></li>
-          <li><strong>Compassion</strong><span>We listen with empathy and act with respect.</span></li>
-          <li><strong>Integrity</strong><span>Honesty and accountability guide all decisions.</span></li>
-          <li><strong>Self-Reliance</strong><span>We build capacity for families to sustain their own progress.</span></li>
-          <li><strong>Family-Centred Support</strong><span>Strong families are the foundation of strong communities.</span></li>
+          <li><strong>Faith in Action</strong><span><%= content.faithValue %></span></li>
+          <li><strong>Compassion</strong><span><%= content.compassionValue %></span></li>
+          <li><strong>Integrity</strong><span><%= content.integrityValue %></span></li>
+          <li><strong>Self-Reliance</strong><span><%= content.selfRelianceValue %></span></li>
+          <li><strong>Family-Centred Support</strong><span><%= content.familyValue %></span></li>
         </ul>
       </template>
       <figure class="vm-photo vm-photo-vision" data-vm-photo="vision" aria-hidden="false">
-        <img src="/images/home/hero.webp" alt="A family walking together along a village shoreline" loading="lazy">
+        <img src="<%= photos.vision %>" alt="<%= content.visionAlt %>" loading="lazy">
       </figure>
       <figure class="vm-photo vm-photo-mission-left" data-vm-photo="mission" aria-hidden="true">
-        <img src="/images/home/school.webp" alt="Children learning in a village classroom" loading="lazy">
+        <img src="<%= photos.missionLeft %>" alt="<%= content.missionLeftAlt %>" loading="lazy">
       </figure>
       <figure class="vm-photo vm-photo-mission-right" data-vm-photo="mission" aria-hidden="true">
-        <img src="/images/home/well.webp" alt="Community members collecting water from a hand pump" loading="lazy">
+        <img src="<%= photos.missionRight %>" alt="<%= content.missionRightAlt %>" loading="lazy">
       </figure>
       <figure class="vm-photo vm-photo-values" data-vm-photo="values" aria-hidden="true">
-        <img src="/images/home/business.webp" alt="A local market vendor selling fresh produce" loading="lazy">
+        <img src="<%= photos.values %>" alt="<%= content.valuesAlt %>" loading="lazy">
       </figure>
     </div>
   </section>
@@ -92,7 +92,7 @@
   <!-- Current impact cards use the updated figures supplied for the public site. -->
   <section class="impact-metrics" aria-labelledby="impact-title">
     <div class="wrap section-sm">
-      <h2 class="big reveal" id="impact-title">Our Impact</h2>
+      <h2 class="big reveal" id="impact-title"><%= content.ourImpactSoFar %></h2>
       <div class="impact-grid">
         <article class="impact-card reveal"><p class="stat"><%= content.metric105 %></p><p class="stat-label">WASH stations built</p></article>
         <article class="impact-card reveal" data-delay="100"><p class="stat"><%= content.metric977 %></p><p class="stat-label">Children kept in school</p></article>
@@ -105,37 +105,37 @@
   <!-- Success stories use the three-card editorial layout from the visual reference. -->
   <section class="wrap section success-stories" aria-labelledby="success-stories-title">
     <div class="section-heading row-heading success-stories-heading reveal">
-      <div><p class="eyebrow green">Success Stories</p><h2 class="big" id="success-stories-title">What we build together</h2></div>
+      <div><p class="eyebrow green"><%= content.threePillars %></p><h2 class="big" id="success-stories-title"><%= content.whatWeBuildTogether %></h2></div>
       <a class="text-link" href="/our-work"><%= content.storyViewAllProjects %></a>
     </div>
     <div class="story-grid success-story-grid">
       <a class="story-card story-main reveal" href="/our-work#education">
-        <img src="/images/education.jpg" alt="Students and visitors gathered in a Solomon Islands classroom" loading="lazy">
-        <div><span><%= content.storyEducationCategory %></span><h3>A welcoming place to learn and grow</h3><p>Classrooms grow stronger when families, educators, and partners support local students together.</p></div>
+        <img src="<%= photos.education %>" alt="<%= content.educationAlt %>" loading="lazy">
+        <div><span><%= content.storyEducationCategory %></span><h3><%= content.educationStoryTitle %></h3><p><%= content.educationStorySummary %></p></div>
       </a>
       <a class="story-card reveal" href="/our-work#basic-human-needs" data-delay="120">
-        <img src="/images/water-tank.jpg" alt="A water tank project in the Solomon Islands" loading="lazy">
-        <div><span><%= content.storyNeedsCategory %></span><h3>Clean water within closer reach</h3><p>Community water projects bring clean, dependable water closer to home.</p></div>
+        <img src="<%= photos.water %>" alt="<%= content.waterAlt %>" loading="lazy">
+        <div><span><%= content.storyNeedsCategory %></span><h3><%= content.waterStoryTitle %></h3><p><%= content.waterStorySummary %></p></div>
       </a>
       <a class="story-card reveal" href="/our-work#job-creation" data-delay="240">
-        <img src="/images/business-class.jpg" alt="Adults taking part in a small business class" loading="lazy">
-        <div><span><%= content.storyBusinessCategory %></span><h3>Skills that help local ideas grow</h3><p>Practical training helps people build skills, grow local ideas, and create livelihood opportunities.</p></div>
+        <img src="<%= photos.business %>" alt="<%= content.businessAlt %>" loading="lazy">
+        <div><span><%= content.storyBusinessCategory %></span><h3><%= content.businessStoryTitle %></h3><p><%= content.businessStorySummary %></p></div>
       </a>
     </div>
   </section>
 
   <!-- A visual transition invites visitors to explore university projects and local businesses. -->
-  <section class="parallax" style="background-image:url('/images/home/canoe.webp')" aria-label="A canoe on the water in the Solomon Islands">
+  <section class="parallax" style="background-image:url('<%= photos.invitation %>')" aria-label="<%= content.invitationAlt %>">
     <div class="parallax-shade"></div>
     <div class="parallax-text reveal">
-      <p class="quote">Find your place in the story</p>
-      <div class="parallax-actions"><a class="btn btn-accent" href="/university-projects"><%= content.exploreProjects %></a><a class="btn btn-accent" href="/get-involved?type=other&amp;step=form">Contact Us</a><a class="btn btn-accent" href="/our-businesses"><%= content.exploreBusinesses %></a></div>
+      <p class="quote"><%= content.workingTogetherForCommunityWellbeing %></p>
+      <div class="parallax-actions"><a class="btn btn-accent" href="/university-projects"><%= content.exploreProjects %></a><a class="btn btn-accent" href="/get-involved?type=other&amp;step=form"><%= content.contactUs %></a><a class="btn btn-accent" href="/our-businesses"><%= content.exploreBusinesses %></a></div>
     </div>
   </section>
 
   <!-- The three focus areas are presented as concise, non-clickable information. -->
   <section class="wrap section pillar-info-section" aria-labelledby="pillar-info-title">
-    <h2 class="big reveal" id="pillar-info-title">Three Pillars</h2>
+    <h2 class="big reveal" id="pillar-info-title"><%= content.findYourPlaceInThe %></h2>
     <div class="pillar-info-grid">
       <article class="pillar-info pillar-info-water reveal">
         <h3><%= content.cleanWaterShelter %></h3><p class="muted"><%= content.needs %></p>

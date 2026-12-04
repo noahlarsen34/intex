@@ -1,12 +1,13 @@
 (function () {
   var button = document.querySelector(".site-topbar .menu-toggle");
   var nav = document.querySelector("#main-navigation");
+  var menuLabel = button?.textContent.trim() || "Menu";
   if (button && nav) {
     button.addEventListener("click", function () {
       var isOpen = button.getAttribute("aria-expanded") === "true";
       button.setAttribute("aria-expanded", String(!isOpen));
       button.setAttribute("aria-label", isOpen ? "Open navigation" : "Close navigation");
-      button.textContent = isOpen ? "Menu" : "Close";
+      button.textContent = isOpen ? menuLabel : "Close";
       nav.classList.toggle("open", !isOpen);
     });
   }
@@ -38,11 +39,12 @@
   document.addEventListener("keydown", function (event) {
     if (event.key !== "Escape") return;
     closeDropdowns();
-    if (button && nav) {
+    var menuLabel = button?.textContent.trim() || "Menu";
+  if (button && nav) {
       nav.classList.remove("open");
       button.setAttribute("aria-expanded", "false");
       button.setAttribute("aria-label", "Open navigation");
-      button.textContent = "Menu";
+      button.textContent = menuLabel;
     }
   });
   if (nav) {
@@ -53,7 +55,7 @@
         if (button) {
           button.setAttribute("aria-expanded", "false");
           button.setAttribute("aria-label", "Open navigation");
-          button.textContent = "Menu";
+          button.textContent = menuLabel;
         }
       }
     });
