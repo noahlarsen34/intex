@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/css/site.css">
 </head>
 <body class="admin-page admin-overview">
+  <% const dashboardFieldCounts = typeof fieldCounts === 'undefined' ? null : fieldCounts; %>
   <a class="skip-link" href="#admin-main">Skip to content</a>
   <%- include('partials/admin-sidebar', { projectsActive: false, staffRole: profile.role_name }) %>
   <div class="admin-shell">
@@ -25,7 +26,7 @@
       <section class="action-strip" aria-label="Priority tasks">
         <article class="priority-card priority-yellow">
           <span class="priority-icon" aria-hidden="true">&#10003;</span>
-          <div><strong><%= fieldCounts?.pending ?? '-' %> field entries</strong><p>Waiting for review</p></div>
+          <div><strong><%= dashboardFieldCounts?.pending ?? '-' %> field entries</strong><p>Waiting for review</p></div>
           <a href="/admin/field-review">Review now</a>
         </article>
         <article class="priority-card">
@@ -35,7 +36,7 @@
         </article>
         <article class="priority-card">
           <span class="priority-icon" aria-hidden="true">!</span>
-          <div><strong><%= fieldCounts?.followup ?? '-' %> field entries</strong><p>Need follow-up</p></div>
+          <div><strong><%= dashboardFieldCounts?.followup ?? '-' %> field entries</strong><p>Need follow-up</p></div>
           <a href="/admin/field-review">Review follow-ups</a>
         </article>
       </section>
@@ -43,10 +44,10 @@
       <section class="panel operations-panel">
         <div class="panel-heading"><div><h2>Operations snapshot</h2><p>Current submission and inquiry totals.</p></div><a class="panel-action" href="/admin/reports">View impact dashboard</a></div>
         <div class="metric-grid" aria-label="Dashboard totals">
-          <div class="metric"><p>All field submissions</p><strong><%= fieldCounts?.total ?? '-' %></strong></div>
-          <div class="metric"><p>Needs review</p><strong><%= fieldCounts?.pending ?? '-' %></strong></div>
-          <div class="metric"><p>Approved</p><strong><%= fieldCounts?.approved ?? '-' %></strong></div>
-          <div class="metric"><p>Needs follow-up</p><strong><%= fieldCounts?.followup ?? '-' %></strong></div>
+          <div class="metric"><p>All field submissions</p><strong><%= dashboardFieldCounts?.total ?? '-' %></strong></div>
+          <div class="metric"><p>Needs review</p><strong><%= dashboardFieldCounts?.pending ?? '-' %></strong></div>
+          <div class="metric"><p>Approved</p><strong><%= dashboardFieldCounts?.approved ?? '-' %></strong></div>
+          <div class="metric"><p>Needs follow-up</p><strong><%= dashboardFieldCounts?.followup ?? '-' %></strong></div>
           <div class="metric"><p><a href="/admin/inquiries?review=pending">Inquiries awaiting approval</a></p><strong><%= pendingInquiries ?? 'Unavailable' %></strong></div>
           <div class="metric"><p>Active assignments</p><strong><%= projects.length %></strong></div>
         </div>
@@ -85,7 +86,7 @@
                 </article>
               <% }); %>
             <% } else { %>
-              <p class="empty-review"><%= fieldCounts ? 'No field submissions have been recorded yet.' : 'Field review data is temporarily unavailable.' %></p>
+              <p class="empty-review"><%= dashboardFieldCounts ? 'No field submissions have been recorded yet.' : 'Field review data is temporarily unavailable.' %></p>
             <% } %>
           </div>
         </section>
