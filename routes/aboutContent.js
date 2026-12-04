@@ -92,7 +92,7 @@ const pages = {
         humanitarianAid: ["Humanitarian aid","Humanitarian aid",160],
         extendingAssistanceInPartnershipWith: ["Humanitarian aid description", "extending assistance in partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors.", 1500, ", extending assistance in partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors."],
         mission: ["Mission", "Our mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.", 1500],
-        faithValue: ["Values tab: Faith in Action", "Every effort is rooted in gospel-centred service.", 500],
+        faithValue: ["Values tab: Faith in Action", "Every effort is rooted in gospel-centered service.", 500, "Every effort is rooted in gospel-centred service."],
         compassionValue: ["Values tab: Compassion", "We listen with empathy and act with respect.", 500],
         integrityValue: ["Values tab: Integrity", "Honesty and accountability guide all decisions.", 500],
         selfRelianceValue: ["Values tab: Self-Reliance", "We build capacity for families to sustain their own progress.", 500],
@@ -287,7 +287,7 @@ const pages = {
         universityProjects: ["University Projects","University Projects",160],
         openProblemBriefsForUniversity: ["Briefs heading", "Open problem briefs", 160, "[Open problem briefs for university student teams.]"],
         applyOrAskAboutA: ["Brief application link", "Apply for This Brief", 160, "Apply or ask about a project"],
-        stepsHeading: ["Steps heading", "From brief to accountable impact", 160],
+        stepsHeading: ["Steps heading", "How to join us", 160, "From brief to accountable impact"],
         collaborationHeading: ["Collaboration heading", "Discussing a collaboration", 160],
         partnershipHeading: ["Partnership heading", "Propose a university partnership", 160]
     }),
