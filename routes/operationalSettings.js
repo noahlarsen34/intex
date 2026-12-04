@@ -1,9 +1,9 @@
 const defaults = {
   crmResponseSlaDays: 5,
   crmEmailSignature: "Solomon Rise & Care Association",
-  inquiryAckSubject: "We received your SRCA inquiry",
+  inquiryAckSubject: "We received your SR&C inquiry",
   inquiryAckBody: "Thank you for getting in touch with Solomon Rise & Care Association. Our team will review your inquiry.",
-  ownerAssignmentSubject: "New SRCA inquiry",
+  ownerAssignmentSubject: "New SR&C inquiry",
   ownerAssignmentBody: "Inquiry #{{inquiry_id}} from {{contact_name}} was assigned to you. Open the Admin portal and select Relationships to review it.",
   crmResponseTemplates: {
     Donor: ["Thank you for your interest in supporting SR&C", "Hello {{first}},\n\nThank you for reaching out to Solomon Rise & Care Association and for your interest in supporting our work. We appreciate your generosity and would be glad to learn more about what matters to you.\n\nWould you be available for a brief conversation?\n\nWarm regards,"],
@@ -28,12 +28,13 @@ async function loadOperationalSettings(db) {
   return {
     defaultCrmOwnerId,
     crmResponseSlaDays: row?.crm_response_sla_business_days ?? defaults.crmResponseSlaDays,
-    crmEmailSignature: row?.crm_email_signature ?? defaults.crmEmailSignature,
-    inquiryAckSubject: row?.inquiry_ack_email_subject ?? defaults.inquiryAckSubject,
-    inquiryAckBody: row?.inquiry_ack_email_body ?? defaults.inquiryAckBody,
-    ownerAssignmentSubject: row?.owner_assignment_email_subject ?? defaults.ownerAssignmentSubject,
-    ownerAssignmentBody: row?.owner_assignment_email_body ?? defaults.ownerAssignmentBody,
-    crmResponseTemplates: row?.crm_response_templates ?? defaults.crmResponseTemplates
+    crmEmailSignature: (row?.crm_email_signature ?? defaults.crmEmailSignature).replaceAll("SRCA", "SR&C"),
+    inquiryAckSubject: (row?.inquiry_ack_email_subject ?? defaults.inquiryAckSubject).replaceAll("SRCA", "SR&C"),
+    inquiryAckBody: (row?.inquiry_ack_email_body ?? defaults.inquiryAckBody).replaceAll("SRCA", "SR&C"),
+    ownerAssignmentSubject: (row?.owner_assignment_email_subject ?? defaults.ownerAssignmentSubject).replaceAll("SRCA", "SR&C"),
+    ownerAssignmentBody: (row?.owner_assignment_email_body ?? defaults.ownerAssignmentBody).replaceAll("SRCA", "SR&C"),
+    crmResponseTemplates: Object.fromEntries(Object.entries(row?.crm_response_templates ?? defaults.crmResponseTemplates)
+      .map(([type, content]) => [type, content.map(value => String(value).replaceAll("SRCA", "SR&C"))]))
   };
 }
 // Renders email template.

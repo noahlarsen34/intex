@@ -3,11 +3,11 @@
 <%- include('../partials/content-preview') %>
 <div class="impact-page-content">
   <header class="impact-hero">
-    <div class="impact-hero-image-clip"><img class="impact-hero-image" src="/images/home/well.webp" alt="" fetchpriority="high"></div>
+    <div class="impact-hero-image-clip"><img class="impact-hero-image" src="<%= photos.hero %>" alt="" fetchpriority="high"></div>
     <div class="impact-hero-copy">
-      <span class="eyebrow eyebrow-light">Accountability</span>
+      <span class="eyebrow eyebrow-light"><%= content.impactAccountability %></span>
       <h1><%= content.clearWorkAccountableResults %></h1>
-      <p>See how project reports are submitted and reviewed, what information is currently available, and how to request supporting documents.</p>
+      <p><%= content.publicProjectInformationIsPublished %></p>
       <a class="button button-yellow" href="/projects-map">Explore the Impact Map</a>
     </div>
   </header>
@@ -15,9 +15,9 @@
   <div class="section-heading row-heading"><div><span class="eyebrow"><%= content.fromTheField %></span><h2><%= content.featuredProjectsStories %></h2></div><a class="text-link" href="/our-work"><%= content.exploreAllFocusAreas %></a></div>
   <p class="preview-disclaimer"><%= content.theseCardsUseIllustrativeProject %></p>
   <div class="featured-project-grid">
-    <article class="featured-project-card"><img loading="lazy" decoding="async" src="/images/education.jpg" alt="Students gathered in a classroom"><div class="featured-project-copy"><span class="project-category"><%= content.educationIllustrative %></span><h3><%= content.schoolFeesAndLearningEssentials %></h3><p><%= content.educationSupportHelpsChildrenStay %></p><div class="project-outcome"><strong><%= content.metric977 %></strong><span><%= content.childrenKeptInSchoolThis %></span></div><p class="project-location"><%= content.honiaraAndSurroundingCommunitiesSample %></p><a href="/projects-map" class="text-link"><%= content.viewOnTheMap %></a></div></article>
-    <article class="featured-project-card"><img loading="lazy" decoding="async" src="/images/water-tank.jpg" alt="A household water tank installation"><div class="featured-project-copy"><span class="project-category"><%= content.cleanWaterIllustrative %></span><h3><%= content.waterAndSanitationAtHome %></h3><p><%= content.householdWashStationsCombineWater %></p><div class="project-outcome"><strong><%= content.metric105 %></strong><span><%= content.stationsServing450People %></span></div><p class="project-location"><%= content.malaitaProvinceSampleLocation %></p><a href="/projects-map" class="text-link"><%= content.viewOnTheMap %></a></div></article>
-    <article class="featured-project-card"><img loading="lazy" decoding="async" src="/images/business-class.jpg" alt="Community members participating in a business class"><div class="featured-project-copy"><span class="project-category"><%= content.localLivelihoodsIllustrative %></span><h3><%= content.aJobFirstPathTo %></h3><p><%= content.afterLearningFromMicroloanPrograms %></p><div class="project-outcome"><strong><%= content.metric110 %></strong><span><%= content.localEmployees2 %></span></div><p class="project-location"><%= content.honiaraSampleLocation %></p><a href="/projects-map" class="text-link"><%= content.viewOnTheMap %></a></div></article>
+    <article class="featured-project-card"><img loading="lazy" decoding="async" src="<%= photos.education %>" alt="<%= content.educationAlt %>"><div class="featured-project-copy"><span class="project-category"><%= content.educationIllustrative %></span><h3><%= content.schoolFeesAndLearningEssentials %></h3><p><%= content.educationSupportHelpsChildrenStay %></p><div class="project-outcome"><strong><%= content.metric977 %></strong><span><%= content.childrenKeptInSchoolThis %></span></div><p class="project-location"><%= content.honiaraAndSurroundingCommunitiesSample %></p><a href="/projects-map" class="text-link"><%= content.viewOnTheMap %></a></div></article>
+    <article class="featured-project-card"><img loading="lazy" decoding="async" src="<%= photos.water %>" alt="<%= content.waterAlt %>"><div class="featured-project-copy"><span class="project-category"><%= content.cleanWaterIllustrative %></span><h3><%= content.waterAndSanitationAtHome %></h3><p><%= content.householdWashStationsCombineWater %></p><div class="project-outcome"><strong><%= content.metric105 %></strong><span><%= content.stationsServing450People %></span></div><p class="project-location"><%= content.malaitaProvinceSampleLocation %></p><a href="/projects-map" class="text-link"><%= content.viewOnTheMap %></a></div></article>
+    <article class="featured-project-card"><img loading="lazy" decoding="async" src="<%= photos.business %>" alt="<%= content.businessAlt %>"><div class="featured-project-copy"><span class="project-category"><%= content.localLivelihoodsIllustrative %></span><h3><%= content.aJobFirstPathTo %></h3><p><%= content.afterLearningFromMicroloanPrograms %></p><div class="project-outcome"><strong><%= content.metric110 %></strong><span><%= content.localEmployees2 %></span></div><p class="project-location"><%= content.honiaraSampleLocation %></p><a href="/projects-map" class="text-link"><%= content.viewOnTheMap %></a></div></article>
   </div>
 </section>
   <section class="impact-governance section-pad" aria-labelledby="governance-heading">
@@ -25,8 +25,8 @@
     <aside><span class="governance-status"><%= content.publicDocumentsNotYetProvided %></span><h3><%= content.financialOversightHeading %></h3><p><%= content.financialOversightSummary %></p><p><%= content.leadershipNamesBoardStructureAudits %></p><a class="button button-outline" href="#impact-request"><%= content.requestDocumentation %></a></aside>
   </section>
 <% const metrics = typeof publicMetrics === 'undefined' ? null : publicMetrics; %>
-<section id="impact-metrics" class="transparency-dashboard section-pad"><div class="section-heading"><span class="eyebrow"><%= content.transparencyDashboard %></span><h2><%= content.whatIsVerifiedAndVisible %></h2><p>Totals below use approved field reports for projects that an administrator has published. People served is a reported total across entries and may include repeat counts.</p></div>
-  <%# Show this block when metrics?.available. %><% if (metrics?.available) { %>
+<section id="impact-metrics" class="transparency-dashboard section-pad"><div class="section-heading"><span class="eyebrow"><%= content.transparencyDashboard %></span><h2><%= content.whatIsVerifiedAndVisible %></h2><p><%= content.dashboardIntro %></p></div>
+  <% if (metrics?.available) { %>
     <div class="transparency-grid">
       <article><span>Published projects with approved reports</span><strong><%= metrics.projects.toLocaleString() %></strong><small>Projects contributing to the totals below</small></article>
       <article><span>People served, reported</span><strong><%= metrics.peopleServed.toLocaleString() %></strong><small>Combined reports; individuals may be counted more than once</small></article>
@@ -39,8 +39,8 @@
 </section>
   <section class="impact-source-note"><p><%= content.impactFiguresSourceSrC %></p></section>
   <section class="impact-request section-pad" id="impact-request">
-    <div><span class="eyebrow"><%= content.needMoreDetail %></span><h2><%= content.requestReportsOrDocumentation %></h2><p>Request legal, financial, governance, impact, or project documents. Your request will be sent to our team for review.</p>
-      <%# Show this block when typeof requestSubmitted !== 'undefined' && requestSubmitted. %><% if (typeof requestSubmitted !== 'undefined' && requestSubmitted) { %><p role="status">Your document request has been submitted. Thank you.</p><% } %>
+    <div><span class="eyebrow"><%= content.needMoreDetail %></span><h2><%= content.requestReportsOrDocumentation %></h2><p><%= content.tellUsWhatInformationWould %></p>
+      <% if (typeof requestSubmitted !== 'undefined' && requestSubmitted) { %><p role="status">Your document request has been submitted. Thank you.</p><% } %>
     </div>
     <form class="impact-request-form" id="impact-request-form" action="/accountability/document-requests" method="post">
       <label><%= content.name %><input name="name" autocomplete="name" required></label>
@@ -48,19 +48,19 @@
       <label><%= content.organization %><input name="organization" autocomplete="organization"></label>
       <label><%= content.informationRequested %><select name="requested" required>
         <option value=""><%= content.chooseADocumentType %></option>
-        <option>Annual reports</option>
-        <option>Financial summaries</option>
-        <option>Audit records</option>
-        <option>Charitable registration documents</option>
-        <option>Constitution and governing documents</option>
-        <option>Governance policies</option>
-        <option>Impact reports</option>
-        <option>Project information</option>
-        <option><%= content.other %></option>
+        <option value="Annual reports"><%= content.annualReports %></option>
+        <option value="Financial summaries"><%= content.financialSummaries %></option>
+        <option value="Audit records"><%= content.auditRecords %></option>
+        <option value="Charitable registration documents"><%= content.registrationDocuments %></option>
+        <option value="Constitution and governing documents"><%= content.governingDocuments %></option>
+        <option value="Governance policies"><%= content.governancePolicies %></option>
+        <option value="Impact reports"><%= content.impactReports %></option>
+        <option value="Project information"><%= content.projectInformation %></option>
+        <option value="Other"><%= content.other %></option>
       </select></label>
       <label class="request-message"><%= content.message %><textarea name="message" rows="4" required></textarea></label>
-      <button class="button button-dark" type="submit">Submit request</button>
-      <small>Your contact details and request will be available to authorized staff.</small>
+      <button class="button button-dark" type="submit"><%= content.prepareRequestEmail %></button>
+      <small><%= content.srCWillNotReceive %></small>
     </form>
   </section>
 </div>

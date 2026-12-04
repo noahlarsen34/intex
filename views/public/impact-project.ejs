@@ -1,7 +1,10 @@
 <%- include('../partials/public-header', { impactPage: true }) %>
 <section class="impact-project-detail section-pad">
-  <a class="text-link" href="/projects-map">← Back to the project map</a>
-  <header class="impact-project-heading"><span class="eyebrow"><%= project.pillar_name %></span><h1><%= project.project_name %></h1><p><%= project.project_public_status %><%# Show this block when project.location. %><% if (project.location) { %> · Based at <%= project.location %><% } %><%# Show this block when project.area. %><% if (project.area) { %>, <%= project.area %><% } %></p></header>
+  <nav class="impact-project-navigation" aria-label="Project navigation">
+    <a class="button button-small button-dark" href="/our-work">View all Projects</a>
+    <a class="button button-small impact-project-map-link" href="/projects-map?projectId=<%= encodeURIComponent(project.project_id) %>#impact-map">View on Impact Map</a>
+  </nav>
+  <header class="impact-project-heading"><span class="eyebrow"><%= project.pillar_name %></span><h1><%= project.project_name %></h1><p><%= project.project_public_status %><% if (project.location) { %> · Based at <%= project.location %><% } %><% if (project.area) { %>, <%= project.area %><% } %></p></header>
   <section class="panel impact-project-description"><h2>About this project</h2><p><%= project.project_public_description %></p><p><strong>Started:</strong> <%= new Date(project.project_start_date).toLocaleDateString() %></p></section>
   <section class="impact-project-metrics" aria-label="Approved project impact"><article><span>People served</span><strong><%= Number(metrics.people_served || 0).toLocaleString() %></strong></article><article><span>Local employees</span><strong><%= Number(metrics.employees_count || 0).toLocaleString() %></strong></article><article><span>Approved reports</span><strong><%= Number(metrics.approved_entries || 0).toLocaleString() %></strong></article></section>
   <%# Show this block when sites.length. %><% if (sites.length) { %>

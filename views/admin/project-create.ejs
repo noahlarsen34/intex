@@ -32,9 +32,10 @@
         <% } else { %>
           <label>Assign field worker (optional)<select name="field_worker_id"><option value="">No assignment</option><% workers.forEach(worker => { %><option value="<%= worker.user_id %>" <%= String(values.field_worker_id || '') === String(worker.user_id) ? 'selected' : '' %>><%= worker.first_name %> <%= worker.last_name %></option><% }) %></select></label>
         <% } %>
+        <fieldset class="wide project-worker-list"><legend>Assigned office staff</legend><p class="form-note">Select any active Admin, Editor, or Viewer responsible for this project.</p><% if (officeStaff?.length) { %><div class="project-worker-options"><% officeStaff.forEach(person => { %><label><input type="checkbox" name="office_staff_ids" value="<%= person.user_id %>" <%= (assignedOfficeStaffIds || []).some(id => Number(id) === Number(person.user_id)) ? 'checked' : '' %>><span><%= person.first_name %> <%= person.last_name %> · <%= person.role_name %></span></label><% }) %></div><% } else { %><p>No active office staff accounts are available.</p><% } %></fieldset>
         <label class="publish-check"><input type="checkbox" name="project_is_published" <%= values.project_is_published === 'on' ? 'checked' : '' %>> Publish on the public impact map</label>
         <p class="wide form-note">The selected hub supplies the project's central map point. Add separate project sites for individual work locations.</p>
-        <div class="wide form-actions"><a href="/admin/projects">Cancel</a><button class="button button-dark" type="submit"><%= editing ? 'Save changes' : 'Create project' %></button></div>
+        <div class="wide form-actions"><a class="button button-light" href="/admin/projects">Cancel</a><button class="button button-dark" type="submit"><%= editing ? 'Save changes' : 'Create project' %></button></div>
       </form>
     </main>
   </div>

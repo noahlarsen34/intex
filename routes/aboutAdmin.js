@@ -1,8 +1,13 @@
 const router = require("express").Router();
 const { randomBytes } = require("node:crypto");
-const { pages, versions, latest, pageLocals, publishedContent } = require("./aboutContent");
-const { contentPreviewLocals } = require("./publicRoutes");
+const { pages, versions, latest, versionContent, renderPublic } = require("./aboutContent");
+const { contentPreviewHandlers } = require("./publicRoutes");
 
+const multer = require("multer");
+const { slots, photoUrls, photoHandler, storePhoto } = require("./contentPhotos");
+const { isValidJpeg } = require("./fieldPhoto");
+
+const upload = multer({ limits: { files: 1, fileSize: 850 * 1024, fields: 150, fieldSize: 8192 } }).single("photo");
 router.use((req, res, next) => {
     res.set("Cache-Control", "no-store");
     if (!["Admin", "Editor", "Viewer"].includes(req.session?.staff?.role)) return res.sendStatus(403);
@@ -13,11 +18,12 @@ router.param("pageKey", (req, res, next, key) => {
     if (!Object.hasOwn(pages, key)) return res.sendStatus(404);
     next();
 });
-// Handles GET /preview through this router.
+
+router.get("/photos/:pageKey/:slot/:digest", photoHandler(async (db, key) => (await latest(db, key))?.content));
 router.get("/preview", preview);
 router.get(["/", "/:pageKey"], async (req, res) => {
     const key = req.params.pageKey ?? "about";
-    const { fields, defaults, title, url } = pages[key];
+    const { fields, title, url } = pages[key];
     const editorUrl = key === "about" ? "/admin/content" : "/admin/content/" + key;
     let history;
     try {
@@ -30,29 +36,35 @@ router.get(["/", "/:pageKey"], async (req, res) => {
         throw error;
     }
     req.session.aboutToken ??= randomBytes(32).toString("hex");
+    const content = versionContent(pages[key], history[0]?.content);
     res.render("admin/content-manager", {
         title: "Edit " + title, pageTitle: title, editorUrl, liveUrl: url, pages, fields, history, current: history[0],
-        content: { ...defaults, ...history[0]?.content },
+        content, photoSlots: slots[key] || {}, photos: photoUrls(key, content, true),
         canEdit: req.session.staff.role !== "Viewer", token: req.session.aboutToken,
         saved: ["draft", "published", "restored"].includes(req.query.saved) ? req.query.saved : ""
     });
 });
-// Handles preview.
-async function preview(req, res) {
+
+async function preview(req, res, next) {
     const key = req.params.pageKey ?? "about";
-    const page = pages[key];
     const current = await latest(req.app.locals.db, key);
-    const editorUrl = key === "about" ? "/admin/content" : "/admin/content/" + key;
-    const draft = { ...page.defaults, ...current?.content };
-    const db = req.app.locals.db;
-    const content = key === "navigation" ? await publishedContent(db, "home") : draft;
-    const chrome = key === "navigation" ? draft : await publishedContent(db, "navigation");
-    res.render(page.view, { ...pageLocals, ...contentPreviewLocals[key], title: page.title, content, chrome, preview: true, editorUrl });
+    res.locals.contentPreview = {
+        key, content: versionContent(pages[key], current?.content),
+        editorUrl: key === "about" ? "/admin/content" : "/admin/content/" + key
+    };
+    const render = contentPreviewHandlers[key] || renderPublic(key === "navigation" ? "home" : key);
+    return render(req, res, next);
 }
 // Handles GET /:pageKey/preview through this router.
 router.get("/:pageKey/preview", preview);
 
-router.post(["/", "/:pageKey"], async (req, res) => {
+router.post(["/", "/:pageKey"], (req, res, next) => {
+    if (req.session.staff.role === "Viewer") return res.sendStatus(403);
+    upload(req, res, error => {
+        if (error instanceof multer.MulterError) return res.status(400).send("Choose one JPEG up to 850 KB for this draft.");
+        next(error);
+    });
+}, async (req, res) => {
     const key = req.params.pageKey ?? "about";
     const { fields, defaults } = pages[key];
     const editorUrl = key === "about" ? "/admin/content" : "/admin/content/" + key;
@@ -61,6 +73,10 @@ router.post(["/", "/:pageKey"], async (req, res) => {
 
     const { action, version, restore } = req.body;
     if (!["draft", "published", "restored"].includes(action)) return res.sendStatus(400);
+    const photoSlot = req.body.photoSlot;
+    if (req.file && (action !== "draft" || !Object.hasOwn(slots[key] || {}, photoSlot) || !isValidJpeg(req.file.buffer))) {
+        return res.status(400).send("Choose a photo slot and a JPEG up to 1600 × 1600 pixels and 850 KB.");
+    }
     const content = {};
     if (action === "draft") {
         for (const [key, [label, , limit]] of Object.entries(fields)) {
@@ -79,7 +95,11 @@ router.post(["/", "/:pageKey"], async (req, res) => {
         await trx.raw("LOCK TABLE about_content_versions IN SHARE ROW EXCLUSIVE MODE");
         const current = await latest(trx, key);
         if (version !== String(current?.version_id ?? 0)) return false;
-        let value = content;
+        let value = { ...current?.content, ...content, layoutVersion: 2 };
+        if (req.file) {
+            const digest = await storePhoto(req.file.buffer);
+            value.photos = { ...value.photos, [photoSlot]: digest };
+        }
         if (action === "published") {
             if (!current || current.action === "published") return false;
             value = current.content;

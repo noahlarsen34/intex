@@ -58,7 +58,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.1}
 .success-story-grid .story-card{overflow:hidden;border-radius:.85rem;color:inherit;text-decoration:none;cursor:pointer}
 .success-story-grid .story-card:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
 .success-story-grid .story-main{grid-row:1/3;display:flex;flex-direction:column;min-height:0;background:#fff}
-.success-story-grid .story-main>img{flex:1 1 0;width:100%;height:auto;min-height:0;object-fit:cover}
+.success-story-grid .story-main>img{flex:1 1 0;width:100%;height:auto;aspect-ratio:4/3;min-height:0;object-fit:cover}
 .success-story-grid .story-card:not(.story-main){position:relative;display:grid;grid-template-columns:45% 1fr;min-height:0;background:#fff}
 .success-story-grid .story-card:not(.story-main)>img{position:absolute;inset:0 auto 0 0;width:45%;height:100%;object-fit:cover}
 .success-story-grid .story-card:not(.story-main)>div{grid-column:2;align-self:end}
@@ -166,16 +166,18 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-off
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}.hero-image-clip>img{animation:none;transform:none}.pillar-img img,.path{transition:none}}
 /* Keep the transparency copy grouped while the allocation bars fill the second column. */
 .transparency-copy{margin-top:1rem}
-/* Updated impact cards keep the site palette and preserve readable descriptions at every screen size. */
+/* Open impact metrics keep the figures prominent against the section background. */
 .impact-metrics{background:var(--secondary);color:var(--white)}
+.impact-metrics .section-sm{padding-top:2.5rem;padding-bottom:2.5rem}
 .impact-metrics h2{color:var(--white)}
-.impact-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin-top:2rem}
-.impact-card{min-width:0;padding:1.4rem 1.25rem;border-radius:1rem;background:var(--card)}
-.impact-card .stat{margin:0 0 .55rem;color:var(--fg);font-size:clamp(2.5rem,4vw,3.25rem);line-height:1}
-.impact-card .stat-label{margin:0;color:var(--muted);font-size:.98rem;line-height:1.45;opacity:1}
-.impact-link{margin-top:1.5rem;color:var(--sky)}
-@media (max-width:900px){.impact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:420px){.impact-grid{grid-template-columns:1fr}.impact-card{padding:1.25rem}}
+.impact-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;max-width:64rem;margin:2rem auto 0}
+.impact-card{min-width:0;padding:1.4rem 0 2rem;background:transparent;text-align:center}
+.impact-card+.impact-card{border-left:1px solid rgba(255,255,255,.45)}
+.impact-card .stat{margin:0 0 .55rem;color:var(--white);font-size:clamp(3.25rem,6vw,5rem);line-height:1}
+.impact-card .stat-label{max-width:10rem;margin:0 auto;color:var(--white);font-size:.98rem;line-height:1.45;opacity:1}
+@media (max-width:900px){.impact-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:42rem}}
+@media (max-width:900px){.impact-card+.impact-card{border-left:0}.impact-card:nth-child(even){border-left:1px solid rgba(255,255,255,.45)}.impact-card:nth-child(n+3){border-top:1px solid rgba(255,255,255,.45)}}
+@media (max-width:420px){.impact-grid{grid-template-columns:1fr}.impact-card{padding:1rem 0}.impact-card:nth-child(even){border-left:0}.impact-card+.impact-card{border-top:1px solid rgba(255,255,255,.45)}}
 
 /* Waterfront transition, floating accountability panel, and three-column site footer. */
 .footer{background:var(--fg);color:var(--bg)}

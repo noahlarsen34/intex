@@ -6,16 +6,16 @@
   <%# Show this block when formError. %><% if (formError) { %><p class="inquiry-notice inquiry-error" role="alert"><%= formError %></p><% } %>
   <%# Show this block when !showForm. %><% if (!showForm) { %>
   <section class="contact-intro">
-    <div><span class="eyebrow">Contact SR&amp;C</span><h1>Let’s find a useful way to work together.</h1><p>Choose the option that best describes you. We’ll use it to show the most relevant inquiry form.</p></div>
+    <div><span class="eyebrow">Contact SR&amp;C</span><h1>Let’s find a useful way to work together.</h1><p><%= content.chooserIntro %></p></div>
 </section>
   <section class="persona-choice-section" aria-labelledby="persona-choice-title">
     <span class="eyebrow">Start your inquiry</span><h2 id="persona-choice-title">How would you like to connect?</h2>
-    <p>Select your inquiry type to continue to the matching form.</p>
+    <p><%= content.chooserInstructions %></p>
     <form class="persona-choice-form" action="/get-involved" method="get">
-      <label for="persona-type">I am a...</label>
+      <label for="persona-type"><%= content.inquiryType %></label>
       <select id="persona-type" name="type" required>
-        <option value="">Choose your inquiry type</option>
-        <%# Render this block for each item in inquiryTypes. %><% inquiryTypes.forEach((type) => { %><option value="<%= type %>" <%= selectedType === type ? 'selected' : '' %>><%= type === 'volunteer' ? 'Volunteer / mentor' : type.charAt(0).toUpperCase() + type.slice(1) %></option><% }) %>
+        <option value=""><%= content.chooseOne %></option>
+        <% inquiryTypes.forEach((type) => { %><option value="<%= type %>" <%= selectedType === type ? 'selected' : '' %>><%= type === 'volunteer' ? 'Volunteer / mentor' : type.charAt(0).toUpperCase() + type.slice(1) %></option><% }) %>
       </select>
       <input type="hidden" name="source_page" value="<%= typeof sourcePage !== 'undefined' ? sourcePage : '/contact' %>">
       <button class="button button-dark" type="submit" name="step" value="form">View inquiry form <span aria-hidden="true">→</span></button>
@@ -23,48 +23,48 @@
   </section>
   <% } else { %>
   <section class="contact-intro contact-intro-form">
-    <div><span class="eyebrow">Your inquiry</span><h1><%= selectedType === 'volunteer' ? 'Volunteer / mentor inquiry' : selectedType.charAt(0).toUpperCase() + selectedType.slice(1) + ' inquiry' %></h1><p>This form is tailored to your selected inquiry type. Required fields are marked with an asterisk.</p><button class="change-persona-link" type="button" data-show-persona-choice aria-expanded="false" aria-controls="change-persona-choice">Change Inquiry type</button></div>
+    <div><span class="eyebrow">Your inquiry</span><h1><%= selectedType === 'volunteer' ? 'Volunteer / mentor inquiry' : selectedType.charAt(0).toUpperCase() + selectedType.slice(1) + ' inquiry' %></h1><p><%= content.intro %></p><button class="change-persona-link" type="button" data-show-persona-choice aria-expanded="false" aria-controls="change-persona-choice">Change Inquiry type</button></div>
 </section>
   <section class="persona-choice-section change-persona-choice" id="change-persona-choice" aria-labelledby="change-persona-title" hidden>
     <span class="eyebrow">Start your inquiry</span><h2 id="change-persona-title">How would you like to connect?</h2>
-    <p>Select your inquiry type to continue to the matching form.</p>
+    <p><%= content.chooserInstructions %></p>
     <form class="persona-choice-form" action="/get-involved" method="get">
-      <label for="change-persona-type">I am a...</label>
+      <label for="change-persona-type"><%= content.inquiryType %></label>
       <select id="change-persona-type" name="type" required>
-        <option value="">Choose your inquiry type</option>
-        <%# Render this block for each item in inquiryTypes. %><% inquiryTypes.forEach((type) => { %><option value="<%= type %>"><%= type === 'volunteer' ? 'Volunteer / mentor' : type.charAt(0).toUpperCase() + type.slice(1) %></option><% }) %>
+        <option value=""><%= content.chooseOne %></option>
+        <% inquiryTypes.forEach((type) => { %><option value="<%= type %>"><%= type === 'volunteer' ? 'Volunteer / mentor' : type.charAt(0).toUpperCase() + type.slice(1) %></option><% }) %>
       </select>
       <input type="hidden" name="source_page" value="<%= sourcePage %>">
       <button class="button button-dark" type="submit" name="step" value="form">View inquiry form <span aria-hidden="true">→</span></button>
     </form>
   </section>
   <section class="inquiry-form-section" aria-labelledby="inquiry-form-title">
-    <div class="form-section-heading"><span class="eyebrow">Inquiry details</span><h2 id="inquiry-form-title">Tell us what you have in mind.</h2><p>Fields marked with an asterisk are required.</p></div>
+    <div class="form-section-heading"><span class="eyebrow">Inquiry details</span><h2 id="inquiry-form-title"><%= content.detailsHeading %></h2><p><%= content.detailsInstructions %></p></div>
     <form class="professional-inquiry-form" action="/contact" method="post" data-inquiry-form>
       <div hidden><label>Leave this field blank <input name="website_url" tabindex="-1" autocomplete="off"></label></div>
       <input type="hidden" name="inquiry_type" value="<%= selectedType %>">
       <div class="inquiry-field-grid">
-        <label>First name <span class="required-mark">*</span><input name="first_name" type="text" autocomplete="given-name" required></label>
-        <label>Last name <span class="required-mark">*</span><input name="last_name" type="text" autocomplete="family-name" required></label>
-        <label>Email <span class="required-mark">*</span><input name="email" type="email" autocomplete="email" required></label>
-        <label>Phone <input name="phone" type="tel" autocomplete="tel"></label>
+        <label><%= content.name %> <span class="required-mark">*</span><input name="first_name" type="text" autocomplete="given-name" required></label>
+        <label><%= content.lastName %> <span class="required-mark">*</span><input name="last_name" type="text" autocomplete="family-name" required></label>
+        <label><%= content.email %> <span class="required-mark">*</span><input name="email" type="email" autocomplete="email" required></label>
+        <label><%= content.phone %> <input name="phone" type="tel" autocomplete="tel"></label>
         <label class="inquiry-full-field organization-toggle"><input type="checkbox" name="representing_organization" data-organization-toggle><span>I’m contacting SR&amp;C on behalf of an organization</span></label>
-        <div class="inquiry-full-field organization-contact-field" data-organization-field hidden><label>Organization <span class="required-mark">*</span><input name="organization" type="text" autocomplete="organization" data-organization-field-input></label><label>Role <span class="required-mark">*</span><input name="role" type="text" autocomplete="organization-title" data-organization-field-input></label></div>
-        <label>Country <span class="required-mark">*</span><input name="country" type="text" list="inquiry-countries" autocomplete="country-name" placeholder="Type to search countries" required><datalist id="inquiry-countries"></datalist></label>
-        <label>State / province / region <span class="required-mark">*</span><input name="state_region" type="text" list="inquiry-regions" autocomplete="address-level1" placeholder="Choose a country first" required><datalist id="inquiry-regions"></datalist></label>
-        <%# Show this block when selectedType === 'university'. %><% if (selectedType === 'university') { %>
+        <div class="inquiry-full-field organization-contact-field" data-organization-field hidden><label><%= content.organization %> <span class="required-mark">*</span><input name="organization" type="text" autocomplete="organization" data-organization-field-input></label><label>Role <span class="required-mark">*</span><input name="role" type="text" autocomplete="organization-title" data-organization-field-input></label></div>
+        <label><%= content.countryState %> <span class="required-mark">*</span><input name="country" type="text" list="inquiry-countries" autocomplete="country-name" placeholder="Type to search countries" required><datalist id="inquiry-countries"></datalist></label>
+        <label><%= content.region %> <span class="required-mark">*</span><input name="state_region" type="text" list="inquiry-regions" autocomplete="address-level1" placeholder="Choose a country first" required><datalist id="inquiry-regions"></datalist></label>
+        <% if (selectedType === 'university') { %>
         <label>University <span class="required-mark">*</span><input name="university_name" type="text" autocomplete="organization" required></label>
-        <label>Program <span class="required-mark">*</span><input name="university_program" type="text" required></label>
+        <label><%= content.universityProgram %> <span class="required-mark">*</span><input name="university_program" type="text" required></label>
         <label class="inquiry-full-field">Project brief<select name="university_brief_id"><option value="">General university inquiry</option><% (typeof openUniversityBriefs === 'undefined' ? [] : openUniversityBriefs).forEach(brief => { %><option value="<%= brief.id %>" <%= selectedBrief?.id === brief.id ? 'selected' : '' %>><%= brief.title %></option><% }); %></select></label>
         <% } %>
       </div>
-      <fieldset class="interest-fieldset required-choice-group" data-required-choice-group><legend>Pillars of interest <span class="required-mark">*</span></legend><p>Select all areas you’d like to discuss.</p><div class="interest-options"><label><input type="checkbox" name="pillars_of_interest" value="education"><span>Education</span></label><label><input type="checkbox" name="pillars_of_interest" value="basic-human-needs"><span>Basic human needs</span></label><label><input type="checkbox" name="pillars_of_interest" value="job-creation"><span>Job creation</span></label></div><small class="choice-error" aria-live="polite"></small></fieldset>
-      <fieldset class="interest-fieldset required-choice-group" data-required-choice-group><legend>Type of support <span class="required-mark">*</span></legend><p>Select all types of support you’re interested in.</p><div class="interest-options"><label><input type="checkbox" name="support_types" value="funding"><span>Funding</span></label><label><input type="checkbox" name="support_types" value="student-projects"><span>Student projects</span></label><label><input type="checkbox" name="support_types" value="mentoring"><span>Mentoring</span></label><label><input type="checkbox" name="support_types" value="expertise"><span>Expertise</span></label><label><input type="checkbox" name="support_types" value="in-kind"><span>In-kind</span></label></div><small class="choice-error" aria-live="polite"></small></fieldset>
-      <label class="giving-range-field" data-giving-range-field hidden>Giving range <span class="required-mark">*</span><select name="giving_range" data-giving-range-input><option value="">Choose a range</option><option>Under 500</option><option>500–999</option><option>1,000–4,999</option><option>5,000–9,999</option><option>10,000 or more</option><option>Prefer not to say</option></select></label>
-      <label class="message-field">Message <span class="required-mark">*</span><textarea name="message" rows="6" placeholder="Tell us a little about your goals or questions." required></textarea></label>
-      <div class="form-consents"><label><input name="newsletter_opt_in" type="checkbox"><span>Send me occasional updates about SR&amp;C’s work.</span></label><label><input name="consent_to_contact" type="checkbox" required><span>SR&amp;C may contact me about this inquiry. <span class="required-mark">*</span></span></label></div>
+      <fieldset class="interest-fieldset required-choice-group" data-required-choice-group><legend><%= content.pillarsOfInterest %> <span class="required-mark">*</span></legend><p><%= content.interestInstructions %></p><div class="interest-options"><label><input type="checkbox" name="pillars_of_interest" value="education"><span><%= content.education %></span></label><label><input type="checkbox" name="pillars_of_interest" value="basic-human-needs"><span><%= content.basicHumanNeeds %></span></label><label><input type="checkbox" name="pillars_of_interest" value="job-creation"><span><%= content.jobCreation %></span></label></div><small class="choice-error" aria-live="polite"></small></fieldset>
+      <fieldset class="interest-fieldset required-choice-group" data-required-choice-group><legend><%= content.supportTypes %> <span class="required-mark">*</span></legend><p><%= content.supportInstructions %></p><div class="interest-options"><label><input type="checkbox" name="support_types" value="funding"><span>Funding</span></label><label><input type="checkbox" name="support_types" value="student-projects"><span>Student projects</span></label><label><input type="checkbox" name="support_types" value="mentoring"><span>Mentoring</span></label><label><input type="checkbox" name="support_types" value="expertise"><span>Expertise</span></label><label><input type="checkbox" name="support_types" value="in-kind"><span>In-kind</span></label></div><small class="choice-error" aria-live="polite"></small></fieldset>
+      <label class="giving-range-field" data-giving-range-field hidden><%= content.givingRange %> <span class="required-mark">*</span><select name="giving_range" data-giving-range-input><option value="">Choose a range</option><option>Under 500</option><option>500–999</option><option>1,000–4,999</option><option>5,000–9,999</option><option>10,000 or more</option><option>Prefer not to say</option></select></label>
+      <label class="message-field"><%= content.message %> <span class="required-mark">*</span><textarea name="message" rows="6" placeholder="Tell us a little about your goals or questions." required></textarea></label>
+      <div class="form-consents"><label><input name="newsletter_opt_in" type="checkbox"><span><%= content.signMeUpForUpdates %></span></label><label><input name="consent_to_contact" type="checkbox" required><span><%= content.srCMayContactMe %> <span class="required-mark">*</span></span></label></div>
       <input name="source_page" type="hidden" value="<%= typeof sourcePage !== 'undefined' ? sourcePage : '/contact' %>">
-      <div class="form-submit-row"><button class="button button-dark" type="submit">Submit inquiry <span aria-hidden="true">→</span></button><small>Your inquiry will be saved for SR&amp;C to review.</small></div>
+      <div class="form-submit-row"><button class="button button-dark" type="submit"><%= content.sendInquiry %> <span aria-hidden="true">→</span></button><small>Your inquiry will be saved for SR&amp;C to review.</small></div>
     </form>
   </section>
   <% } %>

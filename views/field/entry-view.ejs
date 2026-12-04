@@ -19,6 +19,7 @@
         <h1><%= title %></h1>
         <small>Submitted entry · View only</small>
       </div>
+      <%- include('../partials/field-menu') %>
     </header>
     <section class="field-report-content">
       <a class="field-back-link" href="/field/entries">← Back to Entries</a>
@@ -35,7 +36,7 @@
               <%# Show this block when entry.gps_accuracy_m != null. %><% if (entry.gps_accuracy_m != null) { %><div><dt>Location accuracy</dt><dd>±<%= Number(entry.gps_accuracy_m).toFixed(0) %> m</dd></div><% } %>
               <%# Show this block when entry.gps_captured_at. %><% if (entry.gps_captured_at) { %><div><dt>Location captured</dt><dd><%= entry.gps_captured_at instanceof Date ? entry.gps_captured_at.toLocaleString() : entry.gps_captured_at %></dd></div><% } %>
             <% } %>
-            <div><dt>Status</dt><dd><%= ({ pending: 'Pending review', approved: 'Approved', rejected: 'Needs changes', changes_requested: 'Needs changes', withdrawn: 'Consent withdrawn' })[entry.review_status] || 'Submitted' %></dd></div>
+            <div><dt>Status</dt><dd><%= ({ pending: 'Pending review', approved: 'Approved', rejected: 'Under review', changes_requested: 'Under review', withdrawn: 'Consent withdrawn' })[entry.review_status] || 'Submitted' %></dd></div>
           </dl>
         </fieldset>
         <% const metrics = [

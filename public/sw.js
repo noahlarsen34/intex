@@ -1,6 +1,6 @@
 const CACHE_PREFIX = "srca-field-";
-const SHELL_CACHE = `${CACHE_PREFIX}shell-v22`;
-const STATIC_CACHE = `${CACHE_PREFIX}static-v22`;
+const SHELL_CACHE = `${CACHE_PREFIX}shell-v23`;
+const STATIC_CACHE = `${CACHE_PREFIX}static-v24`;
 const FIELD_SYNC_TAG = "field-entry-sync";
 importScripts("/js/field-entry-store.js");
 const OFFLINE_URL = "/field/offline.html";
@@ -111,7 +111,7 @@ const submitQueuedDraft = async draft => {
     return false;
   }
 
-  if (draft.hasPhoto) {
+  if (draft.hasPhoto && !result.deleted) {
     if (!result.mediaId) {
       await notifyFieldClients({ type: "FIELD_SYNC_BLOCKED", message: "An entry was saved, but its photo record is missing." });
       return false;

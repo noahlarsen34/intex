@@ -22,10 +22,13 @@
           <a href="<%= url %>"<%# Show this block when url === editorUrl. %><% if (url === editorUrl) { %> aria-current="page"<% } %>><%= page.title %></a>
         <% } %>
       </nav>
-      <div class="admin-title"><div><h1><%= pageTitle %></h1><p>Edit the page’s text and preview saved changes before publishing.</p></div></div>
-      <%# Show this block when saved. %><% if (saved) { %><p role="status"><%= { draft: 'Draft saved.', published: 'Page published.', restored: 'Version restored as a draft.' }[saved] %></p><% } %>
+      <div class="admin-title"><div><h1><%= pageTitle %></h1><p>Edit the page’s content and preview saved changes before publishing.</p></div></div>
+      <% if (saved) { %><p role="status"><%= { draft: 'Draft saved.', published: 'Page published.', restored: 'Version restored as a draft.' }[saved] %></p><% } %>
       <div class="about-editor-toolbar">
         <a href="<%= editorUrl %>/preview">Preview saved version</a>
+        <% if (editorUrl.endsWith('/business-detail')) { %><a href="<%= editorUrl %>/preview?profile=farming-and-gardens">Preview farming profile</a><% } %>
+        <% if (editorUrl.endsWith('/business-detail')) { %><a href="<%= editorUrl %>/preview?profile=her-project">Preview HER Project profile</a><% } %>
+        <% if (editorUrl.endsWith('/contact')) { %><a href="<%= editorUrl %>/preview?type=university">Preview university form</a><% } %>
         <a href="<%= liveUrl %>">View live page</a>
         <%# Show this block when canEdit && current && current.action !== 'published'. %><% if (canEdit && current && current.action !== 'published') { %>
           <form method="post" action="<%= editorUrl %>" data-confirm-publish>
@@ -35,10 +38,28 @@
           </form>
         <% } %>
       </div>
-      <form class="panel about-editor-fields" method="post" action="<%= editorUrl %>">
+      <form class="panel about-editor-fields" method="post" action="<%= editorUrl %>"<% if (Object.keys(photoSlots).length) { %> enctype="multipart/form-data"<% } %>>
         <input type="hidden" name="token" value="<%= token %>">
         <input type="hidden" name="version" value="<%= current?.version_id ?? 0 %>">
-        <%# Render this block for each item selected by const [key, [label, , limit]] of Object.entries(fields). %><% for (const [key, [label, , limit]] of Object.entries(fields)) { %>
+        <% if (Object.keys(photoSlots).length) { %>
+          <fieldset class="content-photo-fields">
+            <legend>Page photos</legend>
+            <label for="photo-slot">Photo to replace</label>
+            <select id="photo-slot" name="photoSlot">
+              <% for (const [slot, [label]] of Object.entries(photoSlots)) { %>
+                <option value="<%= slot %>" data-src="<%= photos[slot] %>"><%= label %></option>
+              <% } %>
+            </select>
+            <img id="slot-preview" src="<%= Object.values(photos)[0] %>" alt="Current saved photo">
+            <% if (canEdit) { %>
+              <label for="content-photo">Replacement photo (optional)</label>
+              <input id="content-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help">
+              <small id="photo-help">Choose a JPEG, PNG, or WebP. Save the draft to preview it in the page.</small>
+              <p id="photo-error" role="alert" hidden></p>
+            <% } %>
+          </fieldset>
+        <% } %>
+        <% for (const [key, [label, , limit]] of Object.entries(fields)) { %>
           <label for="about-<%= key %>"><%= label %></label>
           <textarea id="about-<%= key %>" name="<%= key %>" maxlength="<%= limit %>" rows="<%= key === 'heading' ? 1 : 3 %>" required<%# Show this block when !canEdit. %><% if (!canEdit) { %> readonly<% } %>><%= content[key] %></textarea>
         <% } %>

@@ -3,8 +3,8 @@
 <% const footerPhoneOne = typeof footerData.officePhoneOne === 'string' ? footerData.officePhoneOne : ''; %>
 <% const footerPhoneTwo = typeof footerData.officePhoneTwo === 'string' ? footerData.officePhoneTwo : ''; %>
 <footer class="site-footer">
-  <%# Show this block when showFooterTransparency. %><% if (showFooterTransparency) { %>
-  <div class="site-footer-image">
+  <% if (showFooterTransparency) { %>
+  <div class="site-footer-image" style="--footer-photo:url('<%= photos.footer %>')">
     <section class="site-footer-accountability" aria-labelledby="site-footer-accountability-title">
       <div class="site-footer-accountability-copy">
         <p class="eyebrow green"><%= footerData.transparency %></p>
@@ -44,13 +44,13 @@
         <a href="/contact"><%= footerData.sendUsAMessage %></a>
       </section>
       <nav class="site-footer-nav" aria-label="Footer navigation">
-        <a href="/about">Our Story</a>
-        <a href="/our-work">Projects</a>
+        <a href="/about"><%= chrome.story %></a>
+        <a href="/our-work"><%= chrome.projects %></a>
         <a href="/accountability"><%= chrome.impact %></a>
-        <a href="/our-businesses">Businesses Created</a>
-        <a href="/projects-map">Impact Map</a>
+        <a href="/our-businesses"><%= chrome.businesses %></a>
+        <a href="/projects-map"><%= chrome.map %></a>
         <a href="/university-projects"><%= footerData.universityProjects %></a>
-        <a href="/contact">Contact</a>
+        <a href="/contact"><%= chrome.contact %></a>
         <a href="/privacy"><%= footerData.privacyPolicy %></a>
         <a href="/admin"><%= footerData.staffSignIn %></a>
         <a href="/field"><%= footerData.fieldApp %></a>

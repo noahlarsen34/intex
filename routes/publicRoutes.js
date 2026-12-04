@@ -8,7 +8,8 @@ const { loadOperationalSettings, renderEmailTemplate, appendSignature } = requir
 const { publicConsentScope, servePhoto } = require("./fieldPhoto");
 
 const router = express.Router();
-// Handles GET /field-media/:mediaId through this router.
+router.get("/site-photos/:pageKey/:slot/:digest", require("./contentPhotos").photoHandler(publishedContent));
+
 router.get("/field-media/:mediaId", async (req, res) => {
   const db = req.app.locals.db;
   const mediaId = /^\d{1,10}$/.test(req.params.mediaId) ? Number(req.params.mediaId) : 0;
@@ -46,37 +47,7 @@ router.get("/project-photo/:photoId", async (req, res) => {
   }
 });
 
-const businessProfiles = {
-  "cafe-and-shave-ice": {
-    slug: "cafe-and-shave-ice", name: "Café and shave ice shop", category: "SR&C pilot business",
-    heroImage: "/images/business-class.jpg",
-    status: "In development", location: "Site under consideration",
-    summary: "A women-led café and shave ice shop intended to create local jobs and practical experience in food service and business operations.",
-    description: "SR&C’s women’s team is exploring a café and shave ice shop as a pilot business. The concept is being developed to provide meaningful work and hands-on experience that can help employees build skills for future self-employment or business ownership if they choose.",
-    progress: ["A location outside the hotels is being explored.", "Rent quotes and a financial forecast are in progress."],
-    jobsCreated: "Not yet reported", employees: "Not yet reported", launched: "Not yet launched",
-    imageLabel: "Café and shave ice shop images will be added when approved project photos are available."
-  },
-  "farming-and-gardens": {
-    slug: "farming-and-gardens", name: "Farming and gardens", category: "SR&C pilot business",
-    heroImage: "/images/home/business.webp",
-    status: "In development", location: "Location not yet published",
-    summary: "A potential local enterprise producing poultry, pigs, and crops for nearby markets while building practical agricultural and business skills.",
-    description: "SR&C is developing a farming and gardens pilot that could produce chickens, pigs, and crops for local markets. The project notes identify strong poultry demand; the business model and implementation plans are still being worked through.",
-    progress: ["Potential products include poultry, pigs, and crops.", "Market demand and feasibility are being considered."],
-    jobsCreated: "Not yet reported", employees: "Not yet reported", launched: "Not yet launched",
-    imageLabel: "Farming and gardens images will be added when approved project photos are available."
-  },
-  "her-project": {
-    slug: "her-project", name: "HER Project collaboration", category: "Potential partner collaboration",
-    status: "Exploratory", location: "Makira Province (proposed)",
-    summary: "A possible collaboration with World Vision pairing reusable pad production and sales with menstrual health education for girls.",
-    description: "SR&C has explored a possible collaboration with World Vision’s HER Project in Makira Province. The concept would combine reusable pad production and sales with menstrual health education for girls. This is a potential partnership and has not been confirmed as an active SR&C business.",
-    progress: ["A partnership concept has been discussed.", "The collaboration and implementation details remain unconfirmed."],
-    jobsCreated: "Not yet reported", employees: "Not yet reported", launched: "Not confirmed",
-    imageLabel: "HER Project collaboration images will be added if the partnership proceeds and approved photos become available."
-  }
-};
+const businessProfiles = require("./businessProfiles");
 // Shared public templates use this route to mark the current navigation item.
 router.use((req, res, next) => {
   res.locals.currentPath = req.path;
@@ -126,12 +97,21 @@ router.get("/impact/projects/:id", async (req, res, next) => {
 router.get("/", renderPublic("home"));
 // Handles GET /about through this router.
 router.get("/about", renderPublic("about"));
-// Handles GET /our-work through this router.
-router.get("/our-work", async (req, res, next) => {
+router.get("/our-work", workPage);
+async function workPage(req, res, next) {
   const db = req.app.locals.db;
   let workProjects = [];
   if (db) {
     try {
+      const latestPublicPhoto = db("media_consent as m")
+        .join("field_entries as e", "e.entry_id", "m.entry_id")
+        .whereColumn("e.project_id", "p.project_id")
+        .where({ "e.review_status": "approved", "m.consent_given": true, "m.consent_scope": publicConsentScope })
+        .whereNull("m.withdrawn_at")
+        .where(q => q.whereNotNull("m.storage_key").orWhere("m.file_url", "like", "data:image/%"))
+        .select("m.media_id")
+        .orderBy("e.entry_date", "desc").orderBy("e.entry_id", "desc").orderBy("m.media_num")
+        .limit(1).as("field_photo_id");
       workProjects = await db("projects_businesses as p")
         .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
         .leftJoin("project_hubs as h", "h.hub_id", "p.hub_id")
@@ -140,7 +120,7 @@ router.get("/our-work", async (req, res, next) => {
         .whereNotNull("p.project_public_description")
         .select("p.project_id", "p.project_name", "p.project_public_description as description", "p.project_public_status as status", "pil.pillar_name",
           db.raw("COALESCE(h.location_name, p.project_location_name) AS location"),
-          db.raw("COALESCE(h.area, p.project_area) AS area"))
+          db.raw("COALESCE(h.area, p.project_area) AS area"), latestPublicPhoto)
         .orderBy("p.project_name");
       workProjects = workProjects.map(project => {
         const projectText = `${project.project_name} ${project.description || ""}`.toLocaleLowerCase();
@@ -155,9 +135,9 @@ router.get("/our-work", async (req, res, next) => {
     }
   }
   return renderPublic("work-index", { pillars, workProjects })(req, res, next);
-});
-// Handles GET /our-businesses through this router.
-router.get("/our-businesses", async (req, res, next) => {
+}
+router.get("/our-businesses", businessesPage);
+async function businessesPage(req, res, next) {
   try {
     const projects = await req.app.locals.db("projects_businesses as p")
       .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
@@ -177,8 +157,7 @@ router.get("/our-businesses", async (req, res, next) => {
     }));
     return renderPublic("businesses-index", { businesses })(req, res, next);
   } catch (error) { return next(error); }
-});
-// Handles GET /our-businesses/:slug through this router.
+}
 router.get("/our-businesses/:slug", (req, res) => {
   const business = businessProfiles[req.params.slug];
   if (!business) return res.status(404).render("public/not-found", { title: "Business not found" });
@@ -283,7 +262,8 @@ async function getPublishedProjectSites(db) {
   return result.map(site => ({ ...site, site_id: Number(site.site_id), project_id: Number(site.project_id), latitude: Number(site.latitude), longitude: Number(site.longitude) }));
 }
 
-router.get(["/impact-map", "/projects-map"], async (req, res, next) => {
+router.get(["/impact-map", "/projects-map"], mapPage);
+async function mapPage(req, res, next) {
   let mapProjects = [];
   let mapSites = [];
   let mapDataState = "ready";
@@ -337,9 +317,9 @@ router.get(["/impact-map", "/projects-map"], async (req, res, next) => {
     googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || "",
     googleMapsMapId: process.env.GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID"
   })(req, res);
-});
-// Handles GET /accountability through this router.
-router.get("/accountability", async (req, res, next) => {
+}
+router.get("/accountability", accountabilityPage);
+async function accountabilityPage(req, res, next) {
   const db = req.app.locals.db;
   let publicMetrics = { projects: 0, reports: 0, peopleServed: 0, hoursWorked: 0, lastUpdated: null, available: false };
   if (db) {
@@ -369,8 +349,7 @@ router.get("/accountability", async (req, res, next) => {
     publicMetrics,
     requestSubmitted: req.query.request === "submitted"
   })(req, res, next);
-});
-// Handles POST /accountability/document-requests through this router.
+}
 router.post("/accountability/document-requests", async (req, res, next) => {
   const db = req.app.locals.db;
   const name = String(req.body.name || "").trim().slice(0, 160);
@@ -405,7 +384,7 @@ router.get("/get-involved", (req, res) => {
   })(req, res);
 });
 const projectBriefs = [
-  { id: "SRCA-UNI-01", title: "Offline-First Field Data Sync & Compression Optimization", pillars: ["Job Creation", "Education"], status: "Open", disciplines: "Information Systems, Computer Science", timeline: "1 Semester", problem: "Field teams often work with intermittent connectivity, making timely and reliable data synchronization difficult. SRCA needs a lightweight approach that preserves accurate records while reducing data use.", deliverables: ["Assess current field data and connectivity workflows", "Prototype and document an offline-first sync and compression approach", "Recommend a small pilot with privacy and reliability measures"] },
+  { id: "SRCA-UNI-01", title: "Offline-First Field Data Sync & Compression Optimization", pillars: ["Job Creation", "Education"], status: "Open", disciplines: "Information Systems, Computer Science", timeline: "1 Semester", problem: "Field teams often work with intermittent connectivity, making timely and reliable data synchronization difficult. SR&C needs a lightweight approach that preserves accurate records while reducing data use.", deliverables: ["Assess current field data and connectivity workflows", "Prototype and document an offline-first sync and compression approach", "Recommend a small pilot with privacy and reliability measures"] },
   { id: "SRCA-UNI-02", title: "Solar-Powered Village Water Filtration Monitoring System", pillars: ["Basic Human Needs"], status: "Open", disciplines: "Civil or Mechanical Engineering, Environmental Science", timeline: "1–2 Semesters", problem: "Community water systems need practical ways to track filter condition and basic performance where grid power and connectivity may be limited.", deliverables: ["Define locally maintainable water quality and filter monitoring indicators", "Design a solar-powered monitoring concept and field test plan", "Provide a maintenance guide and bill of materials"] },
   { id: "SRCA-UNI-03", title: "Micro-Enterprise Supply Chain & Coconut Oil Cost-Accounting Model", pillars: ["Job Creation"], status: "Open", disciplines: "Supply Chain, Accounting, Business Analytics", timeline: "1 Semester", problem: "Small producers need clearer visibility into sourcing, production costs, inventory, and pricing to make sound operating decisions.", deliverables: ["Map a representative coconut oil supply chain with local partner input", "Build a simple cost-accounting and inventory model", "Prepare a user guide and practical recommendations"] },
   { id: "SRCA-UNI-04", title: "Bilingual Solomon Islands Pijin & English Digital Literacy Curriculum", pillars: ["Education"], status: "In Progress", disciplines: "Education, Instructional Design, Linguistics", timeline: "1 Semester", problem: "Learners benefit from accessible digital literacy materials that reflect local language, context, and available devices.", deliverables: ["Review learner needs and relevant digital skills", "Develop a bilingual lesson sequence and accessible learning materials", "Create an educator guide and evaluation approach"] }
@@ -558,10 +537,11 @@ router.post("/contact", async (req, res) => {
     console.error("Inquiry triage feedback unavailable:", correctionResult.reason?.code || correctionResult.reason?.name || "unknown");
   }
   try {
+    // Send validated form selections and the message without contact_details.
     triage = await classifyInquiry({
       message, selectedType: inquiryTypes[typeKey], selectedPillars: pillars.map(value => pillarNames[value]),
       supportTypes: supportTypes.map(value => supportNames[value]), givingRange: needsGivingRange ? givingRange : "",
-      universityProgram: typeKey === "university" ? universityProgram : "", owners: ownerCandidates, corrections
+      owners: ownerCandidates, corrections
     });
   } catch (error) {
     console.error("Gemini inquiry triage unavailable:", error.status || error.code || error.name);
@@ -640,7 +620,19 @@ router.post("/contact", async (req, res) => {
 router.get("/privacy", renderPublic("privacy"));
 
 module.exports = router;
-module.exports.contentPreviewLocals = {
-  "business-detail": { business: businessProfiles["cafe-and-shave-ice"] },
-  universities: universityLandingLocals
+// The editor uses the live page handlers so its preview includes the same
+// published projects, metrics, briefs, and map settings as the public page.
+module.exports.contentPreviewHandlers = {
+  "work-index": workPage,
+  "businesses-index": businessesPage,
+  "impact-map": mapPage,
+  impact: accountabilityPage,
+  "business-detail": (req, res) => renderPublic("business-detail", {
+    business: (Object.hasOwn(businessProfiles, req.query.profile) && businessProfiles[req.query.profile]) || businessProfiles["cafe-and-shave-ice"]
+  })(req, res),
+  universities: renderPublic("universities", universityLandingLocals),
+  contact: (req, res) => renderPublic("contact", {
+    selectedType: inquiryTypes.includes(req.query.type) ? req.query.type : "donor", showForm: true,
+    sourcePage: "/get-involved", openUniversityBriefs: projectBriefs.filter(brief => brief.status === "Open"), selectedBrief: null
+  })(req, res)
 };

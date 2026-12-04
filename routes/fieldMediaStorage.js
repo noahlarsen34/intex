@@ -12,6 +12,7 @@ let s3Client;
 // Normalizes a photo key for the configured storage backend.
 function canonicalKey(key) {
   const value = String(key || "");
+  if (/^field-photos\/site-content\/[a-f0-9]{64}\.jpg$/.test(value)) return value;
   const projectMatch = /^project-photos\/(\d+)\.jpg$/.exec(value);
   if (projectMatch) return mode === "s3" ? value : `project-photos/${projectMatch[1]}.jpg`;
   const match = /^(?:field-photos\/)?(\d+)\.jpg$/.exec(value);

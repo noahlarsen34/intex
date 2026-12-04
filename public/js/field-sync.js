@@ -152,7 +152,7 @@
     });
     const saved = await parseApiResponse(response);
 
-    if (hasPhoto) {
+    if (hasPhoto && !saved.deleted) {
       if (!saved.mediaId) throw new Error("The entry was saved, but its photo consent record is missing. It will retry safely.");
       const localPhoto = await draftsApi.getPhoto(draft.id);
       if (!localPhoto?.blob) throw new Error("The entry was saved, but its photo is missing from this device. The draft was kept.");

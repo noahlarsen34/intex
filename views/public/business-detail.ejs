@@ -3,15 +3,15 @@
 <%- include('../partials/content-preview') %>
 <div class="business-detail-page">
   <header class="business-profile-hero <%= business.heroImage ? 'work-page work-intro' : 'public-photo-hero' %>">
-    <%# Show this block when business.heroImage. %><% if (business.heroImage) { %>
-      <div class="work-hero-image-clip"><img class="work-hero-image landing-hero-image" src="<%= business.heroImage %>" alt="" fetchpriority="high"></div>
+    <% if (business.heroImage) { %>
+      <div class="work-hero-image-clip"><img class="work-hero-image landing-hero-image" src="<%= photos[business.slug] %>" alt="" fetchpriority="high"></div>
     <% } %>
     <div class="<%= business.heroImage ? 'work-wrap' : 'public-photo-copy' %>">
-      <a class="businesses-back-link" href="/our-businesses">All businesses and pilots</a>
+      <a class="businesses-back-link" href="/our-businesses"><%= content.backLink %></a>
       <span class="eyebrow"><%= business.category %></span>
       <span class="business-status"><%= business.status %></span>
       <h1><%= business.name %></h1>
-      <p class="work-lead"><%= business.summary %></p>
+      <p class="work-lead"><%= content[business.slug + '-summary'] ?? business.summary %></p>
     </div>
   </header>
 
@@ -24,10 +24,11 @@
   <section class="business-detail-content">
     <div class="business-description">
       <span class="eyebrow">About this <%= business.category === 'Potential partner collaboration' ? 'concept' : 'pilot' %></span>
-      <h2>Building work experience and opportunity.</h2>
-      <p><%= business.description %></p>
-      <h3>Progress so far</h3>
-      <ul><%# Render this block for each item in business.progress. %><% business.progress.forEach((item) => { %><li><%= item %></li><% }) %></ul>
+      <h2><%= content.detailsHeading %></h2>
+      <p><%= content[business.slug + '-description'] ?? business.description %></p>
+      <h3><%= content.progressHeading %></h3>
+      <% const progress = content[business.slug + '-progress']; %>
+      <ul><% (progress ? progress.split(/\r?\n/).map(item => item.trim()).filter(Boolean) : business.progress).forEach((item) => { %><li><%= item %></li><% }) %></ul>
     </div>
     <aside class="business-facts">
       <span class="eyebrow">At a glance</span>
@@ -37,12 +38,12 @@
         <div><dt>Location</dt><dd><%= business.location %></dd></div>
         <div><dt>Jobs created</dt><dd><%= business.jobsCreated %></dd></div>
       </dl>
-      <p>Project-specific figures will be published when they are confirmed.</p>
+      <p><%= content.figuresNote %></p>
     </aside>
   </section>
 
   <section class="business-gallery" aria-labelledby="business-gallery-title">
-    <div class="business-gallery-heading"><span class="eyebrow">In pictures</span><h2 id="business-gallery-title">The work as it develops</h2><p><%= business.imageLabel %></p></div>
+    <div class="business-gallery-heading"><span class="eyebrow">In pictures</span><h2 id="business-gallery-title"><%= content.galleryHeading %></h2><p><%= content[business.slug + '-gallery'] ?? business.imageLabel %></p></div>
     <div class="business-gallery-grid">
       <div class="business-gallery-slot" role="img" aria-label="Approved project image slot one"><span>Photo 01</span></div>
       <div class="business-gallery-slot" role="img" aria-label="Approved project image slot two"><span>Photo 02</span></div>

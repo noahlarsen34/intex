@@ -71,13 +71,22 @@ app.get("/admin", async (req, res) => {
   let fieldCounts = null, recentSubmissions = [], unassignedNewInquiries = null, documentRequests = [];
 
   try {
-    projects = await db("field_project_assignments as a")
+    const fieldProjects = await db("field_project_assignments as a")
       .join("projects_businesses as p", "p.project_id", "a.project_id")
       .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
       .where({ "a.user_id": staffId })
       .whereNull("a.unassigned_at")
       .select("p.project_id", "p.project_name", "pil.pillar_name")
       .orderBy("p.project_name");
+    const officeProjects = await db("project_office_assignments as a")
+      .join("projects_businesses as p", "p.project_id", "a.project_id")
+      .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
+      .where({ "a.user_id": staffId })
+      .whereNull("a.unassigned_at")
+      .select("p.project_id", "p.project_name", "pil.pillar_name")
+      .orderBy("p.project_name");
+    projects = [...new Map([...fieldProjects, ...officeProjects].map(project => [project.project_id, project])).values()]
+      .sort((a, b) => a.project_name.localeCompare(b.project_name));
   } catch (error) {
     projectListError = "Project assignments are currently unavailable.";
     console.error("Admin assigned project query failed:", error.code || error.name);

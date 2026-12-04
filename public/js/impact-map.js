@@ -110,6 +110,19 @@
     });
   });
 
+  const requestedProjectId = new URLSearchParams(window.location.search).get("projectId")
+    || new URLSearchParams(window.location.search).get("project");
+  const requestedProject = requestedProjectId ? projectById.get(requestedProjectId) : null;
+  if (requestedProject) {
+    const requestedCard = cards.find(card => card.dataset.projectId === String(requestedProject.project_id));
+    if (requestedCard) {
+      locationFilter.value = requestedCard.dataset.location;
+      projectTypeFilter.value = requestedCard.dataset.projectType;
+      applyFilters();
+      selectProject(requestedProject);
+    }
+  }
+
   const emptyMapMessage = !projects.length
     ? mapElement.dataset.dataState === "database-migration-needed"
       ? "The project map schema is incomplete. Apply any pending migrations from database/sql/migrations/ and database/sql/add-public-impact-map.sql, then refresh."
@@ -196,6 +209,7 @@
         map.setZoom(7);
       }
       applyFilters();
+      if (requestedProject) selectProject(requestedProject);
       if (emptyMapMessage) showMapStatus(emptyMapMessage);
       else statusElement.hidden = true;
     } catch (_error) {
