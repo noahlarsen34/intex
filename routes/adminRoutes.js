@@ -439,36 +439,6 @@ router.post("/projects/:projectId/sites", requireAdmin, async (req, res) => {
   }
 });
 
-router.get("/inquiries", async (req, res) => {
-  const filters = { type: String(req.query.type || ""), status: String(req.query.status || ""), pillar: String(req.query.pillar || ""), assigned: String(req.query.assigned || "") };
-  let rows = [], owners = [];
-  const db = req.app.locals.db;
-  if (db) try {
-    const q = db("inquiries as i").join("contacts as c", "c.contact_id", "i.contact_id").leftJoin("users as u", "u.user_id", "i.assigned_owner_id")
-      .select("i.inquiry_id", "i.inquiry_type", "i.inquiry_status", "i.message", "i.submitted_at", "c.contact_first", "c.contact_last", "c.contact_email", "c.organization", "c.country_state", db.raw("concat_ws(' ', u.first_name, u.last_name) as assigned_name")).orderBy("i.submitted_at", "desc");
-    if (["Donor", "Funder", "University", "Business", "Volunteer/Mentor", "Other"].includes(filters.type)) q.where("i.inquiry_type", filters.type);
-    if (["Pending", "Contacted", "In conversation", "Partner/Donor", "Closed"].includes(filters.status)) q.where("i.inquiry_status", filters.status);
-    if (filters.assigned === "unassigned") q.whereNull("i.assigned_owner_id"); else if (/^\d+$/.test(filters.assigned)) q.where("i.assigned_owner_id", Number(filters.assigned));
-    if (["Education", "Basic Human Needs", "Job Creation"].includes(filters.pillar)) {
-      q.whereExists(function () {
-        this.select(db.raw("1")).from("inquiry_pillars as ip").join("pillars as p", "p.pillar_id", "ip.pillar_id")
-          .whereRaw("ip.inquiry_id = i.inquiry_id").where("p.pillar_name", filters.pillar);
-      });
-    }
-    rows = await q; owners = await db("users").where("is_active", true).select("user_id", "first_name", "last_name");
-    for (const row of rows) {
-      row.pillars = (await db("inquiry_pillars as ip").join("pillars as p", "p.pillar_id", "ip.pillar_id").where("ip.inquiry_id", row.inquiry_id).pluck("p.pillar_name")).join(", ");
-      const submitted = new Date(row.submitted_at);
-      let businessDays = 0;
-      for (let day = new Date(submitted); day < new Date(); day.setDate(day.getDate() + 1)) {
-        if (day.getDay() !== 0 && day.getDay() !== 6) businessDays++;
-      }
-      row.overdue = row.inquiry_status === "Pending" && businessDays >= 5;
-    }
-  } catch (error) { console.error("Inquiry list unavailable:", error.code || error.name); }
-  res.render("admin/inquiries", { title: "Inquiry Requests", filters, rows, owners });
-});
-
 const reportProjects = async (db, filters) => {
   let q = db("projects_businesses as p").join("pillars as pil", "pil.pillar_id", "p.pillar_id")
     .leftJoin("field_entries as e", function () { this.on("e.project_id", "p.project_id").andOn("e.review_status", db.raw("?", ["approved"])); })

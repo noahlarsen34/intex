@@ -63,8 +63,10 @@ CREATE TABLE contacts (
 );
 
 CREATE TABLE inquiries (
+    submitted_contact JSONB,
     inquiry_id SERIAL PRIMARY KEY,
     contact_id INT NOT NULL REFERENCES contacts(contact_id) ON DELETE CASCADE,
+    contact_details JSONB,
     assigned_owner_id INT REFERENCES users(user_id) ON DELETE SET NULL,
     inquiry_type VARCHAR(30) NOT NULL CHECK (
         inquiry_type IN ('Donor', 'Funder', 'University', 'Business', 'Volunteer/Mentor', 'Other')

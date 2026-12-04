@@ -31,7 +31,7 @@
         <% for (const owner of owners) { %><option value="<%= owner.user_id %>" <%= filters.assigned === String(owner.user_id) ? 'selected' : '' %>><%= owner.first_name %> <%= owner.last_name %></option><% } %>
       </select></label>
       <label>Queue<select name="needs"><option value="">All records</option><option value="attention" <%= filters.needs === 'attention' ? 'selected' : '' %>>Needs attention</option></select></label>
-      <label>AI review<select name="review"><option value="">All reviews</option><option value="pending" <%= filters.review === 'pending' ? 'selected' : '' %>>Pending approval</option><option value="approved" <%= filters.review === 'approved' ? 'selected' : '' %>>Approved</option></select></label>
+      <label>AI review<select name="review"><option value="">All reviews</option><option value="pending" <%= filters.review === 'pending' ? 'selected' : '' %>>Pending approval</option><option value="approved" <%= filters.review === 'approved' ? 'selected' : '' %>>Approved</option><option value="rejected" <%= filters.review === 'rejected' ? 'selected' : '' %>>Rejected</option></select></label>
       <label>University brief<select name="brief"><option value="">All briefs</option>
         <% for (const brief of universityBriefs) { %><option value="<%= brief.id %>" <%= filters.brief === brief.id ? 'selected' : '' %>><%= brief.id %> · <%= brief.title %></option><% } %>
       </select></label>
@@ -57,7 +57,7 @@
             </td>
             <td><%= row.assigned_name || 'Unassigned' %></td>
             <td><%= new Date(row.submitted_at).toLocaleDateString('en-GB', { timeZone: 'Pacific/Guadalcanal' }) %></td>
-            <td class="crm-row-actions"><% if (canEdit) { %><a class="crm-button" href="<%= base %>/<%= row.inquiry_id %>/email">Email contact</a><% } else { %><span>View only</span><% } %></td>
+            <td class="crm-row-actions"><% if (canEdit && row.triage_review_status === 'approved') { %><a class="crm-button" href="<%= base %>/<%= row.inquiry_id %>/email">Email contact</a><% } else { %><a href="<%= base %>/<%= row.inquiry_id %>"><%= isAdmin && row.triage_review_status === 'pending' ? 'Review inquiry' : 'View inquiry' %></a><% } %></td>
           </tr>
         <% } %>
       </tbody>

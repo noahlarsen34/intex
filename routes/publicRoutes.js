@@ -2,6 +2,7 @@ const express = require("express");
 const { pages, renderPublic, publishedContent, pageLocals: { pillars, inquiryTypes } } = require("./aboutContent");
 const fieldMediaStorage = require("./fieldMediaStorage");
 const { classifyInquiry } = require("./inquiryTriage");
+const { findOrCreateContact, givingRanges } = require("./inquiryContacts");
 const projectBriefLabels = require("./universityBriefs");
 const { loadOperationalSettings, renderEmailTemplate, appendSignature } = require("./operationalSettings");
 const { publicConsentScope, servePhoto } = require("./fieldPhoto");
@@ -388,7 +389,7 @@ router.get("/get-involved", (req, res) => {
   const openUniversityBriefs = projectBriefs.filter(brief => brief.status === "Open");
   const selectedBrief = selectedType === "university" ? openUniversityBriefs.find(brief => brief.id === requestedBrief) || null : null;
   const showForm = (req.query.step === "form" || Boolean(selectedBrief)) && Boolean(selectedType);
-  if (!showForm) return renderPublic("get-involved")(req, res);
+  if (!showForm) return renderPublic("get-involved", { submitted: req.query.submitted === "1" })(req, res);
   return renderPublic("contact", {
     inquiryTypes, selectedType, showForm, sourcePage: "/get-involved", selectedBrief, openUniversityBriefs,
     submitted: req.query.submitted === "1", formError: ""
@@ -488,7 +489,6 @@ router.post("/contact", async (req, res) => {
   const selectedBrief = typeKey === "university" ? openUniversityBriefs.find(brief => brief.id === requestedBriefId) || null : null;
   const consent = body.consent_to_contact === "on";
   const newsletterOptIn = body.newsletter_opt_in === "on";
-  const allowedGivingRanges = ["Under 500", "500–999", "1,000–4,999", "5,000–9,999", "10,000 or more", "Prefer not to say"];
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const validPillars = pillars.length > 0 && pillars.every(value => Object.hasOwn(pillarNames, value));
   const validSupport = supportTypes.length > 0 && supportTypes.every(value => Object.hasOwn(supportNames, value));
@@ -502,7 +502,7 @@ router.post("/contact", async (req, res) => {
         ? "Please provide both your organization and role."
         : !validPillars || !validSupport
           ? "Choose at least one valid pillar and one type of support."
-          : needsGivingRange && !allowedGivingRanges.includes(givingRange)
+          : needsGivingRange && !givingRanges.includes(givingRange)
             ? "Choose a valid giving range when selecting funding."
             : typeKey === "university" && (!universityName || !universityProgram)
               ? "Please enter your university and program."
@@ -567,14 +567,9 @@ router.post("/contact", async (req, res) => {
         organization: organization || null, org_role: role || null,
         country_state: countryState, newsletter_opt_in: newsletterOptIn
       };
-      let contact = await trx("contacts").whereRaw("lower(contact_email) = ?", [email]).orderBy("contact_id").first("contact_id");
-      if (!contact) {
-        [contact] = await trx("contacts").insert(contactFields)
-          .onConflict("contact_email").ignore().returning("contact_id");
-        contact ??= await trx("contacts").where("contact_email", email).first("contact_id");
-      }
+      const contactId = await findOrCreateContact(trx, contactFields);
       const [inquiry] = await trx("inquiries").insert({
-        contact_id: contact.contact_id, inquiry_type: inquiryTypes[typeKey],
+        contact_id: contactId, contact_details: contactFields, inquiry_type: inquiryTypes[typeKey],
         triage_pillar: triage?.pillar || pillarNames[pillars[0]],
         triage_value: triage?.value || "Unsure", triage_spam: triage?.spam ?? false,
         ai_triage_status: triage ? "completed" : "unavailable",
@@ -620,7 +615,7 @@ router.post("/contact", async (req, res) => {
         console.error("Public inquiry acknowledgement history could not be saved:", logError.code || logError.name);
       }
     }
-    return res.redirect(303, "/contact?submitted=1");
+    return res.redirect(303, "/get-involved?submitted=1");
   } catch (error) {
     console.error("Inquiry submission failed:", error.code || error.name);
     return renderError(503, "We couldn’t save your inquiry just now. Please try again later.");

@@ -1,5 +1,6 @@
 const { SESv2Client, SendEmailCommand } = require("@aws-sdk/client-sesv2");
 const { setTimeout: delay } = require("node:timers/promises");
+const { renderCrmEmail } = require("./crmEmailTemplate");
 
 let client;
 let sandboxQueue = Promise.resolve();
@@ -37,7 +38,13 @@ async function send(from, to, subject, message) {
     const { MessageId } = await client.send(new SendEmailCommand({
       FromEmailAddress: from,
       Destination: { ToAddresses: [to] },
-      Content: { Simple: { Subject: { Data: subject }, Body: { Text: { Data: message } } } }
+      Content: { Simple: {
+        Subject: { Data: subject, Charset: "UTF-8" },
+        Body: {
+          Text: { Data: message, Charset: "UTF-8" },
+          Html: { Data: renderCrmEmail(subject, message), Charset: "UTF-8" }
+        }
+      } }
     }), { abortSignal: AbortSignal.timeout(4000) });
     console.info("CRM email accepted by SES:", { messageId: MessageId });
     return true;

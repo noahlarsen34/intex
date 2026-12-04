@@ -401,7 +401,12 @@ CREATE TABLE IF NOT EXISTS accountability_document_requests (
 CREATE INDEX IF NOT EXISTS accountability_document_requests_submitted_idx
     ON accountability_document_requests (submitted_at DESC);
 
+-- add-inquiry-submitted-contact.sql
+ALTER TABLE public.inquiries ADD COLUMN IF NOT EXISTS submitted_contact JSONB;
+
 -- migrations/008_inquiry_contact_details.sql
+-- Store the contact details supplied for each inquiry, including repeat email addresses.
+-- Older inquiries continue to read the linked contact until their details are edited.
 ALTER TABLE public.inquiries ADD COLUMN IF NOT EXISTS contact_details JSONB;
 ALTER TABLE public.inquiries DROP CONSTRAINT IF EXISTS inquiries_inquiry_status_check;
 UPDATE public.inquiries AS i

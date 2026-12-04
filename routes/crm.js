@@ -4,14 +4,15 @@ const { randomBytes } = require("node:crypto");
 const { sendCrmEmail, sendCrmEmailWithAttachments } = require("./crmEmail");
 const { day, isResponseOverdue } = require("./crmResponseDeadline");
 const universityBriefs = require("./universityBriefs");
+const { findOrCreateContact, givingRanges } = require("./inquiryContacts");
 const { loadOperationalSettings, renderEmailTemplate, appendSignature } = require("./operationalSettings");
 
 const types = ["Donor", "Funder", "University", "Business", "Volunteer/Mentor", "Other"];
-const inquiryTypes = ["Donor", "Funder", "University", "Business", "Volunteer/Mentor", "Other"];
 const statuses = ["Pending", "Contacted", "In conversation", "Partner/Donor", "Closed"];
 const supportTypes = ["Funding", "Student projects", "Mentoring", "Expertise", "In-kind"];
 const triagePillars = ["Education", "Basic Human Needs", "Job Creation"];
 const triageValues = ["Low", "Medium", "High", "Very high", "Unsure"];
+const reviewStatuses = ["pending", "approved", "rejected"];
 const base = "/admin/inquiries";
 const text = (value, max) => typeof value === "string" ? value.trim().slice(0, max) : "";
 const id = value => /^\d+$/.test(value || "") && Number(value) <= 2147483647 ? Number(value) : null;
@@ -41,10 +42,12 @@ function owners(db) {
 }
 
 function records(db) {
-  return db("inquiries as i").join("contacts as c", "c.contact_id", "i.contact_id")
+  return db("inquiries as i").join("contacts as linked", "linked.contact_id", "i.contact_id")
+    // Use the linked contact as the baseline for pre-migration records.
+    .joinRaw("cross join lateral jsonb_populate_record(linked, i.contact_details) as c")
     .leftJoin("users as u", "u.user_id", "i.assigned_owner_id")
     .select("i.*", "c.contact_first", "c.contact_last", "c.contact_email", "c.organization",
-      "c.country_state", "c.phone", "c.org_role", db.raw("concat_ws(' ', u.first_name, u.last_name) as assigned_name"),
+      "c.country_state", "c.phone", "c.org_role", "c.newsletter_opt_in", db.raw("concat_ws(' ', u.first_name, u.last_name) as assigned_name"),
       db.raw("to_char(i.follow_up_on, 'YYYY-MM-DD') as follow_up_date"),
       db.raw(`(select string_agg(p.pillar_name, ', ' order by p.pillar_name)
         from inquiry_pillars ip join pillars p using (pillar_id) where ip.inquiry_id = i.inquiry_id) as pillars`));
@@ -71,6 +74,7 @@ const filters = Object.fromEntries(
   ["type", "status", "pillar", "assigned", "q", "needs", "review", "brief"]
     .map(key => [key, text(req.query[key], 150)])
 );
+if (filters.status === "New") filters.status = "Pending"; // Existing dashboard bookmarks.
 
 const query = records(db)
   .orderByRaw("CASE WHEN i.triage_review_status = 'pending' THEN 0 ELSE 1 END")
@@ -78,7 +82,7 @@ const query = records(db)
 
 if (types.includes(filters.type)) query.where("i.inquiry_type", filters.type);
 if (statuses.includes(filters.status)) query.where("i.inquiry_status", filters.status);
-if (["pending", "approved", "rejected"].includes(filters.review)) {
+if (reviewStatuses.includes(filters.review)) {
   query.where("i.triage_review_status", filters.review);
 }
 if (universityBriefs.some(brief => brief.id === filters.brief)) {
@@ -87,10 +91,15 @@ if (universityBriefs.some(brief => brief.id === filters.brief)) {
   if (filters.assigned === "unassigned") query.whereNull("i.assigned_owner_id");
   else if (id(filters.assigned)) query.where("i.assigned_owner_id", id(filters.assigned));
   if (id(filters.pillar)) query.whereExists(db("inquiry_pillars").whereRaw("inquiry_id = i.inquiry_id").where("pillar_id", id(filters.pillar)));
-  if (filters.q) query.whereRaw("position(lower(?) in lower(concat_ws(' ', c.contact_first, c.contact_last, c.contact_email, c.organization))) > 0", [filters.q]);
+  if (filters.q) query.whereRaw(`position(lower(?) in lower(concat_ws(' ',
+    CASE WHEN i.submitted_contact IS NULL THEN c.contact_first ELSE i.submitted_contact->>'contact_first' END,
+    CASE WHEN i.submitted_contact IS NULL THEN c.contact_last ELSE i.submitted_contact->>'contact_last' END,
+    CASE WHEN i.submitted_contact IS NULL THEN c.contact_email ELSE i.submitted_contact->>'contact_email' END,
+    CASE WHEN i.submitted_contact IS NULL THEN c.organization ELSE i.submitted_contact->>'organization' END))) > 0`, [filters.q]);
   const today = day.format(new Date());
   let rows = (await query).map(row => ({
     ...row,
+    ...row.submitted_contact,
     university_brief_title: universityBriefs.find(brief => brief.id === row.university_brief_id)?.title || "",
     overdue: isResponseOverdue(row, operationalSettings.crmResponseSlaDays, today),
     followUpDue: row.inquiry_status !== "Closed" && row.follow_up_date && row.follow_up_date <= today
@@ -106,7 +115,7 @@ if (universityBriefs.some(brief => brief.id === filters.brief)) {
     const data = rows.map(row => [row.contact_first, row.contact_last, row.contact_email, row.organization,
       row.inquiry_type, row.pillars, row.triage_value, row.triage_spam ? "Yes" : "No", row.triage_review_status,
       row.inquiry_status, row.assigned_name, row.submitted_at.toISOString(), row.message]);
-    return res.attachment("src-care-crm.csv").type("text/csv").send([
+    return res.attachment("srca-crm.csv").type("text/csv").send([
       ["First name", "Last name", "Email", "Organization", "Type", "Pillars", "Likely value", "Spam", "Review", "Status", "Owner", "Received", "Message"],
       ...data
     ].map(row => row.map(cell).join(",")).join("\r\n"));
@@ -137,9 +146,8 @@ async function detail(req, res, error, emailValues = {}, submittedValues = {}) {
   const inquiryId = id(req.params.id);
   const row = inquiryId ? await records(db).where("i.inquiry_id", inquiryId).first() : null;
   if (req.params.id && !row) return res.sendStatus(404);
-  const [staff, pillars, selected, support, notes, additional, history, triageOverrides, emails] = await Promise.all([
-    owners(db), db("pillars").orderBy("pillar_name"),
-    row ? db("inquiry_pillars").where("inquiry_id", inquiryId).pluck("pillar_id") : [],
+  const [staff, pillars, support, notes, additional, history, triageOverrides, emails] = await Promise.all([
+    row ? [] : owners(db), row ? [] : db("pillars").orderBy("pillar_name"),
     row ? db("inquiry_support_types").where("inquiry_id", inquiryId).pluck("support_type") : [],
     row ? db("inquiry_notes as n").join("users as u", "u.user_id", "n.note_author_id")
       .where("n.inquiry_id", inquiryId).select("n.*", "u.first_name", "u.last_name").orderBy("n.note_num", "desc") : [],
@@ -154,66 +162,56 @@ async function detail(req, res, error, emailValues = {}, submittedValues = {}) {
       .orderBy("e.email_occurred_at", "desc").orderBy("e.email_id", "desc") : []
   ]);
   const visibleNotes = notes.filter(note => !note.internal_note.startsWith("Email sent to "));
-  if (row) row.university_brief_title = universityBriefs.find(brief => brief.id === row.university_brief_id)?.title || "";
-  const formValues = {
-    first: submittedValues.first ?? row?.contact_first ?? "",
-    last: submittedValues.last ?? row?.contact_last ?? "",
-    email: submittedValues.email ?? row?.contact_email ?? "",
-    phone: submittedValues.phone ?? row?.phone ?? "",
-    organization: submittedValues.organization ?? row?.organization ?? "",
-    org_role: submittedValues.org_role ?? row?.org_role ?? "",
-    location: submittedValues.location ?? row?.country_state ?? "",
-    type: submittedValues.type ?? row?.inquiry_type ?? "Other",
-    status: submittedValues.status ?? row?.inquiry_status ?? "Pending",
-    owner: submittedValues.owner ?? row?.assigned_owner_id ?? "",
-    follow_up_on: submittedValues.follow_up_on ?? row?.follow_up_date ?? "",
-    triage_pillar: submittedValues.triage_pillar ?? row?.triage_pillar ?? "Education",
-    triage_value: submittedValues.triage_value ?? row?.triage_value ?? "Unsure",
-    triage_spam: submittedValues.triage_spam ?? (row?.triage_spam ? "true" : "false"),
-    message: submittedValues.message ?? row?.message ?? "",
-    pillars: submittedValues.pillars ?? selected,
-    support: submittedValues.support ?? support,
-    responded: submittedValues.responded === true
+  const formValues = row ? {
+    triage_pillar: submittedValues.triage_pillar ?? row.triage_pillar ?? "",
+    triage_value: submittedValues.triage_value ?? row.triage_value,
+    triage_spam: submittedValues.triage_spam ?? String(row.triage_spam),
+    triage_review_status: submittedValues.triage_review_status ?? row.triage_review_status
+  } : {
+    first: "", last: "", email: "", phone: "", organization: "", org_role: "", location: "",
+    type: "Other", status: "Pending", owner: "", follow_up_on: "", giving_range: "",
+    university_name: "", university_program: "", university_brief_id: "", triage_pillar: "Education",
+    triage_value: "Unsure", triage_spam: "false", message: "", pillars: [], support: [], responded: false,
+    ...submittedValues
   };
-  res.render("admin/crm-record", { title: row ? `${row.contact_first} ${row.contact_last}` : "Add relationship",
-                                 row,
-  owners: staff,
-  pillars,
-  selected,
-  support,
-  notes: visibleNotes,
-  additional,
-  history,
-  emails,
-  triageOverrides,
-  error,
-  formValues,
-  emailValues: {
-    from: emailValues.from || row?.contact_email || "",
-    to: emailValues.to || process.env.CRM_EMAIL_FROM || "",
-    subject: emailValues.subject || "",
-    message: emailValues.message || ""
-  },
-  triagePillars,
-  triageValues,
-  dateInput: row?.follow_up_date || ""
-});
+  res.render("admin/crm-record", {
+    title: row ? `${row.contact_first} ${row.contact_last}` : "Add relationship",
+    row, owners: staff, pillars, support, notes: visibleNotes, additional, history, emails,
+    triageOverrides, error, formValues, triagePillars, triageValues, givingRanges, universityBriefs, reviewStatuses,
+    emailValues: {
+      from: emailValues.from || row?.contact_email || "",
+      to: emailValues.to || process.env.CRM_EMAIL_FROM || "",
+      subject: emailValues.subject || "",
+      message: emailValues.message || ""
+    }
+  });
 }
 
 router.get("/new", (req, res) => res.locals.canEdit ? detail(req, res) : res.sendStatus(403));
 router.get("/:id", (req, res) => detail(req, res));
 
-async function emailComposer(req, res, error = "", status = 200, values = {}) {
+router.all("/:id/email", async (req, res, next) => {
+  if (!res.locals.canEdit) return res.sendStatus(403);
   const inquiryId = id(req.params.id);
   const row = inquiryId ? await records(req.app.locals.db).where("i.inquiry_id", inquiryId).first() : null;
   if (!row) return res.sendStatus(404);
+  if (row.triage_review_status !== "approved") {
+    return res.status(403).send("An admin must approve the inquiry before you can email this contact.");
+  }
+  res.locals.row = row;
+  next();
+});
+
+async function emailComposer(req, res, error = "", status = 200, values = {}) {
+  const row = res.locals.row;
   const operationalSettings = await loadOperationalSettings(req.app.locals.db);
   const responseTemplates = operationalSettings.crmResponseTemplates || {};
   const template = responseTemplates[row.inquiry_type] || responseTemplates.Other || ["Thank you for contacting SR&C", "Hello {{first}},\n\nThank you for contacting Solomon Rise & Care Association. Our team will review your inquiry and follow up.\n\nWarm regards,"];
-  const first = row.contact_first || "there";
+  const displayContact = row.submitted_contact || row;
+  const first = displayContact.contact_first || "there";
   const fill = value => value.replaceAll("{{first}}", first);
   return res.status(status).render("admin/crm-email", {
-    title: `Email ${row.contact_first} ${row.contact_last}`,
+    title: `Email ${displayContact.contact_first} ${displayContact.contact_last}`,
     row,
     sender: process.env.CRM_EMAIL_FROM || "",
     signature: operationalSettings.crmEmailSignature,
@@ -225,32 +223,33 @@ async function emailComposer(req, res, error = "", status = 200, values = {}) {
   });
 }
 
-router.get("/:id/email", (req, res) => res.locals.canEdit
-  ? emailComposer(req, res)
-  : res.sendStatus(403));
+router.get("/:id/email", (req, res) => emailComposer(req, res));
 
 router.post("/:id/email", async (req, res) => {
-  if (!res.locals.canEdit) return res.sendStatus(403);
-  const inquiryId = id(req.params.id);
+  const row = res.locals.row;
+  const inquiryId = row.inquiry_id;
   const subject = text(req.body.subject, 150);
   const message = text(req.body.message, 10000);
-  if (!inquiryId || !subject || !message) {
+  if (!subject || !message) {
     return emailComposer(req, res, "Enter both a subject and a message.", 422, { subject, message });
   }
   if (!process.env.CRM_EMAIL_FROM) {
-    return emailComposer(req, res, "SR&C email sending is not configured. Ask the administrator to configure the verified CRM sender.", 503, { subject, message });
+    return emailComposer(req, res, "SRCA email sending is not configured. Ask the administrator to configure the verified CRM sender.", 503, { subject, message });
   }
-  const row = await records(req.app.locals.db).where("i.inquiry_id", inquiryId).first();
-  if (!row) return res.sendStatus(404);
   const operationalSettings = await loadOperationalSettings(req.app.locals.db);
   const signedMessage = appendSignature(message, operationalSettings.crmEmailSignature);
-  let sent = await sendCrmEmail(row.contact_email, subject, signedMessage);
-  if (!sent) {
-    return emailComposer(req, res, "The email could not be sent. Check the SR&C email configuration and try again.", 502, { subject, message });
-  }
+  let sent = false;
   try {
-    await req.app.locals.db.transaction(async trx => {
-      if (!await trx("inquiries").where("inquiry_id", inquiryId).forUpdate().first()) return;
+    const status = await req.app.locals.db.transaction(async trx => {
+      const review = await trx("inquiries").where("inquiry_id", inquiryId).forUpdate().first("triage_review_status");
+      if (!review) return 404;
+      if (review.triage_review_status !== "approved") return 403;
+      sent = await sendCrmEmail(row.contact_email, subject, signedMessage);
+      if (!sent) return 502;
+      await trx("inquiries").where("inquiry_id", inquiryId).update({
+        first_response_at: trx.raw("coalesce(first_response_at, current_timestamp)"),
+        inquiry_status: trx.raw("case when inquiry_status = 'Pending' then 'Contacted' else inquiry_status end")
+      });
       await trx("inquiry_emails").insert({
         inquiry_id: inquiryId,
         email_direction: "outbound",
@@ -260,8 +259,12 @@ router.post("/:id/email", async (req, res) => {
         email_body: signedMessage,
         email_logged_by: req.session.staff.id
       });
+      return 303;
     });
+    if (status === 502) return emailComposer(req, res, "The email could not be sent. Check the SRCA email configuration and try again.", 502, { subject, message });
+    if (status !== 303) return res.sendStatus(status);
   } catch (error) {
+    if (!sent) throw error;
     console.error("CRM sent email history could not be saved:", error.code || error.name);
     return emailComposer(req, res, "The email was sent, but its history record could not be saved. Check the email history before sending again.", 503, { subject, message });
   }
@@ -294,23 +297,28 @@ router.post("/:id/emails/incoming", async (req, res) => {
   res.redirect(303, `${base}/${inquiryId}#emails`);
 });
 
-router.post(["/new", "/:id/save"], async (req, res) => {
+router.post("/new", async (req, res) => {
   const db = req.app.locals.db;
   const body = req.body;
-  const inquiryId = id(req.params.id);
-  if (req.params.id && !inquiryId) return res.sendStatus(404);
   const contact = {
     contact_first: text(body.first, 50), contact_last: text(body.last, 50),
     contact_email: text(body.email, 255).toLowerCase(), organization: text(body.organization, 150) || null,
     phone: text(body.phone, 30) || null, country_state: text(body.location, 100) || null,
     org_role: text(body.org_role, 100) || null
   };
-  const fields = { inquiry_type: body.type, inquiry_status: body.status,
+  const fields = { inquiry_type: body.type, inquiry_status: body.status === "New" ? "Pending" : body.status,
     triage_pillar: text(body.triage_pillar, 50) || null, triage_value: body.triage_value,
     triage_spam: body.triage_spam === "true", message: text(body.message, 10000),
     assigned_owner_id: id(body.owner), follow_up_on: text(body.follow_up_on, 10) || null };
+  for (const [key, length] of [["giving_range", 50], ["university_name", 150], ["university_program", 150], ["university_brief_id", 32]]) {
+    if (Object.hasOwn(body, key)) fields[key] = text(body[key], length) || null;
+  }
   const pillars = [...new Set(list(body.pillars).map(id).filter(Boolean))];
   const support = [...new Set(list(body.support).filter(value => supportTypes.includes(value)))];
+  if (fields.inquiry_type !== "University") {
+    fields.university_name = fields.university_program = fields.university_brief_id = null;
+  }
+  if (!support.includes("Funding")) fields.giving_range = null;
   const formValues = {
     first: contact.contact_first, last: contact.contact_last, email: contact.contact_email,
     phone: contact.phone || "", organization: contact.organization || "", org_role: contact.org_role || "",
@@ -318,6 +326,8 @@ router.post(["/new", "/:id/save"], async (req, res) => {
     owner: fields.assigned_owner_id || "", follow_up_on: text(body.follow_up_on, 10),
     triage_pillar: fields.triage_pillar, triage_value: fields.triage_value,
     triage_spam: body.triage_spam,
+    giving_range: body.giving_range, university_name: body.university_name,
+    university_program: body.university_program, university_brief_id: body.university_brief_id,
     message: fields.message, pillars, support, responded: body.responded === "on"
   };
   const reject = message => detail(req, res.status(422), message, {}, formValues);
@@ -328,60 +338,22 @@ router.post(["/new", "/:id/save"], async (req, res) => {
     (fields.follow_up_on && !/^\d{4}-\d{2}-\d{2}$/.test(fields.follow_up_on))) return reject("Check the required fields and email address.");
   const owner = fields.assigned_owner_id ? await owners(db).where("u.user_id", fields.assigned_owner_id).first() : null;
   let saved;
-  let notifyOwner;
   try {
     saved = await db.transaction(async trx => {
-      const prior = inquiryId ? await trx("inquiries").where("inquiry_id", inquiryId).forUpdate().first() : null;
-      if (inquiryId && !prior) return null;
-      if (body.owner && !owner && (!prior || prior.assigned_owner_id !== fields.assigned_owner_id)) {
-        return false;
-      }
-      let contactId = prior?.contact_id;
-      if (prior) await trx("contacts").where("contact_id", contactId).update(contact);
-      else {
-        const existing = await trx("contacts").whereRaw("lower(contact_email) = ?", [contact.contact_email])
-          .orderBy("contact_id").first("contact_id");
-        if (existing) contactId = existing.contact_id;
-        else {
-          const [created] = await trx("contacts").insert(contact).onConflict("contact_email")
-            .ignore().returning("contact_id");
-          contactId = created?.contact_id ?? (await trx("contacts").where("contact_email", contact.contact_email).first()).contact_id;
-        }
-      }
-      if (body.responded === "on" && !prior?.first_response_at) fields.first_response_at = trx.fn.now();
-      const [record] = prior
-        ? await trx("inquiries").where("inquiry_id", inquiryId).update(fields).returning("inquiry_id")
-        : await trx("inquiries").insert({ ...fields, contact_id: contactId, source_page: "staff",
-          consent_to_contact: false, ai_triage_status: "unavailable", triage_review_status: "approved" }).returning("inquiry_id");
+      if (fields.giving_range && !givingRanges.includes(fields.giving_range)) return "invalid-selection";
+      if (fields.university_brief_id && !universityBriefs.some(brief => brief.id === fields.university_brief_id)) return "invalid-selection";
+      if (body.owner && !owner) return false;
+      const reportingContact = body.responded === "on" || fields.inquiry_status === "Contacted";
+      if (reportingContact) fields.first_response_at = trx.fn.now();
+      if (reportingContact && fields.inquiry_status === "Pending") fields.inquiry_status = "Contacted";
+      const contactId = await findOrCreateContact(trx, contact);
+      const [record] = await trx("inquiries").insert({
+        ...fields, contact_id: contactId, contact_details: { ...contact, newsletter_opt_in: false },
+        source_page: "staff", consent_to_contact: false, ai_triage_status: "unavailable", triage_review_status: "approved"
+      }).returning("inquiry_id");
       for (const [table, column, values] of [["inquiry_pillars", "pillar_id", pillars], ["inquiry_support_types", "support_type", support]]) {
-        await trx(table).where("inquiry_id", record.inquiry_id).delete();
         if (values.length) await trx(table).insert(values.map(value => ({ inquiry_id: record.inquiry_id, [column]: value })));
       }
-      if (prior?.ai_triage_status === "completed") {
-        const priorOverrideRows = await trx("inquiry_triage_override_logs").where("inquiry_id", record.inquiry_id)
-          .orderBy("overridden_at", "asc").orderBy("override_id", "asc").select("field_name", "suggested_value");
-        const originalSuggestions = new Map();
-        for (const override of priorOverrideRows) {
-          if (!originalSuggestions.has(override.field_name)) originalSuggestions.set(override.field_name, override.suggested_value);
-        }
-        const overrideFields = [
-          ["pillar", prior.triage_pillar, prior.triage_pillar, fields.triage_pillar],
-          ["value", prior.triage_value, prior.triage_value, fields.triage_value],
-          ["spam", prior.triage_spam, prior.triage_spam, fields.triage_spam],
-          ["owner", prior.assigned_owner_id, prior.assigned_owner_id, fields.assigned_owner_id]
-        ].filter(([, , previous, final]) => String(previous ?? "") !== String(final ?? ""));
-        if (overrideFields.length) {
-          await trx("inquiry_triage_override_logs").insert(overrideFields.map(([fieldName, suggested, previous, final]) => ({
-            inquiry_id: record.inquiry_id, user_id: req.session.staff.id, field_name: fieldName,
-            suggested_value: originalSuggestions.has(fieldName)
-              ? originalSuggestions.get(fieldName)
-              : suggested === null || suggested === undefined ? null : String(suggested),
-            previous_value: previous === null || previous === undefined ? null : String(previous),
-            final_value: final === null || final === undefined ? null : String(final)
-          })));
-        }
-      }
-      notifyOwner = owner && prior?.assigned_owner_id !== owner.user_id;
       return record.inquiry_id;
     });
   } catch (error) {
@@ -390,8 +362,9 @@ router.post(["/new", "/:id/save"], async (req, res) => {
     throw error;
   }
   if (saved === false) return reject("Choose an active staff owner.");
+  if (saved === "invalid-selection") return reject("Choose a listed giving range or university brief.");
   if (!saved) return res.sendStatus(404);
-  if (notifyOwner) {
+  if (owner) {
     const operationalSettings = await loadOperationalSettings(db);
     await sendCrmEmail(owner.email,
       renderEmailTemplate(operationalSettings.ownerAssignmentSubject, {
@@ -404,30 +377,68 @@ router.post(["/new", "/:id/save"], async (req, res) => {
   res.redirect(303, `${base}/${saved}`);
 });
 
-router.post("/:id/approve", async (req, res) => {
-  if (!res.locals.canEdit) return res.sendStatus(403);
+router.post(["/:id/save", "/:id/approve"], async (req, res) => {
+  if (!res.locals.isAdmin) return res.sendStatus(403);
   const inquiryId = id(req.params.id);
   if (!inquiryId) return res.sendStatus(404);
-  try {
-    const result = await req.app.locals.db.transaction(async trx => {
-      const inquiry = await trx("inquiries").where("inquiry_id", inquiryId).forUpdate()
-        .first("triage_review_status");
-      if (!inquiry) return "missing";
-      if (inquiry.triage_review_status !== "pending") return "reviewed";
-      await trx("inquiries").where("inquiry_id", inquiryId).update({ triage_review_status: "approved" });
-      await trx("audit_logs").insert({
-        user_id: req.session.staff.id, action_type: "Inquiry triage approved",
-        target_table: "inquiries", target_record_id: inquiryId
-      });
-      return "approved";
-    });
-    if (result === "missing") return res.sendStatus(404);
-    if (result === "reviewed") return res.status(409).send("This inquiry has already been reviewed.");
-    return res.redirect(303, `${base}/${inquiryId}`);
-  } catch (error) {
-    console.error("Inquiry approval failed:", error.code || error.name);
-    return res.status(503).send("The inquiry approval could not be saved.");
+  const body = req.body;
+  const approve = /\/approve\/?$/i.test(req.path);
+  // The older approval button submits only the token. Keep its saved suggestions.
+  const approveSaved = approve && Object.keys(body).every(key => key === "token");
+  const reviewStatus = approve ? "approved" : body.triage_review_status;
+  const validSuggestions = (body.triage_pillar === "" || triagePillars.includes(body.triage_pillar)) &&
+    triageValues.includes(body.triage_value) && ["true", "false"].includes(body.triage_spam);
+  if (!reviewStatuses.includes(reviewStatus) || (!approveSaved && !validSuggestions)) {
+    return detail(req, res.status(422), "Choose a valid pillar, likely value, spam flag, and review status.", {}, body);
   }
+
+  const saved = await req.app.locals.db.transaction(async trx => {
+    const prior = await trx("inquiries").where("inquiry_id", inquiryId).forUpdate().first();
+    if (!prior) return false;
+    const changes = { triage_review_status: reviewStatus };
+    if (!approveSaved) {
+      changes.triage_pillar = body.triage_pillar || null;
+      changes.triage_value = body.triage_value;
+      changes.triage_spam = body.triage_spam === "true";
+    }
+    await trx("inquiries").where("inquiry_id", inquiryId).update(changes);
+    if (prior.ai_triage_status === "completed" && !approveSaved) {
+      const overrides = [];
+      for (const field of ["pillar", "value", "spam"]) {
+        const column = "triage_" + field;
+        if (prior[column] === changes[column]) continue;
+        const original = await trx("inquiry_triage_override_logs")
+          .where({ inquiry_id: inquiryId, field_name: field })
+          .orderBy("overridden_at").orderBy("override_id").first("suggested_value");
+        const previous = prior[column] == null ? null : String(prior[column]);
+        overrides.push({
+          inquiry_id: inquiryId, user_id: req.session.staff.id, field_name: field,
+          suggested_value: original ? original.suggested_value : previous,
+          previous_value: previous, final_value: changes[column] == null ? null : String(changes[column])
+        });
+      }
+      if (overrides.length) await trx("inquiry_triage_override_logs").insert(overrides);
+    }
+    if (reviewStatus !== prior.triage_review_status) {
+      await trx("audit_logs").insert({ user_id: req.session.staff.id, action_type: "Inquiry triage " + reviewStatus,
+        target_table: "inquiries", target_record_id: inquiryId });
+    }
+    return true;
+  });
+  if (!saved) return res.sendStatus(404);
+  res.redirect(303, base + "/" + inquiryId);
+});
+
+router.post("/:id/first-response", async (req, res) => {
+  const inquiryId = id(req.params.id);
+  if (!inquiryId) return res.sendStatus(404);
+  const count = await req.app.locals.db("inquiries").where({ inquiry_id: inquiryId, triage_review_status: "approved" })
+    .whereNull("first_response_at").update({
+      first_response_at: req.app.locals.db.fn.now(),
+      inquiry_status: req.app.locals.db.raw("case when inquiry_status = 'Pending' then 'Contacted' else inquiry_status end")
+    });
+  if (!count) return res.status(409).send("Only an approved inquiry awaiting its first response can be marked contacted.");
+  res.redirect(303, base + "/" + inquiryId);
 });
 
 router.post("/:id/delete", async (req, res) => {
@@ -445,50 +456,34 @@ router.post("/:id/delete", async (req, res) => {
   res.redirect(303, base);
 });
 
-router.post(["/:id/:kind", "/:id/:kind/:item"], async (req, res, next) => {
-  if (req.params.id === "document-requests") return next();
-  const { kind } = req.params;
-  if (!["notes", "contacts"].includes(kind)) return res.sendStatus(404);
+router.post(["/:id/notes", "/:id/notes/:item"], async (req, res) => {
   const inquiryId = id(req.params.id);
   const itemId = id(req.params.item);
   if (!inquiryId || (req.params.item && !itemId)) return res.sendStatus(404);
-  const isNote = kind === "notes";
   const remove = req.body.action === "delete";
   const actor = req.session.staff.id;
-  const table = isNote ? "inquiry_notes" : "inquiry_additional_contacts";
-  const values = isNote ? { internal_note: text(req.body.note, 5000) } : {
-    full_name: text(req.body.name, 100), email: text(req.body.email, 255).toLowerCase(),
-    relationship: text(req.body.relationship, 100) || null
-  };
-  if (!remove && (isNote ? !values.internal_note : !values.full_name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email))) {
-    return detail(req, res.status(422), "Enter a note or a contact name and valid email.");
-  }
+  const note = text(req.body.note, 5000);
   if (remove && !itemId) return res.sendStatus(400);
-  try {
-    const result = await req.app.locals.db.transaction(async trx => {
-      if (!await trx("inquiries").where("inquiry_id", inquiryId).forUpdate().first()) return 404;
-      if (itemId) {
-        const query = trx(table).where({ inquiry_id: inquiryId, [isNote ? "note_id" : "additional_contact_id"]: itemId });
-        const item = await query.clone().first();
-        if (!item) return 404;
-        if (isNote && !res.locals.isAdmin && item.note_author_id !== actor) return 403;
-        if (remove) await query.delete();
-        else await query.update(values);
-      } else {
-        if (isNote) {
-          const last = await trx(table).where("inquiry_id", inquiryId).max("note_num as last").first();
-          Object.assign(values, { note_author_id: actor, note_num: Number(last.last || 0) + 1 });
-        }
-        await trx(table).insert({ ...values, inquiry_id: inquiryId });
-      }
-      return 303;
-    });
-    if (result !== 303) return res.sendStatus(result);
-  } catch (error) {
-    if (error.code === "23505") return detail(req, res.status(422), "That email is already an additional contact for this relationship.");
-    throw error;
-  }
-  res.redirect(303, `${base}/${inquiryId}#${kind}`);
+  if (!remove && !note) return detail(req, res.status(422), "Enter a note.");
+  const result = await req.app.locals.db.transaction(async trx => {
+    if (!await trx("inquiries").where("inquiry_id", inquiryId).forUpdate().first()) return 404;
+    const notes = trx("inquiry_notes").where("inquiry_id", inquiryId);
+    if (itemId) {
+      const query = notes.where("note_id", itemId);
+      const item = await query.clone().first();
+      if (!item) return 404;
+      if (!res.locals.isAdmin && item.note_author_id !== actor) return 403;
+      if (remove) await query.delete();
+      else await query.update({ internal_note: note });
+    } else {
+      const last = await notes.max("note_num as last").first();
+      await trx("inquiry_notes").insert({ inquiry_id: inquiryId, internal_note: note,
+        note_author_id: actor, note_num: Number(last.last || 0) + 1 });
+    }
+    return 303;
+  });
+  if (result !== 303) return res.sendStatus(result);
+  res.redirect(303, base + "/" + inquiryId + "#notes");
 });
 
 router.get("/document-requests/:id/respond", async (req, res) => {
