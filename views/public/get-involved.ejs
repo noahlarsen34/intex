@@ -1,18 +1,23 @@
 <%# /get-involved route: offer audience-specific handoffs into the contact form. %>
 <%- include('../partials/public-header') %>
 <%- include('../partials/content-preview') %>
-<div class="inquiry-page">
+<div class="inquiry-page get-involved-page">
+  <% if (typeof submitted !== 'undefined' && submitted) { %>
+    <div class="inquiry-notice inquiry-success" role="status">
+      <strong>Inquiry submitted successfully.</strong> Thank you for reaching out. Our team will review your inquiry.
+    </div>
+  <% } %>
   <section class="inquiry-hero">
     <span class="eyebrow">Get involved</span>
     <h1>Start a conversation with SR&amp;C.</h1>
     <p>We welcome thoughtful partnerships that support education, essential needs, and local livelihoods across the Solomon Islands.</p>
   </section>
   <section class="involvement-options" aria-labelledby="involvement-title">
-    <div class="section-heading"><span class="eyebrow">Ways to connect</span><h2 id="involvement-title">Tell us what brings you here.</h2><p>Choose a starting point and we’ll direct your inquiry to the right conversation.</p></div>
+    <div class="section-heading"><span class="eyebrow">Ways to connect</span><h2 id="involvement-title">Tell us what brings you here.</h2><p>Choose a starting point and we will direct your inquiry to the right conversation.</p></div>
     <div class="involvement-grid">
-      <article><span class="involvement-number">01</span><h3>Donors &amp; funders</h3><p>Discuss supporting current work and building long-term community impact.</p><a href="/get-involved?type=donor&amp;step=form&amp;source_page=%2Fget-involved">Talk about support <span aria-hidden="true">→</span></a></article>
-      <article><span class="involvement-number">02</span><h3>Universities</h3><p>Explore student projects, research, and practical collaboration with SR&amp;C.</p><a href="/get-involved?type=university&amp;step=form&amp;source_page=%2Fget-involved">Explore a partnership <span aria-hidden="true">→</span></a></article>
-      <article><span class="involvement-number">03</span><h3>Businesses</h3><p>Connect on local enterprise, employment, and business partnerships.</p><a href="/get-involved?type=business&amp;step=form&amp;source_page=%2Fget-involved">Start a conversation <span aria-hidden="true">→</span></a></article>
+      <article><span class="involvement-number">01</span><h3>Donors &amp; funders</h3><p>Discuss supporting current work and building long-term community impact.</p><a class="button button-blue involvement-button" href="/get-involved?type=donor&amp;step=form&amp;source_page=%2Fget-involved">Donor Inquiry</a></article>
+      <article><span class="involvement-number">02</span><h3>Universities</h3><p>Explore student projects, research, and practical collaboration with SR&amp;C.</p><a class="button button-blue involvement-button" href="/get-involved?type=university&amp;step=form&amp;source_page=%2Fget-involved">University Inquiry</a></article>
+      <article><span class="involvement-number">03</span><h3>Businesses</h3><p>Connect on local enterprise, employment, and business partnerships.</p><a class="button button-blue involvement-button" href="/get-involved?type=business&amp;step=form&amp;source_page=%2Fget-involved">Business Inquiry</a></article>
     </div>
   </section>
   <section class="inquiry-contact-strip"><div><span class="eyebrow eyebrow-light">Not sure where to begin?</span><h2>Share your idea with us.</h2></div><a class="button button-outline" href="/get-involved?type=other&amp;step=form&amp;source_page=%2Fget-involved">Make a general inquiry</a></section>

@@ -27,3 +27,7 @@
   .detail-grid > .consent-panel { grid-column: 2; grid-row: 1 / span 2; }
   .review-detail-actions { grid-column: 1; grid-row: 2; align-self: end; }
 }
+.consent-panel.has-consent-details { border-color: #dce7e1; background: #f4f8f5; }
+.consent-panel dl { display: grid; gap: 0; }
+.consent-panel dl > div { padding: .7rem 0; }
+.consent-panel dd { line-height: 1.45; }

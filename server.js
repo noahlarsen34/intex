@@ -121,6 +121,7 @@ app.get("/admin", async (req, res) => {
 
   res.render("admin", {
     profile,
+    accessDenied: req.query.accessDenied === "field",
     projects,
     projectListError,
     fieldCounts,

@@ -11,6 +11,7 @@ const requirements = [
   ["contacts", ["contact_id", "contact_first", "contact_last", "contact_email", "phone", "organization", "org_role", "country_state", "newsletter_opt_in"], "setup.sql"],
   ["inquiries", ["inquiry_id", "contact_id", "inquiry_type", "assigned_owner_id", "giving_range", "university_program", "message", "source_page", "consent_to_contact", "inquiry_status", "submitted_at"], "setup.sql"],
   ["inquiries", ["university_name"], "migrations/003_university_name.sql"],
+  ["inquiries", ["submitted_contact"], "add-inquiry-submitted-contact.sql"],
   ["inquiries", ["university_brief_id"], "add-university-application-tracking.sql"],
   ["inquiries", ["triage_pillar", "triage_value", "triage_spam", "ai_triage_status", "triage_review_status"], "migrations/005_inquiry_ai_triage.sql"],
   ["inquiries", ["first_response_at", "follow_up_on"], "add-lite-crm.sql"],
