@@ -350,6 +350,7 @@ const latest = (db, key) => versions(db, key).orderBy("version_id", "desc").firs
 const pillars = ["education", "basic-human-needs", "job-creation"];
 const inquiryTypes = ["donor", "funder", "university", "business", "volunteer", "other"];
 const pageLocals = {
+    galleryImages: [],
     pillars,
     inquiryTypes,
     selectedType: "",

@@ -434,8 +434,10 @@ router.post(["/new", "/:id/edit"], async (req, res) => {
 async function auditTriage(trx, inquiryId, actor, prior, changes, includeSuggestions) {
   if (prior.ai_triage_status === "completed" && includeSuggestions) {
     const overrides = [];
-    for (const field of ["pillar", "value", "spam"]) {
-      const column = "triage_" + field;
+    for (const [field, column] of [
+      ["pillar", "triage_pillar"], ["value", "triage_value"], ["spam", "triage_spam"], ["owner", "assigned_owner_id"]
+    ]) {
+      if (!Object.hasOwn(changes, column)) continue;
       if (prior[column] === changes[column]) continue;
       const original = await trx("inquiry_triage_override_logs")
         .where({ inquiry_id: inquiryId, field_name: field })
