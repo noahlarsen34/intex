@@ -59,8 +59,10 @@
         </section>
       <% } %>
       <section class="field-section field-project-detail-section" aria-labelledby="entries">
-        <div class="field-section-heading"><h2 id="entries">Your entries</h2><span><%= project.reports.length %></span></div>
-        <%# Show this block when project.reports.length. %><% if (project.reports.length) { %>
+        <div class="field-section-heading"><h2 id="entries">Your entries</h2><% if (!projectDataUnavailable) { %><span><%= project.reports.length %></span><% } %></div>
+        <%# Show this block when entry data is available. %><% if (projectDataUnavailable) { %>
+          <p class="field-project-card">Your entries are temporarily unavailable. Please try again later.</p>
+        <% } else if (project.reports.length) { %>
           <ul class="field-report-list">
             <% project.reports.forEach(report => { %>
               <li>
