@@ -370,4 +370,7 @@ CREATE TABLE IF NOT EXISTS project_photos (
 CREATE INDEX IF NOT EXISTS project_photos_project_idx
     ON project_photos (project_id, uploaded_at, photo_id);
 
+-- add-inquiry-submitted-contact.sql
+ALTER TABLE public.inquiries ADD COLUMN IF NOT EXISTS submitted_contact JSONB;
+
 COMMIT;

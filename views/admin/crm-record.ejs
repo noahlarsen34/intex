@@ -16,6 +16,18 @@
   <% } else if (row?.triage_review_status === 'approved') { %>
     <p class="crm-panel"><strong>Inquiry triage approved.</strong></p>
   <% } %>
+  <% if (row?.submitted_contact) { const original = row.submitted_contact; %>
+    <section class="crm-panel">
+      <h2>Contact details from the public form</h2>
+      <dl class="crm-grid">
+        <div><dt>Name</dt><dd><%= original.contact_first %> <%= original.contact_last %></dd></div>
+        <div><dt>Email</dt><dd><%= original.contact_email %></dd></div>
+        <% for (const [label, key] of [['Phone', 'phone'], ['Organization', 'organization'], ['Role', 'org_role'], ['Location', 'country_state']]) { %>
+          <% if (original[key]) { %><div><dt><%= label %></dt><dd><%= original[key] %></dd></div><% } %>
+        <% } %>
+      </dl>
+    </section>
+  <% } %>
   <section class="crm-panel">
     <h2>Contact and relationship</h2>
     <% if (history.length) { %><p>Contact details are shared with this person’s other records.</p><% } %>

@@ -388,7 +388,7 @@ router.get("/get-involved", (req, res) => {
   const openUniversityBriefs = projectBriefs.filter(brief => brief.status === "Open");
   const selectedBrief = selectedType === "university" ? openUniversityBriefs.find(brief => brief.id === requestedBrief) || null : null;
   const showForm = (req.query.step === "form" || Boolean(selectedBrief)) && Boolean(selectedType);
-  if (!showForm) return renderPublic("get-involved")(req, res);
+  if (!showForm) return renderPublic("get-involved", { submitted: req.query.submitted === "1" })(req, res);
   return renderPublic("contact", {
     inquiryTypes, selectedType, showForm, sourcePage: "/get-involved", selectedBrief, openUniversityBriefs,
     submitted: req.query.submitted === "1", formError: ""
@@ -575,6 +575,11 @@ router.post("/contact", async (req, res) => {
       }
       const [inquiry] = await trx("inquiries").insert({
         contact_id: contact.contact_id, inquiry_type: inquiryTypes[typeKey],
+        submitted_contact: {
+          contact_first: firstName, contact_last: lastName, contact_email: email,
+          phone: phone || null, organization: organization || null, org_role: role || null,
+          country_state: countryState
+        },
         triage_pillar: triage?.pillar || pillarNames[pillars[0]],
         triage_value: triage?.value || "Unsure", triage_spam: triage?.spam ?? false,
         ai_triage_status: triage ? "completed" : "unavailable",
@@ -620,7 +625,7 @@ router.post("/contact", async (req, res) => {
         console.error("Public inquiry acknowledgement history could not be saved:", logError.code || logError.name);
       }
     }
-    return res.redirect(303, "/contact?submitted=1");
+    return res.redirect(303, "/get-involved?submitted=1");
   } catch (error) {
     console.error("Inquiry submission failed:", error.code || error.name);
     return renderError(503, "We couldn’t save your inquiry just now. Please try again later.");

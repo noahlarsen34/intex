@@ -87,10 +87,15 @@ if (universityBriefs.some(brief => brief.id === filters.brief)) {
   if (filters.assigned === "unassigned") query.whereNull("i.assigned_owner_id");
   else if (id(filters.assigned)) query.where("i.assigned_owner_id", id(filters.assigned));
   if (id(filters.pillar)) query.whereExists(db("inquiry_pillars").whereRaw("inquiry_id = i.inquiry_id").where("pillar_id", id(filters.pillar)));
-  if (filters.q) query.whereRaw("position(lower(?) in lower(concat_ws(' ', c.contact_first, c.contact_last, c.contact_email, c.organization))) > 0", [filters.q]);
+  if (filters.q) query.whereRaw(`position(lower(?) in lower(concat_ws(' ',
+    CASE WHEN i.submitted_contact IS NULL THEN c.contact_first ELSE i.submitted_contact->>'contact_first' END,
+    CASE WHEN i.submitted_contact IS NULL THEN c.contact_last ELSE i.submitted_contact->>'contact_last' END,
+    CASE WHEN i.submitted_contact IS NULL THEN c.contact_email ELSE i.submitted_contact->>'contact_email' END,
+    CASE WHEN i.submitted_contact IS NULL THEN c.organization ELSE i.submitted_contact->>'organization' END))) > 0`, [filters.q]);
   const today = day.format(new Date());
   let rows = (await query).map(row => ({
     ...row,
+    ...row.submitted_contact,
     university_brief_title: universityBriefs.find(brief => brief.id === row.university_brief_id)?.title || "",
     overdue: isResponseOverdue(row, operationalSettings.crmResponseSlaDays, today),
     followUpDue: row.inquiry_status !== "Closed" && row.follow_up_date && row.follow_up_date <= today
@@ -175,7 +180,8 @@ async function detail(req, res, error, emailValues = {}, submittedValues = {}) {
     support: submittedValues.support ?? support,
     responded: submittedValues.responded === true
   };
-  res.render("admin/crm-record", { title: row ? `${row.contact_first} ${row.contact_last}` : "Add relationship",
+  const displayContact = row?.submitted_contact || row;
+  res.render("admin/crm-record", { title: displayContact ? `${displayContact.contact_first} ${displayContact.contact_last}` : "Add relationship",
                                  row,
   owners: staff,
   pillars,
@@ -210,10 +216,11 @@ async function emailComposer(req, res, error = "", status = 200, values = {}) {
   const operationalSettings = await loadOperationalSettings(req.app.locals.db);
   const responseTemplates = operationalSettings.crmResponseTemplates || {};
   const template = responseTemplates[row.inquiry_type] || responseTemplates.Other || ["Thank you for contacting SR&C", "Hello {{first}},\n\nThank you for contacting Solomon Rise & Care Association. Our team will review your inquiry and follow up.\n\nWarm regards,"];
-  const first = row.contact_first || "there";
+  const displayContact = row.submitted_contact || row;
+  const first = displayContact.contact_first || "there";
   const fill = value => value.replaceAll("{{first}}", first);
   return res.status(status).render("admin/crm-email", {
-    title: `Email ${row.contact_first} ${row.contact_last}`,
+    title: `Email ${displayContact.contact_first} ${displayContact.contact_last}`,
     row,
     sender: process.env.CRM_EMAIL_FROM || "",
     signature: operationalSettings.crmEmailSignature,

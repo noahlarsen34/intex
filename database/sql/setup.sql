@@ -63,6 +63,7 @@ CREATE TABLE contacts (
 );
 
 CREATE TABLE inquiries (
+    submitted_contact JSONB,
     inquiry_id SERIAL PRIMARY KEY,
     contact_id INT NOT NULL REFERENCES contacts(contact_id) ON DELETE CASCADE,
     assigned_owner_id INT REFERENCES users(user_id) ON DELETE SET NULL,
