@@ -122,6 +122,8 @@ const pages = {
         workingTogetherForCommunityWellbeing: ["Invitation heading", "Find your place in the story", 160],
         findYourPlaceInThe: ["Pillars heading", "Three Pillars", 160],
         exploreProjects: ["Explore University Projects","Explore University Projects",160],
+        localBusinesses: ["Local businesses","Local businesses",160],
+        meetTheBusinessesConnectedWith: ["Meet the businesses connected with SR&C’s work.","Meet the businesses connected with SR&C’s work.",160],
         exploreBusinesses: ["Explore Businesses","Explore Businesses",160],
         contactUs: ["Contact us", "Contact Us", 160, "Contact us →"],
         transparency: ["Transparency","Transparency",160],
@@ -277,8 +279,8 @@ const pages = {
     "universities": definePage("University Projects", "/university-projects", "public/university-projects", {
         applyStepBody: ["Apply Step Body", "Choose an open challenge. Include your faculty sponsor, team capabilities, proposed scope, deliverables, timeline, and estimated budget in your inquiry.", 1500],
         reviewStepBody: ["Review Step Body", "Reviewers assess community alignment and benefit, feasibility, team capacity, clear deliverables, and value for the proposed budget. Selected teams agree on scope and milestones before work begins.", 1500],
-        reportStepBody: ["Report Step Body", "Teams submit progress and spending updates at each agreed milestone. SRCA reviews the report and deliverables before deciding whether to release the next approved funding installment.", 1500],
-        collaborationBody: ["Collaboration Body", "Use the inquiry form to introduce your team, faculty sponsor, proposed scope, deliverables, and timeline. SRCA will follow up to discuss fit and possible next steps. Any partnership or funding arrangements are discussed directly with SRCA; this website does not process grants or payments.", 1500],
+        reportStepBody: ["Report Step Body", "Teams submit progress and spending updates at each agreed milestone. SR&C reviews the report and deliverables before deciding whether to release the next approved funding installment.", 1500],
+        collaborationBody: ["Collaboration Body", "Use the inquiry form to introduce your team, faculty sponsor, proposed scope, deliverables, and timeline. SR&C will follow up to discuss fit and possible next steps. Any partnership or funding arrangements are discussed directly with SR&C; this website does not process grants or payments.", 1500],
         partnershipBody: ["Partnership Body", "Have a faculty-led idea or student club project in grant writing, GIS mapping, marketing, or another area? Tell us what your team could contribute.", 1500],
         heroAlt: ["Hero photo description", "A teacher and students in a classroom", 240],
         heroIntro: ["Hero introduction", "SR&C’s team in the Solomon Islands has identified practical challenges it needs more time or specialist support to tackle. A class or student team can help.", 1500],
@@ -384,7 +386,10 @@ async function publishedContent(db, key) {
                 }
             }
         }
-        return versionContent(page, published?.content);
+        const content = versionContent(page, published?.content);
+        return Object.fromEntries(Object.entries(content).map(([field, value]) => [
+            field, typeof value === "string" ? value.replaceAll("SRCA", "SR&C") : value
+        ]));
 }
 
 function renderPublic(key, locals = {}) {

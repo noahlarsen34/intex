@@ -104,7 +104,7 @@ INSERT INTO inquiry_emails (
     inquiry_id, email_direction, email_from, email_to, email_subject, email_body,
     email_occurred_at, email_logged_by, source_note_id
 )
-SELECT n.inquiry_id, 'outbound', 'SRCA (legacy sender address not recorded)',
+SELECT n.inquiry_id, 'outbound', 'SR&C (legacy sender address not recorded)',
     regexp_replace(split_part(n.internal_note, E'\n', 1), '^Email sent to ', ''),
     regexp_replace(split_part(n.internal_note, E'\n', 2), '^Subject: ', ''),
     substring(n.internal_note from position(E'\n\n' in n.internal_note) + 2),
@@ -124,9 +124,9 @@ CREATE TABLE IF NOT EXISTS app_settings (
     crm_default_owner_overridden BOOLEAN NOT NULL DEFAULT FALSE,
     crm_response_sla_business_days SMALLINT NOT NULL DEFAULT 5 CHECK (crm_response_sla_business_days BETWEEN 1 AND 30),
     crm_email_signature TEXT NOT NULL DEFAULT 'Solomon Rise & Care Association',
-    inquiry_ack_email_subject VARCHAR(150) NOT NULL DEFAULT 'We received your SRCA inquiry',
+    inquiry_ack_email_subject VARCHAR(150) NOT NULL DEFAULT 'We received your SR&C inquiry',
     inquiry_ack_email_body TEXT NOT NULL DEFAULT 'Thank you for getting in touch with Solomon Rise & Care Association. Our team will review your inquiry.',
-    owner_assignment_email_subject VARCHAR(150) NOT NULL DEFAULT 'New SRCA inquiry',
+    owner_assignment_email_subject VARCHAR(150) NOT NULL DEFAULT 'New SR&C inquiry',
     owner_assignment_email_body TEXT NOT NULL DEFAULT 'Inquiry #{{inquiry_id}} from {{contact_name}} was assigned to you. Open the Admin portal and select Relationships to review it.',
     crm_response_templates JSONB NOT NULL DEFAULT '{}'::jsonb,
     updated_by_user_id INT REFERENCES users(user_id) ON DELETE SET NULL,
@@ -370,11 +370,44 @@ CREATE TABLE IF NOT EXISTS project_photos (
 CREATE INDEX IF NOT EXISTS project_photos_project_idx
     ON project_photos (project_id, uploaded_at, photo_id);
 
+-- migrations/007_project_office_assignments.sql
+CREATE TABLE IF NOT EXISTS project_office_assignments (
+    assignment_id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL REFERENCES users(user_id) ON DELETE RESTRICT,
+    project_id INT NOT NULL REFERENCES projects_businesses(project_id) ON DELETE RESTRICT,
+    assigned_by_user_id INT REFERENCES users(user_id) ON DELETE SET NULL,
+    assigned_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    unassigned_at TIMESTAMPTZ,
+    CHECK (unassigned_at IS NULL OR unassigned_at >= assigned_at)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_project_office_assignment_active
+    ON project_office_assignments (user_id, project_id)
+    WHERE unassigned_at IS NULL;
+CREATE INDEX IF NOT EXISTS project_office_assignments_project_idx
+    ON project_office_assignments (project_id, user_id)
+    WHERE unassigned_at IS NULL;
+
+-- add-accountability-document-requests.sql
+CREATE TABLE IF NOT EXISTS accountability_document_requests (
+    request_id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(160) NOT NULL,
+    email VARCHAR(254) NOT NULL,
+    organization VARCHAR(200),
+    requested VARCHAR(160) NOT NULL,
+    message TEXT NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'in_progress', 'completed')),
+    submitted_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS accountability_document_requests_submitted_idx
+    ON accountability_document_requests (submitted_at DESC);
+
+-- add-inquiry-submitted-contact.sql
+ALTER TABLE public.inquiries ADD COLUMN IF NOT EXISTS submitted_contact JSONB;
+
 -- migrations/008_inquiry_contact_details.sql
 -- Store the contact details supplied for each inquiry, including repeat email addresses.
 -- Older inquiries continue to read the linked contact until their details are edited.
 ALTER TABLE public.inquiries ADD COLUMN IF NOT EXISTS contact_details JSONB;
-
 ALTER TABLE public.inquiries DROP CONSTRAINT IF EXISTS inquiries_inquiry_status_check;
 UPDATE public.inquiries AS i
 SET first_response_at = e.first_sent
@@ -385,27 +418,11 @@ FROM (
     GROUP BY inquiry_id
 ) AS e
 WHERE i.inquiry_id = e.inquiry_id AND i.first_response_at IS NULL;
-
-UPDATE public.inquiries SET inquiry_status =
-    CASE WHEN first_response_at IS NULL THEN 'Pending' ELSE 'Contacted' END
+UPDATE public.inquiries
+SET inquiry_status = CASE WHEN first_response_at IS NULL THEN 'Pending' ELSE 'Contacted' END
 WHERE inquiry_status = 'New';
 ALTER TABLE public.inquiries ALTER COLUMN inquiry_status SET DEFAULT 'Pending';
 ALTER TABLE public.inquiries ADD CONSTRAINT inquiries_inquiry_status_check
     CHECK (inquiry_status IN ('Pending', 'Contacted', 'In conversation', 'Partner/Donor', 'Closed'));
-
--- add-accountability-document-requests.sql
-CREATE TABLE IF NOT EXISTS accountability_document_requests (
-  request_id BIGSERIAL PRIMARY KEY,
-  name VARCHAR(160) NOT NULL,
-  email VARCHAR(254) NOT NULL,
-  organization VARCHAR(200),
-  requested VARCHAR(160) NOT NULL,
-  message TEXT NOT NULL,
-  status VARCHAR(20) NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'in_progress', 'completed')),
-  submitted_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE INDEX IF NOT EXISTS accountability_document_requests_submitted_idx
-  ON accountability_document_requests (submitted_at DESC);
 
 COMMIT;

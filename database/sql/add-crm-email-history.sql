@@ -26,7 +26,7 @@ INSERT INTO inquiry_emails (
     inquiry_id, email_direction, email_from, email_to, email_subject, email_body,
     email_occurred_at, email_logged_by, source_note_id
 )
-SELECT n.inquiry_id, 'outbound', 'SRCA (legacy sender address not recorded)',
+SELECT n.inquiry_id, 'outbound', 'SR&C (legacy sender address not recorded)',
     regexp_replace(split_part(n.internal_note, E'\n', 1), '^Email sent to ', ''),
     regexp_replace(split_part(n.internal_note, E'\n', 2), '^Subject: ', ''),
     substring(n.internal_note from position(E'\n\n' in n.internal_note) + 2),

@@ -18,7 +18,7 @@
         <% if (typeof responseTemplates !== 'undefined' && responseTemplates.length) { %>
         <label class="crm-wide">Starting template<select id="response-template"><% for (const template of responseTemplates) { %><option value="<%= template.name %>" data-subject="<%= template.subject %>" data-message="<%= template.message %>" <%= template.name === selectedTemplate ? 'selected' : '' %>><%= template.name %> response</option><% } %></select><small>Choose a starting point, then edit the subject and message before sending.</small></label>
         <% } %>
-        <label>From<input type="text" value="<%= sender || 'SRCA sender not configured' %>" readonly></label>
+        <label>From<input type="text" value="<%= sender || 'SR&C sender not configured' %>" readonly></label>
         <label>To<input type="email" value="<%= row.contact_email %>" readonly></label>
         <label class="crm-wide">Subject<input name="subject" type="text" maxlength="150" value="<%= subject %>" required></label>
         <label class="crm-wide">Message<textarea name="message" maxlength="10000" rows="12" required><%= message %></textarea></label>
