@@ -325,6 +325,8 @@ ALTER TABLE projects_businesses
 CREATE INDEX IF NOT EXISTS projects_businesses_hub_idx ON projects_businesses (hub_id);
 
 -- migrations/007_field_gps_capture.sql
+ALTER TABLE public.field_entries ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+
 ALTER TABLE public.field_entries
     ADD COLUMN IF NOT EXISTS gps_accuracy_m DECIMAL(8, 2),
     ADD COLUMN IF NOT EXISTS gps_captured_at TIMESTAMPTZ;

@@ -30,12 +30,17 @@
             <a class="work-text-link" href="/our-businesses"><%= content.businessesLink %></a>
           <% } %>
         </div>
-        <img loading="lazy" decoding="async" src="<%= section.image %>" alt="<%= section.alt %>">
+        <img class="work-pillar-photo" loading="lazy" decoding="async" src="<%= section.image %>" alt="<%= section.alt %>">
         <% const sectionProjects = (typeof workProjects === 'undefined' ? [] : workProjects).filter(project => project.pillar_name === section.pillarName); %>
         <div class="work-projects" aria-label="In-progress <%= section.heading %> projects">
           <h3>Projects in progress</h3>
           <% if (sectionProjects.length) { %><div class="work-project-grid"><% sectionProjects.forEach(project => { %>
-            <a class="work-project-card" href="<%= project.infoUrl %>"><span class="work-project-status"><%= project.status %></span><strong><%= project.project_name %></strong><% if (project.location) { %><span><%= project.area ? `${project.location}, ${project.area}` : project.location %></span><% } %><p><%= project.description %></p><span class="work-project-link">View project info <span aria-hidden="true">→</span></span></a>
+            <a class="work-project-card" href="<%= project.infoUrl %>">
+              <% if (project.field_photo_id) { %><img class="work-project-photo" loading="lazy" decoding="async" src="/field-media/<%= project.field_photo_id %>" alt=""><% } %>
+              <span class="work-project-status"><%= project.status %></span><strong><%= project.project_name %></strong>
+              <% if (project.location) { %><span><%= project.area ? `${project.location}, ${project.area}` : project.location %></span><% } %>
+              <p><%= project.description %></p><span class="work-project-link">View project info <span aria-hidden="true">→</span></span>
+            </a>
           <% }); %></div><% } else { %><p class="work-project-empty"><%= content.noProjectsMessage %></p><% } %>
         </div>
       </section>

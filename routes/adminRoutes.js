@@ -534,6 +534,7 @@ router.get("/field-review", (req, res) => {
   res.render("admin/field-review", {
     title: "Field Entry Review",
     canReview,
+    canManageEntries: req.session?.staff?.role === "Admin",
     reviewToken: canReview ? req.session.fieldReviewToken : ""
   });
 });
@@ -542,6 +543,7 @@ async function getReviewQueueEntries(db) {
   const rows = await db("field_entries as e")
     .join("projects_businesses as p", "p.project_id", "e.project_id")
     .leftJoin("users as u", "u.user_id", "e.recorded_by_user_id")
+    .whereNull("e.deleted_at")
     .leftJoin("media_consent as mc", function () {
       this.on("mc.entry_id", "e.entry_id").andOn("mc.media_num", db.raw("?", [1]));
     })
@@ -572,6 +574,12 @@ async function getReviewQueueEntries(db) {
     photoDeletionPending: row.photo_deletion_pending === true,
     detailTitle: row.entry_type === "story" ? "Story" : "Entry details",
     detail: row.field_note || "No notes provided.",
+    fieldNote: row.field_note || "",
+    activityDate: new Date(row.entry_date).toISOString().slice(0, 10),
+    peopleServed: row.people_served,
+    employeesCount: row.employees_count,
+    hoursWorked: row.hours_worked,
+    monthlyRevenue: row.monthly_revenue,
     fields: [
       ["Activity date", row.entry_date instanceof Date ? row.entry_date.toISOString().slice(0, 10) : String(row.entry_date).slice(0, 10)],
       ["People served", row.people_served ?? "Not reported"], ["Employees", row.employees_count ?? "Not reported"],
@@ -587,8 +595,18 @@ router.get("/field-review/data", async (req, res) => {
   try {
     res.json({ entries: await getReviewQueueEntries(db) });
   } catch (error) {
-    console.error("Field review list unavailable:", error.code || error.name);
-    res.status(503).json({ error: "Review records are blocked by missing database columns. Apply migrations/002_field_consent_capture.sql, migrations/003_field_photo_storage.sql, and add-field-photo-deletion.sql from database/sql to this app's database, then retry." });
+    const missingColumn = error.code === "42703"
+      ? /\bcolumn "?([a-z_][a-z0-9_.]*)"? does not exist\b/i.exec(error.message || "")?.[1]
+      : undefined;
+    console.error("Field review list unavailable:", error.code || error.name, missingColumn || "");
+    if (missingColumn === "e.deleted_at") {
+      return res.status(503).json({ error: "Apply database/sql/add-field-entry-deletion.sql to the database this app uses, then retry." });
+    }
+    res.status(503).json({
+      error: error.code === "42703"
+        ? "The review queue needs a database schema update. Check the application log for the missing column."
+        : "The review queue could not be loaded. Check the application log for the database error."
+    });
   }
 });
 
@@ -625,22 +643,85 @@ router.get("/field-review/:id", async (req, res) => {
   }
 });
 
+router.post(["/field-review/:id/edit", "/field-review/:id/delete"], requireFieldReviewWrite, async (req, res) => {
+  if (req.session.staff.role !== "Admin") return res.sendStatus(403);
+  const db = req.app.locals.db;
+  const entryId = Number(req.params.id);
+  if (!/^\d+$/.test(req.params.id) || entryId < 1 || entryId > 2147483647) return res.sendStatus(400);
+  if (!db) return res.status(503).json({ error: "Field entry records are unavailable." });
+
+  const deleting = /\/delete\/?$/i.test(req.path);
+  const fields = deleting ? { deleted_at: db.fn.now(), review_status: "withdrawn" } : {};
+  if (!deleting) {
+    const { activityDate, fieldNote } = req.body || {};
+    const date = typeof activityDate === "string" ? new Date(activityDate) : new Date(NaN);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(activityDate) || !Number.isFinite(date.getTime()) ||
+        date.toISOString().slice(0, 10) !== activityDate || activityDate > new Date().toISOString().slice(0, 10) ||
+        typeof fieldNote !== "string" || fieldNote.length > 10000) {
+      return res.status(422).json({ error: "Enter a valid activity date and a note of at most 10,000 characters." });
+    }
+    fields.entry_date = activityDate;
+    fields.field_note = fieldNote.trim() || null;
+    for (const [input, column, pattern, max] of [
+      ["peopleServed", "people_served", /^\d+$/, 2147483647],
+      ["employeesCount", "employees_count", /^\d+$/, 2147483647],
+      ["hoursWorked", "hours_worked", /^\d+(\.\d{1,2})?$/, 99999999.99],
+      ["monthlyRevenue", "monthly_revenue", /^\d+(\.\d{1,2})?$/, 9999999999.99]
+    ]) {
+      const value = req.body[input];
+      if (typeof value !== "string" || (value !== "" && (!pattern.test(value) || Number(value) > max))) {
+        return res.status(422).json({ error: "Enter valid non-negative figures, or leave an unreported figure blank." });
+      }
+      fields[column] = value === "" ? null : value;
+    }
+  }
+
+  try {
+    const saved = await db.transaction(async trx => {
+      const query = trx("field_entries").where({ entry_id: entryId }).whereNull("deleted_at");
+      const entry = await query.clone().forUpdate().first("review_status");
+      if (!entry || (!deleting && entry.review_status === "withdrawn")) return "missing";
+      if (deleting && entry.review_status === "withdrawn") {
+        const pendingPhoto = await trx("media_consent").where({ entry_id: entryId })
+          .whereNotNull("withdrawn_at").whereNull("photo_deleted_at")
+          .where(q => q.whereNotNull("storage_key").orWhere(orphan =>
+            orphan.whereNull("file_url").whereRaw("photo_expected IS NOT FALSE")))
+          .first("media_id");
+        if (pendingPhoto) return "photo-pending";
+      }
+      await query.update(fields);
+      await trx("audit_logs").insert({
+        user_id: req.session.staff.id,
+        action_type: deleting ? "Field entry deleted" : "Field entry edited",
+        target_table: "field_entries",
+        target_record_id: entryId
+      });
+      return true;
+    });
+    if (saved === "missing") return res.status(404).json({ error: "This field entry is no longer available for that action." });
+    if (saved === "photo-pending") return res.status(409).json({ error: "Retry the pending photo deletion before deleting this entry." });
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("Field entry update failed:", error.code || error.name);
+    res.status(503).json({ error: "The field entry could not be updated." });
+  }
+});
+
 router.post("/field-review/:id/decision", requireFieldReviewWrite, async (req, res) => {
   const db = req.app.locals.db;
   const user = req.session?.staff;
   if (!db) return res.status(503).json({ error: "Review decisions are unavailable." });
   if (!/^\d+$/.test(req.params.id)) return res.sendStatus(400);
   const action = req.body?.action;
-  const note = String(req.body?.note || "").trim();
-  if (!["approve", "request_changes", "return_to_review"].includes(action) || (action === "request_changes" && (!note || note.length > 500))) {
-    return res.status(400).json({ error: "Choose a review action and provide a short note when requesting changes." });
+  if (!["approve", "return_to_review"].includes(action)) {
+    return res.status(400).json({ error: "Choose a valid review action." });
   }
   try {
     const entryId = Number(req.params.id);
     const result = await db.transaction(async trx => {
-      const current = await trx("field_entries").where({ entry_id: entryId }).forUpdate().first("review_status", "entry_type");
+      const current = await trx("field_entries").where({ entry_id: entryId }).whereNull("deleted_at").forUpdate().first("review_status", "entry_type");
       if (!current) return { status: 404 };
-      if (["approve", "request_changes"].includes(action) && !["pending", "changes_requested"].includes(current.review_status)) {
+      if (action === "approve" && !["pending", "changes_requested", "rejected"].includes(current.review_status)) {
         return { status: 409, error: "This entry is no longer waiting for review." };
       }
       if (action === "approve") {
@@ -655,10 +736,9 @@ router.post("/field-review/:id/decision", requireFieldReviewWrite, async (req, r
       }
       if (action === "return_to_review" && current.review_status !== "approved") return { status: 409, error: "Only an approved entry can be returned to review." };
       const fields = action === "approve" ? { review_status: "approved", reviewed_by_user_id: user.id, reviewed_at: db.fn.now(), review_note: null }
-        : action === "request_changes" ? { review_status: "changes_requested", reviewed_by_user_id: user.id, reviewed_at: db.fn.now(), review_note: note }
           : { review_status: "pending", reviewed_by_user_id: null, reviewed_at: null, review_note: null };
       await trx("field_entries").where({ entry_id: entryId }).update(fields);
-      await trx("audit_logs").insert({ user_id: user.id, action_type: action === "approve" ? "Field entry approved" : action === "request_changes" ? "Field changes requested" : "Field entry returned to review", target_table: "field_entries", target_record_id: entryId });
+      await trx("audit_logs").insert({ user_id: user.id, action_type: action === "approve" ? "Field entry approved" : "Field entry returned to review", target_table: "field_entries", target_record_id: entryId });
       return { status: 200 };
     });
     if (result.status === 404) return res.sendStatus(404);
@@ -678,7 +758,7 @@ router.post("/field-review/:id/withdraw-consent", requireFieldReviewWrite, async
   try {
     const entryId = Number(req.params.id);
     const pending = await db.transaction(async trx => {
-      const entry = await trx("field_entries").where({ entry_id: entryId }).forUpdate().first("entry_id");
+      const entry = await trx("field_entries").where({ entry_id: entryId }).whereNull("deleted_at").forUpdate().first("entry_id");
       const consent = entry && await trx("media_consent").where({ entry_id: entryId }).first("media_id");
       if (!consent) throw Object.assign(new Error("No consent record was found."), { status: 404 });
       const changed = await trx("media_consent").where({ entry_id: entryId }).whereNull("withdrawn_at")

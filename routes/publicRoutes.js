@@ -102,6 +102,15 @@ async function workPage(req, res, next) {
   let workProjects = [];
   if (db) {
     try {
+      const latestPublicPhoto = db("media_consent as m")
+        .join("field_entries as e", "e.entry_id", "m.entry_id")
+        .whereColumn("e.project_id", "p.project_id")
+        .where({ "e.review_status": "approved", "m.consent_given": true, "m.consent_scope": publicConsentScope })
+        .whereNull("m.withdrawn_at")
+        .where(q => q.whereNotNull("m.storage_key").orWhere("m.file_url", "like", "data:image/%"))
+        .select("m.media_id")
+        .orderBy("e.entry_date", "desc").orderBy("e.entry_id", "desc").orderBy("m.media_num")
+        .limit(1).as("field_photo_id");
       workProjects = await db("projects_businesses as p")
         .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
         .leftJoin("project_hubs as h", "h.hub_id", "p.hub_id")
@@ -110,7 +119,7 @@ async function workPage(req, res, next) {
         .whereNotNull("p.project_public_description")
         .select("p.project_id", "p.project_name", "p.project_public_description as description", "p.project_public_status as status", "pil.pillar_name",
           db.raw("COALESCE(h.location_name, p.project_location_name) AS location"),
-          db.raw("COALESCE(h.area, p.project_area) AS area"))
+          db.raw("COALESCE(h.area, p.project_area) AS area"), latestPublicPhoto)
         .orderBy("p.project_name");
       workProjects = workProjects.map(project => {
         const projectText = `${project.project_name} ${project.description || ""}`.toLocaleLowerCase();

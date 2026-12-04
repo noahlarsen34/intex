@@ -155,7 +155,7 @@ const pages = {
         businessStorySummary: ["Business story summary", "Practical training helps people build skills, grow local ideas, and create livelihood opportunities.", 1500]
     }),
     "work-index": definePage("Our Work", "/our-work", "public/work-index", {
-        noProjectsMessage: ["No Projects Message", "No published projects in progress for this focus area yet.", 1500],
+        noProjectsMessage: ["No Projects Message", "No projects to show here yet.", 1500],
         waterAlt: ["Water photo description", "A water tank at a community installation", 240],
         educationAlt: ["Education photo description", "Students and adults gathered in a classroom", 240],
         businessAlt: ["Business photo description", "Participants gathered for a small business class", 240],

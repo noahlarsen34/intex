@@ -74,8 +74,8 @@ const reportTypes = {
 const reviewStatuses = {
   pending: "Pending review",
   approved: "Approved",
-  rejected: "Needs changes",
-  changes_requested: "Needs changes",
+  rejected: "Under review",
+  changes_requested: "Under review",
   withdrawn: "Consent withdrawn"
 };
 const projectPresentation = pillar => ({
@@ -194,6 +194,7 @@ router.get("/projects/:projectId", async (req, res) => {
         const staffId = req.session?.staff?.id;
         const rows = staffId ? await db("field_entries")
           .where({ project_id: projectId, recorded_by_user_id: staffId })
+          .whereNull("deleted_at")
           .select("entry_id", "entry_type", "entry_date", "review_status")
           .orderBy("entry_date", "desc")
           .orderBy("entry_id", "desc") : [];
@@ -234,6 +235,7 @@ router.get("/entries", async (req, res) => {
         .join("projects_businesses as p", "p.project_id", "e.project_id")
         .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
         .where("e.recorded_by_user_id", staffId)
+        .whereNull("e.deleted_at")
         .select("e.entry_id", "e.entry_type", "e.entry_date", "e.review_status", "p.project_name", "pil.pillar_name")
         .orderBy("e.entry_date", "desc")
         .orderBy("e.entry_id", "desc");
@@ -324,8 +326,9 @@ router.post("/api/entries", async (req, res) => {
       if (!entryId) {
         const existing = await trx("field_entries")
           .where({ client_submission_id: body.submissionId, recorded_by_user_id: staffId })
-          .first("entry_id");
+          .first("entry_id", "deleted_at");
         if (!existing) return { conflict: true };
+        if (existing.deleted_at) return { entryId: existing.entry_id, duplicate: true, deleted: true };
         entryId = existing.entry_id;
         duplicate = true;
       }
@@ -436,6 +439,7 @@ router.get("/entries/:entryId", async (req, res) => {
       .join("projects_businesses as p", "p.project_id", "e.project_id")
       .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
       .where({ "e.entry_id": entryId, "e.recorded_by_user_id": staffId })
+      .whereNull("e.deleted_at")
       .first(
         "e.entry_id", "e.entry_type", "e.entry_date", "e.people_served", "e.employees_count",
         "e.hours_worked", "e.monthly_revenue", "e.field_note", "e.review_status",
@@ -462,7 +466,10 @@ router.get("/entries/:entryId", async (req, res) => {
       consent
     });
   } catch (error) {
-    console.error("Field entry detail lookup failed:", error.code || error.name);
+    const missingColumn = error.code === "42703"
+      ? /\bcolumn "?([a-z_][a-z0-9_.]*)"? does not exist\b/i.exec(error.message || "")?.[1]
+      : undefined;
+    console.error("Field entry detail lookup failed:", error.code || error.name, missingColumn || "");
     res.sendStatus(500);
   }
 });
