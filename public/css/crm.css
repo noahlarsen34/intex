@@ -4,6 +4,10 @@
 .crm p { margin: .4rem 0 .75rem; }
 .crm-panel { background: white; padding: 1.2rem; border: 1px solid #cbd5e1; border-radius: .7rem; margin-bottom: 1rem; }
 .crm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem; align-items: end; }
+.crm-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
+.crm-details dt { font-weight: 600; }
+.crm-details dd { margin: .2rem 0 0; overflow-wrap: anywhere; }
+.crm label[hidden] { display: none; }
 .crm-filter-panel { container-type: inline-size; }
 @container (min-width: 62rem) {
   .crm-filters { grid-template-columns: minmax(0, 1.45fr) repeat(5, minmax(0, 1fr)) max-content; gap: .75rem; }
@@ -69,6 +73,7 @@
 .crm details, .crm-entry { border-top: 1px solid #dbe3ed; padding: .75rem 0; }
 .crm summary { cursor: pointer; }
 .crm-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.crm #notes form > label { margin-bottom: .75rem; }
 .crm-contact-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .8rem; overflow-wrap: anywhere; }
 .crm .crm-contact-edit, .crm .crm-delete-relationship { border-top: 0; padding: 0; }
 .crm-contact-edit { margin-top: .5rem; }

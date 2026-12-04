@@ -12,7 +12,7 @@ function getClient() {
   if (!process.env.GEMINI_API_KEY) return null;
   client ??= new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY,
-    httpOptions: { retryOptions: { attempts: 1 }, timeout: 8000 }
+    httpOptions: { retryOptions: { attempts: 1 }, timeout: 15000 }
   });
   return client;
 }
