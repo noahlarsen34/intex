@@ -3,7 +3,7 @@
 <%- include('../partials/content-preview') %>
 <div class="business-detail-page">
   <header class="business-profile-hero <%= business.heroImage ? 'work-page work-intro' : 'public-photo-hero' %>">
-    <% if (business.heroImage) { %>
+    <%# Show this block when business.heroImage. %><% if (business.heroImage) { %>
       <div class="work-hero-image-clip"><img class="work-hero-image landing-hero-image" src="<%= business.heroImage %>" alt="" fetchpriority="high"></div>
     <% } %>
     <div class="<%= business.heroImage ? 'work-wrap' : 'public-photo-copy' %>">
@@ -27,7 +27,7 @@
       <h2>Building work experience and opportunity.</h2>
       <p><%= business.description %></p>
       <h3>Progress so far</h3>
-      <ul><% business.progress.forEach((item) => { %><li><%= item %></li><% }) %></ul>
+      <ul><%# Render this block for each item in business.progress. %><% business.progress.forEach((item) => { %><li><%= item %></li><% }) %></ul>
     </div>
     <aside class="business-facts">
       <span class="eyebrow">At a glance</span>

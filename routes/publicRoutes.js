@@ -8,7 +8,7 @@ const { loadOperationalSettings, renderEmailTemplate, appendSignature } = requir
 const { publicConsentScope, servePhoto } = require("./fieldPhoto");
 
 const router = express.Router();
-
+// Handles GET /field-media/:mediaId through this router.
 router.get("/field-media/:mediaId", async (req, res) => {
   const db = req.app.locals.db;
   const mediaId = /^\d{1,10}$/.test(req.params.mediaId) ? Number(req.params.mediaId) : 0;
@@ -30,7 +30,7 @@ router.get("/field-media/:mediaId", async (req, res) => {
     res.sendStatus(503);
   }
 });
-
+// Handles GET /project-photo/:photoId through this router.
 router.get("/project-photo/:photoId", async (req, res) => {
   const db = req.app.locals.db;
   const photoId = /^\d{1,10}$/.test(req.params.photoId) ? Number(req.params.photoId) : 0;
@@ -122,9 +122,11 @@ router.get("/impact/projects/:id", async (req, res, next) => {
     return next(error);
   }
 });
-
+// Handles GET / through this router.
 router.get("/", renderPublic("home"));
+// Handles GET /about through this router.
 router.get("/about", renderPublic("about"));
+// Handles GET /our-work through this router.
 router.get("/our-work", async (req, res, next) => {
   const db = req.app.locals.db;
   let workProjects = [];
@@ -154,6 +156,7 @@ router.get("/our-work", async (req, res, next) => {
   }
   return renderPublic("work-index", { pillars, workProjects })(req, res, next);
 });
+// Handles GET /our-businesses through this router.
 router.get("/our-businesses", async (req, res, next) => {
   try {
     const projects = await req.app.locals.db("projects_businesses as p")
@@ -175,11 +178,13 @@ router.get("/our-businesses", async (req, res, next) => {
     return renderPublic("businesses-index", { businesses })(req, res, next);
   } catch (error) { return next(error); }
 });
+// Handles GET /our-businesses/:slug through this router.
 router.get("/our-businesses/:slug", (req, res) => {
   const business = businessProfiles[req.params.slug];
   if (!business) return res.status(404).render("public/not-found", { title: "Business not found" });
   return renderPublic("business-detail", { title: business.name, business })(req, res);
 });
+// Returns public impact projects.
 async function getPublicImpactProjects(db) {
   const result = await db.raw(`
     SELECT
@@ -268,7 +273,7 @@ async function getPublicImpactProjects(db) {
   };
   });
 }
-
+// Returns published project sites.
 async function getPublishedProjectSites(db) {
   const result = await db("project_sites as s")
     .join("projects_businesses as p", "p.project_id", "s.project_id")
@@ -333,6 +338,7 @@ router.get(["/impact-map", "/projects-map"], async (req, res, next) => {
     googleMapsMapId: process.env.GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID"
   })(req, res);
 });
+// Handles GET /accountability through this router.
 router.get("/accountability", async (req, res, next) => {
   const db = req.app.locals.db;
   let publicMetrics = { projects: 0, reports: 0, peopleServed: 0, hoursWorked: 0, lastUpdated: null, available: false };
@@ -364,6 +370,7 @@ router.get("/accountability", async (req, res, next) => {
     requestSubmitted: req.query.request === "submitted"
   })(req, res, next);
 });
+// Handles POST /accountability/document-requests through this router.
 router.post("/accountability/document-requests", async (req, res, next) => {
   const db = req.app.locals.db;
   const name = String(req.body.name || "").trim().slice(0, 160);
@@ -381,7 +388,9 @@ router.post("/accountability/document-requests", async (req, res, next) => {
     return res.redirect(303, "/accountability?request=submitted#impact-request");
   } catch (error) { return next(error); }
 });
+// Handles GET /impact through this router.
 router.get("/impact", (_req, res) => res.redirect(301, "/accountability"));
+// Handles GET /get-involved through this router.
 router.get("/get-involved", (req, res) => {
   const requestedType = String(req.query.type || "").toLowerCase();
   const selectedType = inquiryTypes.includes(requestedType) ? requestedType : "";
@@ -404,7 +413,9 @@ const projectBriefs = [
 const universityLandingLocals = {
   pillars: ["Education", "Basic Human Needs", "Job Creation"], projectBriefs
 };
+// Handles GET /university-projects through this router.
 router.get("/university-projects", renderPublic("universities", universityLandingLocals));
+// Handles GET /contact through this router.
 router.get("/contact", (req, res) => {
   const query = new URLSearchParams(req.query);
   if (!query.has("source_page")) query.set("source_page", "/get-involved");
@@ -413,7 +424,7 @@ router.get("/contact", (req, res) => {
 const { sendCrmEmail } = require("./crmEmail");
 const inquiryAttempts = new Map();
 const inquiryWindowMs = 15 * 60 * 1000;
-
+// Handles allow inquiry.
 function allowInquiry(key, limit) {
   const now = Date.now();
   if (inquiryAttempts.size >= 5000) {
@@ -427,7 +438,7 @@ function allowInquiry(key, limit) {
   }
   return ++entry.count <= limit;
 }
-
+// Returns approved triage corrections.
 async function getApprovedTriageCorrections(db) {
   const result = await db.raw(`
     WITH latest AS (
@@ -449,7 +460,7 @@ async function getApprovedTriageCorrections(db) {
   `);
   return result.rows;
 }
-
+// Handles POST /contact through this router.
 router.post("/contact", async (req, res) => {
   const inquiryTypes = {
     donor: "Donor", funder: "Funder", university: "University", business: "Business",
@@ -462,7 +473,9 @@ router.post("/contact", async (req, res) => {
     funding: "Funding", "student-projects": "Student projects", mentoring: "Mentoring",
     expertise: "Expertise", "in-kind": "In-kind"
   };
+  // Handles text.
   const text = (value, maxLength) => typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+  // Handles list.
   const list = value => (Array.isArray(value) ? value : [value])
     .filter(item => typeof item === "string").map(item => item.trim());
   const body = req.body || {};
@@ -509,6 +522,7 @@ router.post("/contact", async (req, res) => {
               : typeKey === "university" && requestedBriefId && !selectedBrief ? "Choose an open project brief." : "";
   const sourcePages = ["/", "/get-involved", "/accountability", "/impact-map", "/projects-map", "/our-work", "/university-projects", "/our-businesses", "/about"];
   const sourcePage = sourcePages.includes(text(body.source_page, 255)) ? text(body.source_page, 255) : "/contact";
+  // Renders error.
   const renderError = (status, message) => {
     res.status(status);
     return renderPublic("contact", {
@@ -518,6 +532,7 @@ router.post("/contact", async (req, res) => {
   };
 
   if (body.website_url) return res.redirect(303, "/contact?submitted=1");
+  // Handles too many.
   const tooMany = () => {
     res.set("Retry-After", String(inquiryWindowMs / 1000));
     return renderError(429, "Too many submissions. Please try again in 15 minutes.");
@@ -621,6 +636,7 @@ router.post("/contact", async (req, res) => {
     return renderError(503, "We couldn’t save your inquiry just now. Please try again later.");
   }
 });
+// Handles GET /privacy through this router.
 router.get("/privacy", renderPublic("privacy"));
 
 module.exports = router;

@@ -5,15 +5,15 @@
 <%- include('../partials/admin-sidebar', { settingsActive: true }) %>
 <div class="admin-shell"><main class="crm admin-settings">
   <header class="crm-header"><div><h1>Response Settings</h1><p>Set CRM ownership, reply targets, and operational email content.</p></div></header>
-  <% if (success) { %><p class="crm-panel" role="status">Settings saved.</p><% } %>
-  <% if (error) { %><p class="crm-panel crm-alert" role="alert"><%= error %></p><% } %>
+  <%# Show this block when success. %><% if (success) { %><p class="crm-panel" role="status">Settings saved.</p><% } %>
+  <%# Show this block when error. %><% if (error) { %><p class="crm-panel crm-alert" role="alert"><%= error %></p><% } %>
   <form class="crm-panel crm-grid" method="post" action="/admin/settings">
     <input type="hidden" name="token" value="<%= token %>">
     <fieldset class="crm-wide crm-settings-section">
       <legend>Relationship workflow</legend>
       <label>Default relationship owner<select name="default_crm_owner_id">
         <option value="" <%= settings.defaultCrmOwnerId == null ? 'selected' : '' %>>No automatic owner</option>
-        <% for (const owner of owners) { %><option value="<%= owner.user_id %>" <%= String(settings.defaultCrmOwnerId) === String(owner.user_id) ? 'selected' : '' %>><%= owner.first_name %> <%= owner.last_name %> (<%= owner.email %>)</option><% } %>
+        <%# Render this block for each item selected by const owner of owners. %><% for (const owner of owners) { %><option value="<%= owner.user_id %>" <%= String(settings.defaultCrmOwnerId) === String(owner.user_id) ? 'selected' : '' %>><%= owner.first_name %> <%= owner.last_name %> (<%= owner.email %>)</option><% } %>
       </select><small>New public inquiries will be assigned to this active Admin or Editor.</small></label>
       <label>Initial response target (business days)<input name="crm_response_sla_business_days" type="number" min="1" max="30" step="1" value="<%= settings.crmResponseSlaDays %>" required><small>The Relationships queue flags unanswered records after this many weekdays.</small></label>
     </fieldset>
@@ -52,7 +52,7 @@
   <details class="crm-panel audit-history">
     <summary><strong>Recent audit history</strong> <small>(latest 50 recorded actions)</small></summary>
     <p>Shows actions the system records. It may not include every change made elsewhere in the admin site.</p>
-    <% if (auditHistory.length) { %>
+    <%# Show this block when auditHistory.length. %><% if (auditHistory.length) { %>
       <div class="crm-table">
         <table>
           <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Record</th></tr></thead>

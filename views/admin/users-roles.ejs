@@ -21,7 +21,7 @@
       <div class="admin-title">
         <div><h1>Staff accounts</h1><p>Invite staff and manage access to the SR&amp;C workspaces.</p></div>
       </div>
-      <% if (message) { %><p class="staff-message" role="status"><%= message %></p><% } %>
+      <%# Show this block when message. %><% if (message) { %><p class="staff-message" role="status"><%= message %></p><% } %>
       <form class="panel about-editor-fields" action="/admin/users-roles/invite" method="post">
         <h2>Invite a staff member</h2>
         <input type="hidden" name="token" value="<%= token %>">
@@ -33,7 +33,7 @@
         <input id="staff-email" name="email" type="email" autocomplete="email" maxlength="255" required>
         <label for="staff-role">Role</label>
         <select id="staff-role" name="role">
-          <% for (const role of roles) { %><option><%= role %></option><% } %>
+          <%# Render this block for each item selected by const role of roles. %><% for (const role of roles) { %><option><%= role %></option><% } %>
         </select>
         <label id="admin-confirmation"><input type="checkbox" name="confirm_admin" value="yes"> Confirm full administrator access if assigning the Admin role</label>
         <p>Cognito emails a temporary password. The staff member sets a new password and connects their authenticator on first sign-in.</p>
@@ -41,9 +41,9 @@
       </form>
       <section class="panel about-editor-history" aria-labelledby="staff-list-heading">
         <h2 id="staff-list-heading">Staff list</h2>
-        <% if (!staff.length) { %><p>No staff accounts yet.</p><% } %>
+        <%# Show this block when !staff.length. %><% if (!staff.length) { %><p>No staff accounts yet.</p><% } %>
         <ul>
-          <% for (const person of staff) { %>
+          <%# Render this block for each item selected by const person of staff. %><% for (const person of staff) { %>
             <li>
               <div>
                 <strong><%= person.first_name %> <%= person.last_name %></strong>
@@ -51,13 +51,13 @@
                 <small><%= !person.is_active ? 'Access disabled' : !person.linked ? 'Cognito account unlinked' : person.last_login_at ? 'Signed in previously' : 'First app sign-in pending' %></small>
               </div>
               <div class="staff-actions">
-                <% if (person.is_active && person.linked && !person.last_login_at) { %>
+                <%# Show this block when person.is_active && person.linked && !person.last_login_at. %><% if (person.is_active && person.linked && !person.last_login_at) { %>
                   <form action="/admin/users-roles/<%= person.user_id %>/resend" method="post">
                     <input type="hidden" name="token" value="<%= token %>">
                     <button class="button" type="submit">Resend invitation</button>
                   </form>
                 <% } %>
-                <% if (person.is_active && Number(person.user_id) !== Number(actor)) { %>
+                <%# Show this block when person.is_active && Number(person.user_id) !== Number(actor). %><% if (person.is_active && Number(person.user_id) !== Number(actor)) { %>
                   <details>
                     <summary>Disable access</summary>
                     <form action="/admin/users-roles/<%= person.user_id %>/disable" method="post">

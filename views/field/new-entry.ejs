@@ -156,7 +156,7 @@
           </label>
         </fieldset>
 
-        <% if (projectDataUnavailable || !projects.length) { %><p class="report-form-message error" role="alert"><%= projectDataUnavailable ? 'Project data is currently unavailable. Please try again later.' : 'No project records are available yet.' %></p><% } %>
+        <%# Show this block when projectDataUnavailable || !projects.length. %><% if (projectDataUnavailable || !projects.length) { %><p class="report-form-message error" role="alert"><%= projectDataUnavailable ? 'Project data is currently unavailable. Please try again later.' : 'No project records are available yet.' %></p><% } %>
         <p class="report-form-message" data-report-message role="status" aria-live="polite"></p>
         <p class="entry-completion-indicator incomplete" data-entry-completion role="status" aria-live="polite"><span aria-hidden="true">×</span> Incomplete — fill in the required fields</p>
         <div class="report-form-actions">

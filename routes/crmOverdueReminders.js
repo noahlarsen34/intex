@@ -1,12 +1,12 @@
 const { sendCrmEmail } = require("./crmEmail");
 const { day, inactiveStatuses, isResponseOverdue } = require("./crmResponseDeadline");
 const { loadOperationalSettings } = require("./operationalSettings");
-
+// Handles unanswered.
 function unanswered(db) {
   return db("inquiries").whereNull("first_response_at").whereNull("overdue_reminder_sent_at")
     .whereNotIn("inquiry_status", inactiveStatuses);
 }
-
+// Sends overdue reminders.
 async function sendOverdueReminders(db, {
   now = new Date(), send = sendCrmEmail, fallbackEmail = process.env.CRM_OVERDUE_FALLBACK_EMAIL
 } = {}) {
@@ -39,10 +39,11 @@ async function sendOverdueReminders(db, {
   }
   return sent;
 }
-
+// Handles start overdue reminders.
 function startOverdueReminders(db) {
   if (!db || process.env.CRM_OVERDUE_REMINDERS_ENABLED !== "true" || !process.env.CRM_EMAIL_FROM) return;
   let running = false;
+  // Handles run.
   async function run() {
     if (running) return;
     running = true;

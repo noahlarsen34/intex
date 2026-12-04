@@ -23,13 +23,13 @@
       <a class="field-settings" href="/field/account" aria-label="Account settings" title="Account settings"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1.08 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1.08z"/></svg></a>
     </header>
 
-    <% if (projects) { %>
+    <%# Show this block when projects. %><% if (projects) { %>
       <section class="field-section field-all-projects-section" aria-labelledby="projects-heading">
         <div class="field-section-heading">
           <h2 id="projects-heading">Available projects</h2>
           <span><%= projects.length %></span>
         </div>
-        <% if (projects.length) { %>
+        <%# Show this block when projects.length. %><% if (projects.length) { %>
           <%- include('project-list', { projects }) %>
         <% } else { %>
           <p class="field-project-card"><%= projectDataUnavailable ? 'Project data is currently unavailable.' : 'No projects are available yet.' %></p>
@@ -47,11 +47,11 @@
           <dl class="field-project-overview">
             <div><dt>Pillar</dt><dd><%= project.pillar %></dd></div>
             <div><dt>Start date</dt><dd><%= projectStartDateLabel %></dd></div>
-            <div class="field-project-progress"><dt>Self-sustaining progress</dt><dd<% if (projectProgress !== null) { %> class="has-meter"<% } %>><strong><%= project.progress || 'Not recorded' %></strong><% if (projectProgress !== null) { %><span class="field-project-progress-track" role="progressbar" aria-label="Self-sustaining progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= projectProgress %>"><span style="width: <%= projectProgress %>%"></span></span><% } %></dd></div>
+            <div class="field-project-progress"><dt>Self-sustaining progress</dt><dd<%# Show this block when projectProgress !== null. %><% if (projectProgress !== null) { %> class="has-meter"<% } %>><strong><%= project.progress || 'Not recorded' %></strong><%# Show this block when projectProgress !== null. %><% if (projectProgress !== null) { %><span class="field-project-progress-track" role="progressbar" aria-label="Self-sustaining progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= projectProgress %>"><span style="width: <%= projectProgress %>%"></span></span><% } %></dd></div>
           </dl>
         </div>
       </section>
-      <% if (project.description) { %>
+      <%# Show this block when project.description. %><% if (project.description) { %>
         <section class="field-section field-project-detail-section" aria-labelledby="description">
           <div class="field-section-heading"><h2 id="description">About this project</h2></div>
           <p class="field-project-description"><%= project.description %></p>
@@ -59,7 +59,7 @@
       <% } %>
       <section class="field-section field-project-detail-section" aria-labelledby="entries">
         <div class="field-section-heading"><h2 id="entries">Your entries</h2><span><%= project.reports.length %></span></div>
-        <% if (project.reports.length) { %>
+        <%# Show this block when project.reports.length. %><% if (project.reports.length) { %>
           <ul class="field-report-list">
             <% project.reports.forEach(report => { %>
               <li>

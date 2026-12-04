@@ -6,10 +6,10 @@
 <div class="admin-shell"><main class="crm">
   <header class="crm-header"><div>
     <a href="<%= base %>">← Relationships</a><h1><%= title %></h1>
-    <% if (row) { %><p>Record #<%= row.inquiry_id %> · <%= row.inquiry_status %></p><% } %>
+    <%# Show this block when row. %><% if (row) { %><p>Record #<%= row.inquiry_id %> · <%= row.inquiry_status %></p><% } %>
   </div></header>
-  <% if (error) { %><p class="crm-panel crm-alert" role="alert"><%= error %></p><% } %>
-  <% if (!row) { %>
+  <%# Show this block when error. %><% if (error) { %><p class="crm-panel crm-alert" role="alert"><%= error %></p><% } %>
+  <%# Show this block when !row. %><% if (!row) { %>
     <%- include('../partials/crm-new-relationship') %>
   <% } else { %>
     <section class="crm-panel">
@@ -39,7 +39,7 @@
     </section>
     <section class="crm-panel">
       <h2>Inquiry review</h2>
-      <% if (row.triage_review_status === 'pending') { %>
+      <%# Show this block when row.triage_review_status === 'pending'. %><% if (row.triage_review_status === 'pending') { %>
         <p><%= row.ai_triage_status === 'completed' ? 'Review Gemini’s suggestions.' : 'Gemini triage was unavailable. Review the fallback values.' %> Approve this review to enable Email contact.</p>
       <% } %>
       <form method="post" action="<%= base %>/<%= row.inquiry_id %>/save">
@@ -47,25 +47,25 @@
         <fieldset class="crm-grid" <%= isAdmin ? '' : 'disabled' %>>
           <legend>Triage fields</legend>
           <label>Pillar<select name="triage_pillar"><option value="">Unspecified</option>
-            <% for (const pillar of triagePillars) { %><option value="<%= pillar %>" <%= formValues.triage_pillar === pillar ? 'selected' : '' %>><%= pillar === 'Basic Human Needs' ? 'Clean water & shelter' : pillar %></option><% } %>
+            <%# Render this block for each item selected by const pillar of triagePillars. %><% for (const pillar of triagePillars) { %><option value="<%= pillar %>" <%= formValues.triage_pillar === pillar ? 'selected' : '' %>><%= pillar === 'Basic Human Needs' ? 'Clean water & shelter' : pillar %></option><% } %>
           </select></label>
-          <label>Likely value<select name="triage_value"><% for (const value of triageValues) { %><option <%= formValues.triage_value === value ? 'selected' : '' %>><%= value %></option><% } %></select></label>
+          <label>Likely value<select name="triage_value"><%# Render this block for each item selected by const value of triageValues. %><% for (const value of triageValues) { %><option <%= formValues.triage_value === value ? 'selected' : '' %>><%= value %></option><% } %></select></label>
           <label>Spam?<select name="triage_spam"><option value="false" <%= formValues.triage_spam === 'false' ? 'selected' : '' %>>No</option><option value="true" <%= formValues.triage_spam === 'true' ? 'selected' : '' %>>Yes</option></select></label>
           <label>Triage review status<select name="triage_review_status">
-            <% for (const status of reviewStatuses) { %><option value="<%= status %>" <%= formValues.triage_review_status === status ? 'selected' : '' %>><%= status[0].toUpperCase() + status.slice(1) %></option><% } %>
+            <%# Render this block for each item selected by const status of reviewStatuses. %><% for (const status of reviewStatuses) { %><option value="<%= status %>" <%= formValues.triage_review_status === status ? 'selected' : '' %>><%= status[0].toUpperCase() + status.slice(1) %></option><% } %>
           </select></label>
-          <% if (isAdmin) { %><div class="crm-actions"><button>Save review</button></div><% } %>
+          <%# Show this block when isAdmin. %><% if (isAdmin) { %><div class="crm-actions"><button>Save review</button></div><% } %>
         </fieldset>
       </form>
     </section>
   <% } %>
 
   <% if (row) { const recordUrl = base + '/' + row.inquiry_id; %>
-    <% if (triageOverrides.length) { %>
+    <%# Show this block when triageOverrides.length. %><% if (triageOverrides.length) { %>
       <section class="crm-panel">
         <h2>Triage overrides</h2>
         <p>Changes from Gemini’s suggestions are recorded for accuracy review.</p>
-        <% for (const change of triageOverrides) { %>
+        <%# Render this block for each item selected by const change of triageOverrides. %><% for (const change of triageOverrides) { %>
           <article class="crm-entry">
             <strong><%= change.field_name %></strong>
             <p>Suggested: <%= change.suggested_value || 'Unassigned' %> · Changed from: <%= change.previous_value || 'Unassigned' %> · Final: <%= change.final_value || 'Unassigned' %></p>
@@ -81,10 +81,10 @@
           <h2>Email history <small><%= emails.length %></small></h2>
           <p>Messages sent from SRCA and emails received and logged by staff.</p>
         </div>
-        <% if (canEdit && row.triage_review_status === 'approved') { %>
+        <%# Show this block when canEdit && row.triage_review_status === 'approved'. %><% if (canEdit && row.triage_review_status === 'approved') { %>
           <div class="crm-actions">
             <a class="crm-button" href="<%= recordUrl %>/email">Email contact</a>
-            <% if (!row.first_response_at) { %>
+            <%# Show this block when !row.first_response_at. %><% if (!row.first_response_at) { %>
               <form method="post" action="<%= recordUrl %>/first-response">
                 <input type="hidden" name="token" value="<%= token %>">
                 <button>Record first staff response</button>
@@ -94,7 +94,7 @@
         <% } %>
       </header>
 
-      <% if (canEdit) { %>
+      <%# Show this block when canEdit. %><% if (canEdit) { %>
         <details class="crm-email-log-form">
           <summary>Log a received email</summary>
           <form method="post" action="<%= recordUrl %>/emails/incoming">
@@ -110,10 +110,10 @@
         </details>
       <% } %>
 
-      <% if (!emails.length) { %>
+      <%# Show this block when !emails.length. %><% if (!emails.length) { %>
         <p>No emails have been recorded for this relationship.</p>
       <% } %>
-      <% for (const email of emails) { %>
+      <%# Render this block for each item selected by const email of emails. %><% for (const email of emails) { %>
         <article class="crm-email-record">
           <header>
             <strong><%= email.email_direction === 'outbound' ? 'Sent from SRCA' : 'Received by SRCA' %>: <%= email.email_subject %></strong>
@@ -130,13 +130,13 @@
     </section>
     <section class="crm-panel" id="notes">
       <h2>Internal notes</h2>
-      <% if (!notes.length) { %><p>No notes yet.</p><% } %>
-      <% for (const note of notes) { %>
+      <%# Show this block when !notes.length. %><% if (!notes.length) { %><p>No notes yet.</p><% } %>
+      <%# Render this block for each item selected by const note of notes. %><% for (const note of notes) { %>
         <article class="crm-entry">
           <strong><%= note.first_name %> <%= note.last_name %></strong>
           <small><%= new Date(note.note_created_at).toLocaleDateString('en-GB', { timeZone: 'Pacific/Guadalcanal' }) %></small>
           <p class="crm-note"><%= note.internal_note %></p>
-          <% if (canEdit && (isAdmin || note.note_author_id === actor)) { %><details><summary>Edit note</summary>
+          <%# Show this block when canEdit && (isAdmin || note.note_author_id === actor). %><% if (canEdit && (isAdmin || note.note_author_id === actor)) { %><details><summary>Edit note</summary>
             <form method="post" action="<%= recordUrl %>/notes/<%= note.note_id %>">
               <input type="hidden" name="token" value="<%= token %>">
               <label>Note<textarea name="note" maxlength="5000" required><%= note.internal_note %></textarea></label>
@@ -145,28 +145,28 @@
           </details><% } %>
         </article>
       <% } %>
-      <% if (canEdit) { %><form method="post" action="<%= recordUrl %>/notes">
+      <%# Show this block when canEdit. %><% if (canEdit) { %><form method="post" action="<%= recordUrl %>/notes">
         <input type="hidden" name="token" value="<%= token %>">
         <label>Add a note<textarea name="note" maxlength="5000" required></textarea></label><button>Add note</button>
       </form><% } %>
     </section>
-    <% if (additional.length) { %><section class="crm-panel" id="contacts">
+    <%# Show this block when additional.length. %><% if (additional.length) { %><section class="crm-panel" id="contacts">
       <h2>Additional contacts</h2>
-      <% for (const person of additional) { %>
+      <%# Render this block for each item selected by const person of additional. %><% for (const person of additional) { %>
         <article class="crm-entry">
           <div class="crm-contact-meta">
             <strong><%= person.full_name %></strong>
-            <% if (canEdit && row.triage_review_status === 'approved') { %><a href="mailto:<%= person.email %>"><%= person.email %></a><% } else { %><span><%= person.email %></span><% } %>
-            <% if (person.relationship) { %><small><%= person.relationship %></small><% } %>
+            <%# Show this block when canEdit && row.triage_review_status === 'approved'. %><% if (canEdit && row.triage_review_status === 'approved') { %><a href="mailto:<%= person.email %>"><%= person.email %></a><% } else { %><span><%= person.email %></span><% } %>
+            <%# Show this block when person.relationship. %><% if (person.relationship) { %><small><%= person.relationship %></small><% } %>
           </div>
         </article>
       <% } %>
     </section><% } %>
-    <% if (history.length) { %><section class="crm-panel">
+    <%# Show this block when history.length. %><% if (history.length) { %><section class="crm-panel">
       <h2>Other inquiries using this email</h2>
-      <ul><% for (const item of history) { %><li><a href="<%= base %>/<%= item.inquiry_id %>"><%= new Date(item.submitted_at).toLocaleDateString('en-GB', { timeZone: 'Pacific/Guadalcanal' }) %> · <%= item.inquiry_type %> · <%= item.inquiry_status %></a></li><% } %></ul>
+      <ul><%# Render this block for each item selected by const item of history. %><% for (const item of history) { %><li><a href="<%= base %>/<%= item.inquiry_id %>"><%= new Date(item.submitted_at).toLocaleDateString('en-GB', { timeZone: 'Pacific/Guadalcanal' }) %> · <%= item.inquiry_type %> · <%= item.inquiry_status %></a></li><% } %></ul>
     </section><% } %>
-    <% if (isAdmin) { %><section class="crm-panel">
+    <%# Show this block when isAdmin. %><% if (isAdmin) { %><section class="crm-panel">
       <details class="crm-delete-relationship">
         <summary>Delete relationship</summary>
         <p>This permanently removes this record, its notes, and its additional contacts. If this is the primary contact’s only record, it also removes the primary contact.</p>

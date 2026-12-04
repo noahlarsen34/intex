@@ -1,5 +1,5 @@
 <% const activePath = typeof currentPath === 'string' ? currentPath : ''; %>
-<% if (typeof chrome === 'undefined') { %>
+<%# Show this block when typeof chrome === 'undefined'. %><% if (typeof chrome === 'undefined') { %>
   <%- include('public-navigation', { chrome: navigationDefaults }) %>
 <% } else { %>
 <header class="topbar site-topbar">
@@ -9,22 +9,22 @@
       <span class="brand-name"><%= chrome.brand %></span>
     </a>
     <nav class="mainnav" id="main-navigation" aria-label="Main navigation">
-      <div class="nav-dropdown<% if (activePath === '/about' || activePath === '/accountability' || activePath === '/impact') { %> is-active<% } %>">
+      <div class="nav-dropdown<%# Show this block when activePath === '/about' || activePath === '/accountability' || activePath === '/impact'. %><% if (activePath === '/about' || activePath === '/accountability' || activePath === '/impact') { %> is-active<% } %>">
         <button class="nav-dropdown-toggle" type="button" aria-expanded="false">About us</button>
         <div class="nav-dropdown-menu">
-          <a href="/about"<% if (activePath === '/about') { %> aria-current="page"<% } %>>Our Story</a>
-          <a href="/accountability"<% if (activePath === '/accountability' || activePath === '/impact') { %> aria-current="page"<% } %>>Accountability</a>
+          <a href="/about"<%# Show this block when activePath === '/about'. %><% if (activePath === '/about') { %> aria-current="page"<% } %>>Our Story</a>
+          <a href="/accountability"<%# Show this block when activePath === '/accountability' || activePath === '/impact'. %><% if (activePath === '/accountability' || activePath === '/impact') { %> aria-current="page"<% } %>>Accountability</a>
         </div>
       </div>
-      <div class="nav-dropdown<% if (activePath.startsWith('/our-work') || activePath.startsWith('/our-businesses') || activePath === '/impact-map' || activePath === '/projects-map') { %> is-active<% } %>">
+      <div class="nav-dropdown<%# Show this block when activePath.startsWith('/our-work') || activePath.startsWith('/our-businesses') || activePath === '/impact-map' || activePath === '/projects-map'. %><% if (activePath.startsWith('/our-work') || activePath.startsWith('/our-businesses') || activePath === '/impact-map' || activePath === '/projects-map') { %> is-active<% } %>">
         <button class="nav-dropdown-toggle" type="button" aria-expanded="false"><%= chrome.work %></button>
         <div class="nav-dropdown-menu">
-          <a href="/our-work"<% if (activePath.startsWith('/our-work')) { %> aria-current="page"<% } %>>Projects</a>
-          <a href="/our-businesses"<% if (activePath.startsWith('/our-businesses')) { %> aria-current="page"<% } %>>Businesses Created</a>
-          <a href="/projects-map"<% if (activePath === '/impact-map' || activePath === '/projects-map') { %> aria-current="page"<% } %>>Impact Map</a>
+          <a href="/our-work"<%# Show this block when activePath.startsWith('/our-work'). %><% if (activePath.startsWith('/our-work')) { %> aria-current="page"<% } %>>Projects</a>
+          <a href="/our-businesses"<%# Show this block when activePath.startsWith('/our-businesses'). %><% if (activePath.startsWith('/our-businesses')) { %> aria-current="page"<% } %>>Businesses Created</a>
+          <a href="/projects-map"<%# Show this block when activePath === '/impact-map' || activePath === '/projects-map'. %><% if (activePath === '/impact-map' || activePath === '/projects-map') { %> aria-current="page"<% } %>>Impact Map</a>
         </div>
       </div>
-      <a href="/university-projects"<% if (activePath === '/university-projects') { %> aria-current="page"<% } %>>University Projects</a>
+      <a href="/university-projects"<%# Show this block when activePath === '/university-projects'. %><% if (activePath === '/university-projects') { %> aria-current="page"<% } %>>University Projects</a>
     </nav>
     <div class="header-actions">
       <button class="menu-toggle" type="button" aria-controls="main-navigation" aria-expanded="false" aria-label="Open navigation"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16" /></svg><span><%= chrome.menu %></span></button>

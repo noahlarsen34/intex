@@ -36,7 +36,7 @@ const fields = {
     contactLabel: ["Contact button label", "Contact SR&C", 160],
     waterfrontPhotoAlt: ["Hero photo description", "A coastal village viewed from across the water in the Solomon Islands", 160]
 };
-
+// Handles define page.
 function definePage(title, url, view, fields) {
     const defaults = Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, value[1]]));
     return { title, url, view, fields, defaults };
@@ -330,8 +330,9 @@ const pages = {
         progressTowardSelfSustainingProgress: ["Progress toward self-sustaining: [Progress update]","Progress toward self-sustaining: [Progress update]",160]
     }),
 };
-
+// Handles versions.
 const versions = (db, key) => db("about_content_versions").where("page_key", key);
+// Handles latest.
 const latest = (db, key) => versions(db, key).orderBy("version_id", "desc").first();
 const pillars = ["education", "basic-human-needs", "job-creation"];
 const inquiryTypes = ["donor", "funder", "university", "business", "volunteer", "other"];
@@ -346,7 +347,7 @@ const pageLocals = {
     footerContent: pages.home.defaults,
     universityHeroIntro: pages.universities.defaults.heroIntro,
 };
-
+// Handles published content.
 async function publishedContent(db, key) {
         const page = pages[key];
         let published;
@@ -364,7 +365,7 @@ async function publishedContent(db, key) {
         }
         return { ...page.defaults, ...published?.content };
 }
-
+// Renders public.
 function renderPublic(key, locals = {}) {
     return async (req, res) => {
         const db = req.app.locals.db;

@@ -13,7 +13,7 @@ router.param("pageKey", (req, res, next, key) => {
     if (!Object.hasOwn(pages, key)) return res.sendStatus(404);
     next();
 });
-
+// Handles GET /preview through this router.
 router.get("/preview", preview);
 router.get(["/", "/:pageKey"], async (req, res) => {
     const key = req.params.pageKey ?? "about";
@@ -37,7 +37,7 @@ router.get(["/", "/:pageKey"], async (req, res) => {
         saved: ["draft", "published", "restored"].includes(req.query.saved) ? req.query.saved : ""
     });
 });
-
+// Handles preview.
 async function preview(req, res) {
     const key = req.params.pageKey ?? "about";
     const page = pages[key];
@@ -49,7 +49,7 @@ async function preview(req, res) {
     const chrome = key === "navigation" ? draft : await publishedContent(db, "navigation");
     res.render(page.view, { ...pageLocals, ...contentPreviewLocals[key], title: page.title, content, chrome, preview: true, editorUrl });
 }
-
+// Handles GET /:pageKey/preview through this router.
 router.get("/:pageKey/preview", preview);
 
 router.post(["/", "/:pageKey"], async (req, res) => {

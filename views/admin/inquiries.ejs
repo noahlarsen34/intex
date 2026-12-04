@@ -10,30 +10,30 @@
     <div><h1>Review Inquiry Forms</h1><p>Manage donors, partners, and public inquiries.</p></div>
     <div class="crm-actions">
       
-  <% if (isAdmin) { %><a href="<%= base %>/export.csv?<%= exportQuery %>">Export filtered CSV</a><% } %>
-      <% if (canEdit) { %><a class="crm-button" href="<%= base %>/new">Add relationship</a><% } %>
+  <%# Show this block when isAdmin. %><% if (isAdmin) { %><a href="<%= base %>/export.csv?<%= exportQuery %>">Export filtered CSV</a><% } %>
+      <%# Show this block when canEdit. %><% if (canEdit) { %><a class="crm-button" href="<%= base %>/new">Add relationship</a><% } %>
     </div>
   </header>
   <section class="crm-panel crm-filter-panel">
     <form class="crm-grid crm-filters" action="<%= base %>" method="get">
       <label>Search<input name="q" value="<%= filters.q %>" placeholder="Name, email, organization"></label>
       <label>Type<select name="type"><option value="">All types</option>
-        <% for (const type of types) { %><option <%= filters.type === type ? 'selected' : '' %>><%= type %></option><% } %>
+        <%# Render this block for each item selected by const type of types. %><% for (const type of types) { %><option <%= filters.type === type ? 'selected' : '' %>><%= type %></option><% } %>
       </select></label>
       <label>Status<select name="status"><option value="">All statuses</option>
-        <% for (const status of statuses) { %><option <%= filters.status === status ? 'selected' : '' %>><%= status %></option><% } %>
+        <%# Render this block for each item selected by const status of statuses. %><% for (const status of statuses) { %><option <%= filters.status === status ? 'selected' : '' %>><%= status %></option><% } %>
       </select></label>
       <label>Pillar<select name="pillar"><option value="">All pillars</option>
-        <% for (const pillar of pillars) { %><option value="<%= pillar.pillar_id %>" <%= filters.pillar === String(pillar.pillar_id) ? 'selected' : '' %>><%= pillar.pillar_name %></option><% } %>
+        <%# Render this block for each item selected by const pillar of pillars. %><% for (const pillar of pillars) { %><option value="<%= pillar.pillar_id %>" <%= filters.pillar === String(pillar.pillar_id) ? 'selected' : '' %>><%= pillar.pillar_name %></option><% } %>
       </select></label>
       <label>Owner<select name="assigned"><option value="">All staff</option>
         <option value="unassigned" <%= filters.assigned === 'unassigned' ? 'selected' : '' %>>Unassigned</option>
-        <% for (const owner of owners) { %><option value="<%= owner.user_id %>" <%= filters.assigned === String(owner.user_id) ? 'selected' : '' %>><%= owner.first_name %> <%= owner.last_name %></option><% } %>
+        <%# Render this block for each item selected by const owner of owners. %><% for (const owner of owners) { %><option value="<%= owner.user_id %>" <%= filters.assigned === String(owner.user_id) ? 'selected' : '' %>><%= owner.first_name %> <%= owner.last_name %></option><% } %>
       </select></label>
       <label>Queue<select name="needs"><option value="">All records</option><option value="attention" <%= filters.needs === 'attention' ? 'selected' : '' %>>Needs attention</option></select></label>
       <label>AI review<select name="review"><option value="">All reviews</option><option value="pending" <%= filters.review === 'pending' ? 'selected' : '' %>>Pending approval</option><option value="approved" <%= filters.review === 'approved' ? 'selected' : '' %>>Approved</option><option value="rejected" <%= filters.review === 'rejected' ? 'selected' : '' %>>Rejected</option></select></label>
       <label>University brief<select name="brief"><option value="">All briefs</option>
-        <% for (const brief of universityBriefs) { %><option value="<%= brief.id %>" <%= filters.brief === brief.id ? 'selected' : '' %>><%= brief.id %> · <%= brief.title %></option><% } %>
+        <%# Render this block for each item selected by const brief of universityBriefs. %><% for (const brief of universityBriefs) { %><option value="<%= brief.id %>" <%= filters.brief === brief.id ? 'selected' : '' %>><%= brief.id %> · <%= brief.title %></option><% } %>
       </select></label>
       <div class="crm-actions"><button>Apply filters</button><a href="<%= base %>">Reset</a></div>
     </form>
@@ -41,34 +41,34 @@
   <section class="crm-panel">
     <h2>Inbox <small><%= rows.length %></small></h2>
     <p>Unanswered records are flagged after <%= responseSlaDays %> business days.</p>
-    <% if (!rows.length) { %><p>No relationships match these filters.</p><% } else { %>
+    <%# Show this block when !rows.length. %><% if (!rows.length) { %><p>No relationships match these filters.</p><% } else { %>
     <div class="crm-table"><table>
       <thead><tr><th>Contact</th><th>Type and pillar</th><th>Likely value / spam</th><th>Review</th><th>Status</th><th>Owner</th><th>Received</th><th class="crm-row-actions">Action</th></tr></thead>
       <tbody>
-        <% for (const row of rows) { %>
+        <%# Render this block for each item selected by const row of rows. %><% for (const row of rows) { %>
           <tr>
             <th scope="row"><a href="<%= base %>/<%= row.inquiry_id %>"><%= row.contact_first %> <%= row.contact_last %></a><br><small><%= row.organization || row.contact_email %></small></th>
             <td><%= row.inquiry_type %><br><small><%= row.triage_pillar === 'Basic Human Needs' ? 'Clean water & shelter' : row.triage_pillar || row.pillars || '—' %></small></td>
-            <td><%= row.triage_value || 'Unsure' %><% if (row.triage_spam) { %><br><strong class="crm-alert">Possible spam</strong><% } %></td>
+            <td><%= row.triage_value || 'Unsure' %><%# Show this block when row.triage_spam. %><% if (row.triage_spam) { %><br><strong class="crm-alert">Possible spam</strong><% } %></td>
             <td><%= row.triage_review_status === 'pending' ? 'Pending approval' : row.triage_review_status === 'approved' ? 'Approved' : 'Rejected' %></td>
             <td><%= row.inquiry_status %>
-              <% if (row.overdue) { %><br><strong class="crm-alert">Reply overdue</strong><% } %>
-              <% if (row.followUpDue) { %><br><strong class="crm-alert">Follow-up due</strong><% } %>
+              <%# Show this block when row.overdue. %><% if (row.overdue) { %><br><strong class="crm-alert">Reply overdue</strong><% } %>
+              <%# Show this block when row.followUpDue. %><% if (row.followUpDue) { %><br><strong class="crm-alert">Follow-up due</strong><% } %>
             </td>
             <td><%= row.assigned_name || 'Unassigned' %></td>
             <td><%= new Date(row.submitted_at).toLocaleDateString('en-GB', { timeZone: 'Pacific/Guadalcanal' }) %></td>
-            <td class="crm-row-actions"><% if (canEdit && row.triage_review_status === 'approved') { %><a class="crm-button" href="<%= base %>/<%= row.inquiry_id %>/email">Email contact</a><% } else { %><a href="<%= base %>/<%= row.inquiry_id %>"><%= isAdmin && row.triage_review_status === 'pending' ? 'Review inquiry' : 'View inquiry' %></a><% } %></td>
+            <td class="crm-row-actions"><%# Show this block when canEdit && row.triage_review_status === 'approved'. %><% if (canEdit && row.triage_review_status === 'approved') { %><a class="crm-button" href="<%= base %>/<%= row.inquiry_id %>/email">Email contact</a><% } else { %><a href="<%= base %>/<%= row.inquiry_id %>"><%= isAdmin && row.triage_review_status === 'pending' ? 'Review inquiry' : 'View inquiry' %></a><% } %></td>
           </tr>
         <% } %>
       </tbody>
     </table></div>
     <% } %>
   </section>
-  <% if (isAdmin) { %>
+  <%# Show this block when isAdmin. %><% if (isAdmin) { %>
   <section class="crm-panel document-request-panel" id="document-requests">
     <h2>Document Requests <small><%= adminDocumentRequests.length %></small></h2>
     <p>Requests submitted from the public accountability page. Email a requester to follow up.</p>
-    <% if (adminDocumentRequestError) { %>
+    <%# Show this block when adminDocumentRequestError. %><% if (adminDocumentRequestError) { %>
       <p role="status"><%= adminDocumentRequestError %></p>
     <% } else if (!adminDocumentRequests.length) { %>
       <p>No document requests have been submitted.</p>
@@ -76,7 +76,7 @@
       <div class="crm-table"><table>
         <thead><tr><th>Received</th><th>Requester</th><th>Organization</th><th>Document requested</th><th>Request details</th><th>Request status</th><th class="crm-row-actions">Action</th></tr></thead>
         <tbody>
-          <% for (const request of adminDocumentRequests) { %>
+          <%# Render this block for each item selected by const request of adminDocumentRequests. %><% for (const request of adminDocumentRequests) { %>
             <tr>
               <td><%= new Date(request.submitted_at).toLocaleDateString('en-GB', { timeZone: 'Pacific/Guadalcanal' }) %></td>
               <th scope="row"><%= request.name %><br><small><a href="mailto:<%= request.email %>"><%= request.email %></a></small></th>

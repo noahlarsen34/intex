@@ -7,7 +7,7 @@ const pillarToDisplay = { "Basic Human Needs": "Clean water & shelter" };
 const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 let client;
-
+// Returns client.
 function getClient() {
   if (!process.env.GEMINI_API_KEY) return null;
   client ??= new GoogleGenAI({
@@ -16,7 +16,7 @@ function getClient() {
   });
   return client;
 }
-
+// Handles classify inquiry.
 async function classifyInquiry({ message, selectedType, selectedPillars, supportTypes, givingRange, universityProgram, owners, corrections = [] }) {
   const ai = getClient();
   if (!ai) return null;
@@ -29,6 +29,7 @@ async function classifyInquiry({ message, selectedType, selectedPillars, support
   const ownerNames = new Map(candidates.map(owner => [owner.id, owner.name]));
   const ownerIds = ["unassigned", ...candidates.map(owner => owner.id)];
   const correctionLabels = corrections.slice(0, 5).map(row => {
+    // Handles label.
     const label = value => row.field_name === "owner"
       ? ownerNames.get(value) || (value ? `Owner ${value}` : "Unassigned")
       : value === "Basic Human Needs" ? "Clean water & shelter"

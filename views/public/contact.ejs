@@ -2,9 +2,9 @@
 <%- include('../partials/public-header') %>
 <%- include('../partials/content-preview') %>
 <div class="inquiry-page">
-  <% if (submitted) { %><p class="inquiry-notice inquiry-success" role="status">Thank you. Your inquiry has been submitted to SR&amp;C for review.</p><% } %>
-  <% if (formError) { %><p class="inquiry-notice inquiry-error" role="alert"><%= formError %></p><% } %>
-  <% if (!showForm) { %>
+  <%# Show this block when submitted. %><% if (submitted) { %><p class="inquiry-notice inquiry-success" role="status">Thank you. Your inquiry has been submitted to SR&amp;C for review.</p><% } %>
+  <%# Show this block when formError. %><% if (formError) { %><p class="inquiry-notice inquiry-error" role="alert"><%= formError %></p><% } %>
+  <%# Show this block when !showForm. %><% if (!showForm) { %>
   <section class="contact-intro">
     <div><span class="eyebrow">Contact SR&amp;C</span><h1>Let’s find a useful way to work together.</h1><p>Choose the option that best describes you. We’ll use it to show the most relevant inquiry form.</p></div>
 </section>
@@ -15,7 +15,7 @@
       <label for="persona-type">I am a...</label>
       <select id="persona-type" name="type" required>
         <option value="">Choose your inquiry type</option>
-        <% inquiryTypes.forEach((type) => { %><option value="<%= type %>" <%= selectedType === type ? 'selected' : '' %>><%= type === 'volunteer' ? 'Volunteer / mentor' : type.charAt(0).toUpperCase() + type.slice(1) %></option><% }) %>
+        <%# Render this block for each item in inquiryTypes. %><% inquiryTypes.forEach((type) => { %><option value="<%= type %>" <%= selectedType === type ? 'selected' : '' %>><%= type === 'volunteer' ? 'Volunteer / mentor' : type.charAt(0).toUpperCase() + type.slice(1) %></option><% }) %>
       </select>
       <input type="hidden" name="source_page" value="<%= typeof sourcePage !== 'undefined' ? sourcePage : '/contact' %>">
       <button class="button button-dark" type="submit" name="step" value="form">View inquiry form <span aria-hidden="true">→</span></button>
@@ -32,7 +32,7 @@
       <label for="change-persona-type">I am a...</label>
       <select id="change-persona-type" name="type" required>
         <option value="">Choose your inquiry type</option>
-        <% inquiryTypes.forEach((type) => { %><option value="<%= type %>"><%= type === 'volunteer' ? 'Volunteer / mentor' : type.charAt(0).toUpperCase() + type.slice(1) %></option><% }) %>
+        <%# Render this block for each item in inquiryTypes. %><% inquiryTypes.forEach((type) => { %><option value="<%= type %>"><%= type === 'volunteer' ? 'Volunteer / mentor' : type.charAt(0).toUpperCase() + type.slice(1) %></option><% }) %>
       </select>
       <input type="hidden" name="source_page" value="<%= sourcePage %>">
       <button class="button button-dark" type="submit" name="step" value="form">View inquiry form <span aria-hidden="true">→</span></button>
@@ -52,7 +52,7 @@
         <div class="inquiry-full-field organization-contact-field" data-organization-field hidden><label>Organization <span class="required-mark">*</span><input name="organization" type="text" autocomplete="organization" data-organization-field-input></label><label>Role <span class="required-mark">*</span><input name="role" type="text" autocomplete="organization-title" data-organization-field-input></label></div>
         <label>Country <span class="required-mark">*</span><input name="country" type="text" list="inquiry-countries" autocomplete="country-name" placeholder="Type to search countries" required><datalist id="inquiry-countries"></datalist></label>
         <label>State / province / region <span class="required-mark">*</span><input name="state_region" type="text" list="inquiry-regions" autocomplete="address-level1" placeholder="Choose a country first" required><datalist id="inquiry-regions"></datalist></label>
-        <% if (selectedType === 'university') { %>
+        <%# Show this block when selectedType === 'university'. %><% if (selectedType === 'university') { %>
         <label>University <span class="required-mark">*</span><input name="university_name" type="text" autocomplete="organization" required></label>
         <label>Program <span class="required-mark">*</span><input name="university_program" type="text" required></label>
         <label class="inquiry-full-field">Project brief<select name="university_brief_id"><option value="">General university inquiry</option><% (typeof openUniversityBriefs === 'undefined' ? [] : openUniversityBriefs).forEach(brief => { %><option value="<%= brief.id %>" <%= selectedBrief?.id === brief.id ? 'selected' : '' %>><%= brief.title %></option><% }); %></select></label>

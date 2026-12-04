@@ -18,24 +18,26 @@ const messages = {
     invalid: "Enter a valid name, email and role. Confirm the Admin role if selected."
 };
 let client;
-
+// Initializes the Cognito client for.
 function cognito() {
     const UserPoolId = process.env.COGNITO_USER_POOL_ID;
     if (!UserPoolId) throw new Error("Cognito staff pool is not configured.");
     client ??= new CognitoIdentityProviderClient({ region: UserPoolId.split("_")[0], maxAttempts: 1 });
     return { client, UserPoolId };
 }
-
+// Extracts the Cognito subject from.
 const subject = attributes => attributes?.find(attribute => attribute.Name === "sub")?.Value;
+// Trims and normalizes.
 const clean = value => typeof value === "string" ? value.trim() : "";
+// Redirects to the result status for.
 const result = (res, status) => res.redirect(303, page + "?status=" + status);
-
+// Handles audit.
 function audit(db, actor, action, target) {
     return db("audit_logs").insert({
         user_id: actor, action_type: action, target_table: "users", target_record_id: target
     });
 }
-
+// Sends invitation.
 async function sendInvitation(db, actor, staff, failureStatus) {
     let stage = "Cognito account lookup";
     try {
@@ -62,7 +64,7 @@ router.use((req, res, next) => {
         req.body?.token !== req.session.staffAccountsToken)) return res.sendStatus(403);
     next();
 });
-
+// Handles GET / through this router.
 router.get("/", async (req, res) => {
     const staff = await req.app.locals.db("users")
         .join("roles", "users.role_id", "roles.role_id")
@@ -76,7 +78,7 @@ router.get("/", async (req, res) => {
         message: Object.hasOwn(messages, req.query.status) ? messages[req.query.status] : null
     });
 });
-
+// Handles POST /invite through this router.
 router.post("/invite", async (req, res) => {
     const first = clean(req.body.first_name);
     const last = clean(req.body.last_name);
@@ -122,7 +124,7 @@ router.post("/invite", async (req, res) => {
 
     return result(res, await sendInvitation(db, actor, staff, "pending"));
 });
-
+// Handles POST /:id/resend through this router.
 router.post("/:id/resend", async (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id < 1 || id > 2147483647) return res.sendStatus(404);
@@ -132,7 +134,7 @@ router.post("/:id/resend", async (req, res) => {
     if (!staff) return result(res, "ineligible");
     return result(res, await sendInvitation(db, req.session.staff.id, staff, "resend"));
 });
-
+// Handles POST /:id/disable through this router.
 router.post("/:id/disable", async (req, res) => {
     const id = Number(req.params.id);
     const actor = req.session.staff.id;

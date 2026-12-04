@@ -9,7 +9,7 @@ const localDirectory = path.resolve(
 const mode = process.env.FIELD_PHOTO_STORAGE || (process.env.NODE_ENV === "production" ? "s3" : "local");
 const prefix = "field-photos/";
 let s3Client;
-
+// Normalizes a photo key for the configured storage backend.
 function canonicalKey(key) {
   const value = String(key || "");
   const projectMatch = /^project-photos\/(\d+)\.jpg$/.exec(value);
@@ -18,22 +18,22 @@ function canonicalKey(key) {
   if (!match) throw new Error("Invalid field photo storage key.");
   return mode === "s3" ? `${prefix}${match[1]}.jpg` : `${match[1]}.jpg`;
 }
-
+// Resolves a field photo's storage key, preserving an existing key when available.
 function keyFor(mediaId, existingKey = null) {
   return canonicalKey(existingKey || `${mediaId}.jpg`);
 }
-
+// Builds the storage key for an approved project photo.
 function projectKeyFor(photoId) {
   if (!Number.isSafeInteger(Number(photoId)) || Number(photoId) < 1) throw new Error("Invalid project photo ID.");
   return mode === "s3" ? `project-photos/${Number(photoId)}.jpg` : `project-photos/${Number(photoId)}.jpg`;
 }
-
+// Resolves a validated photo key to a path inside the local media directory.
 function localPath(key) {
   const resolved = path.resolve(localDirectory, canonicalKey(key));
   if (!resolved.startsWith(`${localDirectory}${path.sep}`)) throw new Error("Invalid field photo storage key.");
   return resolved;
 }
-
+// Creates the shared S3 client and returns it with the configured bucket.
 function getS3() {
   const bucket = process.env.S3_BUCKET_NAME;
   const region = process.env.S3_REGION;
@@ -41,7 +41,7 @@ function getS3() {
   if (!s3Client) s3Client = new S3Client({ region });
   return { bucket, client: s3Client };
 }
-
+// Stores a photo locally or in S3, avoiding duplicate content.
 async function put(key, data) {
   const storageKey = canonicalKey(key);
   if (mode === "local") {
@@ -77,7 +77,7 @@ async function put(key, data) {
     return Buffer.from(await previous.Body.transformToByteArray()).equals(data);
   }
 }
-
+// Creates read stream.
 async function createReadStream(key) {
   const storageKey = canonicalKey(key);
   if (mode === "local") return fs.createReadStream(localPath(storageKey));
@@ -88,7 +88,7 @@ async function createReadStream(key) {
   if (!result.Body) throw new Error("The field photo object has no response body.");
   return result.Body;
 }
-
+// Deletes a photo from the configured local or S3 storage.
 async function remove(key) {
   const storageKey = canonicalKey(key);
   if (mode === "local") {

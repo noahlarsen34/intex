@@ -49,7 +49,7 @@
   <section class="business-collaboration-section" aria-labelledby="collaboration-heading">
     <% const collaboration = businesses.find((business) => business.category === 'Potential partner collaboration'); %>
     <div class="collaboration-copy"><span class="eyebrow">Potential collaboration</span><h2 id="collaboration-heading">A project still being explored</h2><p>The HER Project concept with World Vision is a possible partnership, separate from SR&amp;C’s two pilot businesses. It is not confirmed as an active project.</p></div>
-    <% if (collaboration) { %>
+    <%# Show this block when collaboration. %><% if (collaboration) { %>
     <a class="collaboration-card" href="/our-businesses/<%= collaboration.slug %>"><span class="business-status"><%= collaboration.status %></span><h3><%= collaboration.name %></h3><p><%= collaboration.summary %></p><span class="business-card-link">View project concept <span aria-hidden="true">→</span></span></a>
     <% } %>
   </section>

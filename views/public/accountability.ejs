@@ -26,7 +26,7 @@
   </section>
 <% const metrics = typeof publicMetrics === 'undefined' ? null : publicMetrics; %>
 <section id="impact-metrics" class="transparency-dashboard section-pad"><div class="section-heading"><span class="eyebrow"><%= content.transparencyDashboard %></span><h2><%= content.whatIsVerifiedAndVisible %></h2><p>Totals below use approved field reports for projects that an administrator has published. People served is a reported total across entries and may include repeat counts.</p></div>
-  <% if (metrics?.available) { %>
+  <%# Show this block when metrics?.available. %><% if (metrics?.available) { %>
     <div class="transparency-grid">
       <article><span>Published projects with approved reports</span><strong><%= metrics.projects.toLocaleString() %></strong><small>Projects contributing to the totals below</small></article>
       <article><span>People served, reported</span><strong><%= metrics.peopleServed.toLocaleString() %></strong><small>Combined reports; individuals may be counted more than once</small></article>
@@ -40,7 +40,7 @@
   <section class="impact-source-note"><p><%= content.impactFiguresSourceSrC %></p></section>
   <section class="impact-request section-pad" id="impact-request">
     <div><span class="eyebrow"><%= content.needMoreDetail %></span><h2><%= content.requestReportsOrDocumentation %></h2><p>Request legal, financial, governance, impact, or project documents. Your request will be sent to our team for review.</p>
-      <% if (typeof requestSubmitted !== 'undefined' && requestSubmitted) { %><p role="status">Your document request has been submitted. Thank you.</p><% } %>
+      <%# Show this block when typeof requestSubmitted !== 'undefined' && requestSubmitted. %><% if (typeof requestSubmitted !== 'undefined' && requestSubmitted) { %><p role="status">Your document request has been submitted. Thank you.</p><% } %>
     </div>
     <form class="impact-request-form" id="impact-request-form" action="/accountability/document-requests" method="post">
       <label><%= content.name %><input name="name" autocomplete="name" required></label>

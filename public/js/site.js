@@ -65,6 +65,7 @@ if (inquiryForm) {
   const organizationToggle = inquiryForm.querySelector('[data-organization-toggle]');
   const organizationField = inquiryForm.querySelector('[data-organization-field]');
   const organizationInputs = inquiryForm.querySelectorAll('[data-organization-field-input]');
+  // Updates inquiry fields.
   const updateInquiryFields = () => {
     const selectedType = inquiryType ? inquiryType.value : '';
     inquiryForm.querySelectorAll('[data-inquiry-types]').forEach((field) => {
@@ -83,6 +84,7 @@ if (inquiryForm) {
       });
     }
   };
+  // Sets suggestions.
   const setSuggestions = (list, values) => {
     if (!list) return;
     list.replaceChildren(...values.map((value) => {
@@ -92,6 +94,7 @@ if (inquiryForm) {
     }));
   };
   setSuggestions(countryList, inquiryCountryOptions);
+  // Updates region suggestions.
   const updateRegionSuggestions = () => {
     const country = countryInput ? countryInput.value.trim() : '';
     const regionKey = inquiryCountryOptions.find((option) => option.toLowerCase() === country.toLowerCase());
@@ -101,6 +104,7 @@ if (inquiryForm) {
     countryInput.addEventListener('input', updateRegionSuggestions);
     countryInput.addEventListener('change', updateRegionSuggestions);
   }
+  // Updates giving range.
   const updateGivingRange = () => {
     if (!givingRangeField || !givingRangeInput) return;
     const fundingSelected = [...fundingCheckboxes].some((checkbox) => checkbox.checked);
