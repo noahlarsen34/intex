@@ -15,7 +15,7 @@
   <%- include('../partials/admin-sidebar', { reviewActive: true }) %>
   <div class="admin-shell">
     <header class="admin-header review-header"><button class="sidebar-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="false">Menu</button><strong>Field entry review</strong></header>
-    <main id="review-main" class="admin-main story-review" data-can-review="<%= canReview %>" data-review-token="<%= reviewToken %>">
+    <main id="review-main" class="admin-main story-review" data-can-review="<%= canReview %>" data-can-manage-entries="<%= canManageEntries %>" data-review-token="<%= reviewToken %>">
       <nav class="review-breadcrumb" aria-label="Breadcrumb"><a href="/admin">Overview</a><span aria-hidden="true">/</span><span>Review queue</span></nav>
       <div class="review-title-row"><div><span class="eyebrow">FIELD SUBMISSIONS</span><h1>Review field entries</h1><p>Check each submission before it updates public results, project pages, or the impact map.</p></div><span class="queue-count" id="queue-count"></span></div>
       <div class="review-note" role="note"><span aria-hidden="true">i</span><p><strong>Review before publishing.</strong> Check the figures and project details. For stories and photos, confirm that consent is recorded and complete.</p></div>

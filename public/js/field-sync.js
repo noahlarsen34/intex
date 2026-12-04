@@ -19,7 +19,7 @@
   try { retryAfter = Number(localStorage.getItem(RETRY_KEY)) || 0; } catch (_error) { /* Retry scheduling is best-effort. */ }
 
   if (card) document.body.classList.add("field-has-connection-card");
-
+  // Returns toast.
   const getToast = () => {
     let toast = document.querySelector(".toast");
     if (!toast) {
@@ -30,7 +30,7 @@
     }
     return toast;
   };
-
+  // Shows toast.
   const showToast = message => {
     const toast = getToast();
     toast.textContent = message;
@@ -38,7 +38,7 @@
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => toast.classList.remove("show"), 4500);
   };
-
+  // Refreshes draft details.
   const refreshDraftDetails = async () => {
     if (pendingCount) pendingCount.textContent = String(draftsApi.readDrafts().length);
     if (!lastSyncLabel) return;
@@ -54,7 +54,7 @@
       ? date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
       : "Not synced yet";
   };
-
+  // Sets connection.
   const setConnection = (state, detail) => {
     connectionState = state;
     const label = state === "online" ? "Online"
@@ -70,7 +70,7 @@
     if (banner) banner.dataset.state = state;
     window.dispatchEvent(new CustomEvent("field:connection", { detail: { state } }));
   };
-
+  // Handles probe connection.
   const probeConnection = async () => {
     if (!navigator.onLine) {
       setConnection("offline", "Drafts stay saved on this device.");
@@ -101,7 +101,7 @@
       window.clearTimeout(timeout);
     }
   };
-
+  // Parses api response.
   const parseApiResponse = async response => {
     if (response.redirected || !response.headers.get("content-type")?.includes("application/json")) {
       throw new Error("Your sign-in may have expired. Reconnect and sign in again; drafts remain on this device.");
@@ -110,7 +110,7 @@
     if (!response.ok) throw new Error(body.error || "The server could not save this entry yet.");
     return body;
   };
-
+  // Updates local draft.
   const updateLocalDraft = async (id, update) => {
     const drafts = draftsApi.readDrafts();
     const index = drafts.findIndex(draft => draft.id === id);
@@ -118,7 +118,7 @@
     Object.assign(drafts[index], update);
     await draftsApi.writeDrafts(drafts, { schedule: false });
   };
-
+  // Submits entry.
   const submitEntry = async draft => {
     const submissionId = draftsApi.ensureSubmissionId(draft);
     await updateLocalDraft(draft.id, { submissionId, syncState: "uploading", syncError: "" });
@@ -152,7 +152,7 @@
     });
     const saved = await parseApiResponse(response);
 
-    if (hasPhoto) {
+    if (hasPhoto && !saved.deleted) {
       if (!saved.mediaId) throw new Error("The entry was saved, but its photo consent record is missing. It will retry safely.");
       const localPhoto = await draftsApi.getPhoto(draft.id);
       if (!localPhoto?.blob) throw new Error("The entry was saved, but its photo is missing from this device. The draft was kept.");
@@ -172,7 +172,7 @@
     }
     return saved.entryId;
   };
-
+  // Synchronizes pending drafts.
   const syncPendingDrafts = async ({ manual = false } = {}) => {
     if (syncing || connectionState !== "online") return;
     if (Date.now() < retryAfter && !manual) return;
@@ -259,7 +259,7 @@
       showToast(`${failed} Your draft remains on this device.`);
     }
   };
-
+  // Checks and sync.
   const checkAndSync = async () => {
     const ready = await probeConnection();
     if (ready) await syncPendingDrafts();

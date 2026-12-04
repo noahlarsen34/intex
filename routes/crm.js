@@ -14,8 +14,11 @@ const triagePillars = ["Education", "Basic Human Needs", "Job Creation"];
 const triageValues = ["Low", "Medium", "High", "Very high", "Unsure"];
 const reviewStatuses = ["pending", "approved", "rejected"];
 const base = "/admin/inquiries";
+// Handles text.
 const text = (value, max) => typeof value === "string" ? value.trim().slice(0, max) : "";
+// Handles id.
 const id = value => /^\d+$/.test(value || "") && Number(value) <= 2147483647 ? Number(value) : null;
+// Handles list.
 const list = value => Array.isArray(value) ? value : value ? [value] : [];
 const documentTypes = ["Annual reports", "Financial summaries", "Audit records", "Charitable registration documents", "Constitution and governing documents", "Governance policies", "Impact reports", "Project information", "Other"];
 const documentReplyTemplates = Object.fromEntries(documentTypes.map(type => [type, [
@@ -25,7 +28,7 @@ const documentReplyTemplates = Object.fromEntries(documentTypes.map(type => [typ
 const documentUpload = multer({ storage: multer.memoryStorage(), limits: { files: 5, fileSize: 8 * 1024 * 1024 }, fileFilter: (_req, file, cb) => {
   cb(null, ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"].includes(file.mimetype));
 } }).array("attachments", 5);
-
+// Handles response due.
 function responseDue(submittedAt, businessDays = 5) {
   const date = new Date(day.format(new Date(submittedAt)) + "T00:00:00Z");
   for (let weekdays = 0; weekdays < businessDays;) {
@@ -34,13 +37,13 @@ function responseDue(submittedAt, businessDays = 5) {
   }
   return date.toISOString().slice(0, 10);
 }
-
+// Handles owners.
 function owners(db) {
   return db("users as u").join("roles as r", "r.role_id", "u.role_id")
     .where("u.is_active", true).whereIn("r.role_name", ["Admin", "Editor"])
     .select("u.user_id", "u.first_name", "u.last_name", "u.email", "r.role_name").orderBy("u.first_name");
 }
-
+// Handles records.
 function records(db) {
   return db("inquiries as i").join("contacts as linked", "linked.contact_id", "i.contact_id")
     // Use the linked contact as the baseline for pre-migration records.
@@ -66,7 +69,7 @@ router.use((req, res, next) => {
   Object.assign(res.locals, { base, types, statuses, supportTypes, token: req.session.crmToken, actor: req.session.staff.id });
   next();
 });
-
+// Handles inbox.
 async function inbox(req, res, exportCsv = false) {
   const db = req.app.locals.db;
 const operationalSettings = await loadOperationalSettings(db);
@@ -107,6 +110,7 @@ if (universityBriefs.some(brief => brief.id === filters.brief)) {
   if (filters.needs === "attention") rows = rows.filter(row => row.overdue || row.followUpDue || !row.assigned_owner_id && row.inquiry_status === "Pending");
   rows.sort((a, b) => Number(b.overdue) - Number(a.overdue));
   if (exportCsv) {
+    // Handles cell.
     const cell = value => {
       let str = String(value ?? "");
       if (/^[\s\u0000-\u001f]*[=+@-]|^[\t\r\n]/.test(str)) str = "'" + str;
@@ -137,17 +141,18 @@ if (universityBriefs.some(brief => brief.id === filters.brief)) {
     documentRequests, documentRequestError,
     exportQuery: new URLSearchParams(filters).toString() });
 }
-
+// Handles GET / through this router.
 router.get("/", (req, res) => inbox(req, res));
+// Handles GET /export.csv through this router.
 router.get("/export.csv", (req, res) => res.locals.isAdmin ? inbox(req, res, true) : res.sendStatus(403));
-
+// Handles detail.
 async function detail(req, res, error, emailValues = {}, submittedValues = {}) {
   const db = req.app.locals.db;
   const inquiryId = id(req.params.id);
   const row = inquiryId ? await records(db).where("i.inquiry_id", inquiryId).first() : null;
   if (req.params.id && !row) return res.sendStatus(404);
   const [staff, pillars, support, notes, additional, history, triageOverrides, emails] = await Promise.all([
-    row ? [] : owners(db), row ? [] : db("pillars").orderBy("pillar_name"),
+    owners(db), row ? [] : db("pillars").orderBy("pillar_name"),
     row ? db("inquiry_support_types").where("inquiry_id", inquiryId).pluck("support_type") : [],
     row ? db("inquiry_notes as n").join("users as u", "u.user_id", "n.note_author_id")
       .where("n.inquiry_id", inquiryId).select("n.*", "u.first_name", "u.last_name").orderBy("n.note_num", "desc") : [],
@@ -163,6 +168,8 @@ async function detail(req, res, error, emailValues = {}, submittedValues = {}) {
   ]);
   const visibleNotes = notes.filter(note => !note.internal_note.startsWith("Email sent to "));
   const formValues = row ? {
+    type: submittedValues.type ?? row.inquiry_type,
+    owner: submittedValues.owner ?? String(row.assigned_owner_id ?? ""),
     triage_pillar: submittedValues.triage_pillar ?? row.triage_pillar ?? "",
     triage_value: submittedValues.triage_value ?? row.triage_value,
     triage_spam: submittedValues.triage_spam ?? String(row.triage_spam),
@@ -186,8 +193,9 @@ async function detail(req, res, error, emailValues = {}, submittedValues = {}) {
     }
   });
 }
-
+// Handles GET /new through this router.
 router.get("/new", (req, res) => res.locals.canEdit ? detail(req, res) : res.sendStatus(403));
+// Handles GET /:id through this router.
 router.get("/:id", (req, res) => detail(req, res));
 
 router.all("/:id/email", async (req, res, next) => {
@@ -201,7 +209,7 @@ router.all("/:id/email", async (req, res, next) => {
   res.locals.row = row;
   next();
 });
-
+// Handles email composer.
 async function emailComposer(req, res, error = "", status = 200, values = {}) {
   const row = res.locals.row;
   const operationalSettings = await loadOperationalSettings(req.app.locals.db);
@@ -209,6 +217,7 @@ async function emailComposer(req, res, error = "", status = 200, values = {}) {
   const template = responseTemplates[row.inquiry_type] || responseTemplates.Other || ["Thank you for contacting SR&C", "Hello {{first}},\n\nThank you for contacting Solomon Rise & Care Association. Our team will review your inquiry and follow up.\n\nWarm regards,"];
   const displayContact = row.submitted_contact || row;
   const first = displayContact.contact_first || "there";
+  // Handles fill.
   const fill = value => value.replaceAll("{{first}}", first);
   return res.status(status).render("admin/crm-email", {
     title: `Email ${displayContact.contact_first} ${displayContact.contact_last}`,
@@ -222,9 +231,9 @@ async function emailComposer(req, res, error = "", status = 200, values = {}) {
     selectedTemplate: inquiryTypes.includes(row.inquiry_type) ? row.inquiry_type : "Other"
   });
 }
-
+// Handles GET /:id/email through this router.
 router.get("/:id/email", (req, res) => emailComposer(req, res));
-
+// Handles POST /:id/email through this router.
 router.post("/:id/email", async (req, res) => {
   const row = res.locals.row;
   const inquiryId = row.inquiry_id;
@@ -270,7 +279,7 @@ router.post("/:id/email", async (req, res) => {
   }
   res.redirect(303, `${base}/${inquiryId}#emails`);
 });
-
+// Handles POST /:id/emails/incoming through this router.
 router.post("/:id/emails/incoming", async (req, res) => {
   if (!res.locals.canEdit) return res.sendStatus(403);
   const inquiryId = id(req.params.id);
@@ -278,6 +287,7 @@ router.post("/:id/emails/incoming", async (req, res) => {
   const to = text(req.body.to, 255).toLowerCase();
   const subject = text(req.body.subject, 255);
   const message = text(req.body.message, 10000);
+  // Handles valid email.
   const validEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
   if (!inquiryId) return res.sendStatus(404);
   if (!validEmail(from) || !validEmail(to) || !subject || !message) {
@@ -296,7 +306,7 @@ router.post("/:id/emails/incoming", async (req, res) => {
   }
   res.redirect(303, `${base}/${inquiryId}#emails`);
 });
-
+// Handles POST /new through this router.
 router.post("/new", async (req, res) => {
   const db = req.app.locals.db;
   const body = req.body;
@@ -330,6 +340,7 @@ router.post("/new", async (req, res) => {
     university_program: body.university_program, university_brief_id: body.university_brief_id,
     message: fields.message, pillars, support, responded: body.responded === "on"
   };
+  // Handles reject.
   const reject = message => detail(req, res.status(422), message, {}, formValues);
   if (!contact.contact_first || !contact.contact_last || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.contact_email) ||
     !types.includes(fields.inquiry_type) || !statuses.includes(fields.inquiry_status) || !fields.message ||
@@ -386,10 +397,17 @@ router.post(["/:id/save", "/:id/approve"], async (req, res) => {
   // The older approval button submits only the token. Keep its saved suggestions.
   const approveSaved = approve && Object.keys(body).every(key => key === "token");
   const reviewStatus = approve ? "approved" : body.triage_review_status;
+  const ownerId = body.owner === "" ? null : id(body.owner);
+  const eligibleOwners = await owners(req.app.locals.db);
+  const existing = await req.app.locals.db("inquiries").where("inquiry_id", inquiryId).first("assigned_owner_id");
+  if (!existing) return res.sendStatus(404);
+  const validOwner = body.owner === "" || (ownerId !== null &&
+    (eligibleOwners.some(owner => owner.user_id === ownerId) || ownerId === existing.assigned_owner_id));
   const validSuggestions = (body.triage_pillar === "" || triagePillars.includes(body.triage_pillar)) &&
-    triageValues.includes(body.triage_value) && ["true", "false"].includes(body.triage_spam);
+    triageValues.includes(body.triage_value) && ["true", "false"].includes(body.triage_spam) &&
+    types.includes(body.type) && validOwner;
   if (!reviewStatuses.includes(reviewStatus) || (!approveSaved && !validSuggestions)) {
-    return detail(req, res.status(422), "Choose a valid pillar, likely value, spam flag, and review status.", {}, body);
+    return detail(req, res.status(422), "Choose a valid inquiry type, assigned staff member, pillar, likely value, spam flag, and review status.", {}, body);
   }
 
   const saved = await req.app.locals.db.transaction(async trx => {
@@ -397,6 +415,8 @@ router.post(["/:id/save", "/:id/approve"], async (req, res) => {
     if (!prior) return false;
     const changes = { triage_review_status: reviewStatus };
     if (!approveSaved) {
+      changes.inquiry_type = body.type;
+      changes.assigned_owner_id = ownerId;
       changes.triage_pillar = body.triage_pillar || null;
       changes.triage_value = body.triage_value;
       changes.triage_spam = body.triage_spam === "true";
@@ -404,8 +424,8 @@ router.post(["/:id/save", "/:id/approve"], async (req, res) => {
     await trx("inquiries").where("inquiry_id", inquiryId).update(changes);
     if (prior.ai_triage_status === "completed" && !approveSaved) {
       const overrides = [];
-      for (const field of ["pillar", "value", "spam"]) {
-        const column = "triage_" + field;
+      for (const field of ["pillar", "value", "spam", "owner"]) {
+        const column = field === "owner" ? "assigned_owner_id" : "triage_" + field;
         if (prior[column] === changes[column]) continue;
         const original = await trx("inquiry_triage_override_logs")
           .where({ inquiry_id: inquiryId, field_name: field })
@@ -428,7 +448,7 @@ router.post(["/:id/save", "/:id/approve"], async (req, res) => {
   if (!saved) return res.sendStatus(404);
   res.redirect(303, base + "/" + inquiryId);
 });
-
+// Handles POST /:id/first-response through this router.
 router.post("/:id/first-response", async (req, res) => {
   const inquiryId = id(req.params.id);
   if (!inquiryId) return res.sendStatus(404);
@@ -440,7 +460,7 @@ router.post("/:id/first-response", async (req, res) => {
   if (!count) return res.status(409).send("Only an approved inquiry awaiting its first response can be marked contacted.");
   res.redirect(303, base + "/" + inquiryId);
 });
-
+// Handles POST /:id/delete through this router.
 router.post("/:id/delete", async (req, res) => {
   if (!res.locals.isAdmin) return res.sendStatus(403);
   const deleted = await req.app.locals.db.transaction(async trx => {
@@ -485,13 +505,14 @@ router.post(["/:id/notes", "/:id/notes/:item"], async (req, res) => {
   if (result !== 303) return res.sendStatus(result);
   res.redirect(303, base + "/" + inquiryId + "#notes");
 });
-
+// Handles GET /document-requests/:id/respond through this router.
 router.get("/document-requests/:id/respond", async (req, res) => {
   if (!res.locals.isAdmin) return res.sendStatus(403);
   const requestId = /^\d{1,18}$/.test(req.params.id) ? req.params.id : null;
   const request = requestId ? await req.app.locals.db("accountability_document_requests").where("request_id", requestId).first() : null;
   if (!request) return res.sendStatus(404);
   const template = documentReplyTemplates[request.requested] || documentReplyTemplates.Other;
+  // Handles fill.
   const fill = value => value.replaceAll("{{name}}", request.name).replaceAll("{{document_type}}", request.requested);
   res.render("admin/document-request-email", { title: "Respond to document request", request, token: req.session.crmToken,
     sender: process.env.CRM_EMAIL_FROM || "", subject: fill(template[0]), message: fill(template[1]), documentTypes,
@@ -500,7 +521,7 @@ router.get("/document-requests/:id/respond", async (req, res) => {
       message: encodeURIComponent(content[1].replaceAll("{{name}}", request.name).replaceAll("{{document_type}}", type))
     })) });
 });
-
+// Handles POST /document-requests/:id/respond through this router.
 router.post("/document-requests/:id/respond", (req, res, next) => {
   if (!res.locals.isAdmin || req.body?.token !== req.session.crmToken) return res.sendStatus(403);
   documentUpload(req, res, error => error ? res.status(400).send(error.code === "LIMIT_FILE_SIZE" ? "Each attachment must be 8 MB or smaller." : "Use up to five PDF, DOCX, or XLSX attachments.") : next());

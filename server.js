@@ -30,7 +30,7 @@ const isProduction = process.env.NODE_ENV === "production";
 app.get("/health/live", (_req, res) => {
   res.status(200).json({ status: "healthy" });
 });
-
+// Handles GET /health/ready through this router.
 app.get("/health/ready", async (req, res) => {
     if (!db) return res.status(503).json({ status: "database not configured" });
     try {
@@ -56,8 +56,11 @@ app.get("/health/ready", async (req, res) => {
 const { cookieName: sessionCookieName } = configureSession(app, db);
 
 const requireWorkspace = configureStaffAuth(app, db, sessionCookieName);
+// Mounts /admin through this router.
 app.use("/admin", requireWorkspace("/admin"));
+// Mounts /field through this router.
 app.use("/field", requireWorkspace("/field"));
+// Handles GET /admin through this router.
 app.get("/admin", async (req, res) => {
   const staffId = req.session.staff.id;
   const profile = await db("users").join("roles", "users.role_id", "roles.role_id")
@@ -94,6 +97,7 @@ app.get("/admin", async (req, res) => {
   ]);
   if (fieldQueue.status === "fulfilled") {
     const entries = fieldQueue.value;
+    // Handles count.
     const count = status => entries.filter(entry => entry.status === status).length;
     fieldCounts = {
       total: entries.length,
@@ -140,6 +144,7 @@ app.get("/admin", async (req, res) => {
     documentRequests
   });
 });
+// Handles GET /admin/profile through this router.
 app.get("/admin/profile", async (req, res) => {
   const profile = await db("users").join("roles", "users.role_id", "roles.role_id")
     .where({ "users.user_id": req.session.staff.id, "users.is_active": true })
@@ -151,8 +156,11 @@ app.get("/admin/profile", async (req, res) => {
 // Share the configured database client with mounted handlers, then route all
 // URLs not consumed by the preview handlers through their feature modules.
 app.locals.db = db;
+// Mounts / through this router.
 app.use("/", publicRoutes);
+// Mounts /admin through this router.
 app.use("/admin", adminRoutes);
+// Mounts /field through this router.
 app.use("/field", fieldRoutes);
 app.use((_req, res) => res.status(404).render("public/not-found", { title: "Page not found" }));
 

@@ -14,12 +14,12 @@ const defaults = {
     Other: ["Thank you for contacting SR&C", "Hello {{first}},\n\nThank you for contacting Solomon Rise & Care Association. We appreciate you taking the time to share your inquiry.\n\nOur team will review your message and follow up with you about next steps.\n\nWarm regards,"]
   }
 };
-
+// Handles environment owner id.
 function environmentOwnerId() {
   const value = Number(process.env.CRM_DEFAULT_OWNER_ID);
   return Number.isInteger(value) && value > 0 && value <= 2147483647 ? value : null;
 }
-
+// Loads operational settings.
 async function loadOperationalSettings(db) {
   const row = await db("app_settings").where("settings_id", 1).first();
   const defaultCrmOwnerId = row?.crm_default_owner_overridden
@@ -37,11 +37,11 @@ async function loadOperationalSettings(db) {
       .map(([type, content]) => [type, content.map(value => String(value).replaceAll("SRCA", "SR&C"))]))
   };
 }
-
+// Renders email template.
 function renderEmailTemplate(template, values = {}) {
   return String(template || "").replace(/\{\{([a-z_]+)\}\}/gi, (_match, key) => String(values[key] ?? ""));
 }
-
+// Handles append signature.
 function appendSignature(message, signature) {
   const body = String(message || "").trimEnd();
   const signoff = String(signature || "").trim();

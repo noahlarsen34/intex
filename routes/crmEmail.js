@@ -5,7 +5,7 @@ const { renderCrmEmail } = require("./crmEmailTemplate");
 let client;
 let sandboxQueue = Promise.resolve();
 let nextSandboxSendAt = 0;
-
+// Sends crm email.
 async function sendCrmEmail(to, subject, message) {
   const from = process.env.CRM_EMAIL_FROM;
   const recipient = typeof to === "string" ? to.trim() : "";
@@ -31,7 +31,7 @@ async function sendCrmEmail(to, subject, message) {
   sandboxQueue = attempt.catch(() => {});
   return attempt;
 }
-
+// Handles send.
 async function send(from, to, subject, message) {
   try {
     client ??= new SESv2Client({ region: process.env.AWS_REGION || "ap-southeast-2", maxAttempts: 1 });
@@ -53,12 +53,13 @@ async function send(from, to, subject, message) {
     return false;
   }
 }
-
+// Sends crm email with attachments.
 async function sendCrmEmailWithAttachments(to, subject, message, attachments = []) {
   if (!process.env.CRM_EMAIL_FROM || !to) return false;
   try {
     client ??= new SESv2Client({ region: process.env.AWS_REGION || "ap-southeast-2", maxAttempts: 1 });
     const boundary = `srca-${require("node:crypto").randomBytes(18).toString("hex")}`;
+    // Handles encode.
     const encode = value => Buffer.from(value).toString("base64").replace(/.{1,76}/g, "$&\r\n");
     const parts = [
       `From: ${process.env.CRM_EMAIL_FROM}`, `To: ${to}`, `Subject: ${subject}`,

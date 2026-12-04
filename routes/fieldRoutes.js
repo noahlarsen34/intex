@@ -4,18 +4,22 @@ const fieldMediaStorage = require("./fieldMediaStorage");
 const { isValidJpeg, servePhoto } = require("./fieldPhoto");
 
 const validEntryTypes = new Set(["visit", "people served", "business metrics", "story"]);
+// Checks that a date string represents a real calendar date.
 const validDate = value => {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 };
+// Handles optional number.
 const optionalNumber = value => value === "" || value == null ? null : Number(value);
+// Handles valid non negative.
 const validNonNegative = (value, integer = false) => value !== "" && value != null
   && !(typeof value === "string" && value.trim() === "")
   && Number.isFinite(Number(value)) && Number(value) >= 0 && (!integer || Number.isInteger(Number(value)));
+// Checks whether a value uses the expected UUID format.
 const isUuid = value => typeof value === "string"
   && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
-
+// Validates submission.
 function validateSubmission(body) {
   if (!body || !isUuid(body.submissionId)) return "A valid submission ID is required.";
   if (!/^\d+$/.test(String(body.project || "")) || Number(body.project) < 1) return "Choose a valid project.";
@@ -74,16 +78,17 @@ const reportTypes = {
 const reviewStatuses = {
   pending: "Pending review",
   approved: "Approved",
-  rejected: "Needs changes",
-  changes_requested: "Needs changes",
+  rejected: "Under review",
+  changes_requested: "Under review",
   withdrawn: "Consent withdrawn"
 };
+// Handles project presentation.
 const projectPresentation = pillar => ({
   Education: { icon: "book", color: "yellow" },
   "Basic Human Needs": { icon: "water", color: "green" },
   "Job Creation": { icon: "star", color: "light" }
 }[pillar] || { icon: "star", color: "blue" });
-
+// Loads projects.
 async function loadProjects(db) {
   if (!db) return [];
   const rows = await db("projects_businesses as p")
@@ -136,7 +141,7 @@ router.get("/", async (req, res) => {
 
   res.render("field", { projects, userName, projectDataUnavailable });
 });
-
+// Handles GET /account through this router.
 router.get("/account", async (req, res) => {
   const db = req.app.locals.db;
   const staffId = req.session?.staff?.id;
@@ -169,7 +174,7 @@ router.get("/account", async (req, res) => {
 
   res.render("field/account", { title: "Account", account });
 });
-
+// Handles GET /projects through this router.
 router.get("/projects", async (req, res) => {
   let projects = [];
   let projectDataUnavailable = !req.app.locals.db;
@@ -181,6 +186,7 @@ router.get("/projects", async (req, res) => {
   }
   res.render("field/projects", { title: "Projects", projects, project: null, projectDataUnavailable });
 });
+// Handles GET /projects/:projectId through this router.
 router.get("/projects/:projectId", async (req, res) => {
   const db = req.app.locals.db;
   const projectId = /^\d+$/.test(req.params.projectId) ? Number(req.params.projectId) : 0;
@@ -194,6 +200,7 @@ router.get("/projects/:projectId", async (req, res) => {
         const staffId = req.session?.staff?.id;
         const rows = staffId ? await db("field_entries")
           .where({ project_id: projectId, recorded_by_user_id: staffId })
+          .whereNull("deleted_at")
           .select("entry_id", "entry_type", "entry_date", "review_status")
           .orderBy("entry_date", "desc")
           .orderBy("entry_id", "desc") : [];
@@ -222,6 +229,7 @@ router.get("/projects/:projectId", async (req, res) => {
     projectDataUnavailable
   });
 });
+// Handles GET /entries through this router.
 router.get("/entries", async (req, res) => {
   const db = req.app.locals.db;
   const staffId = req.session?.staff?.id;
@@ -234,6 +242,7 @@ router.get("/entries", async (req, res) => {
         .join("projects_businesses as p", "p.project_id", "e.project_id")
         .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
         .where("e.recorded_by_user_id", staffId)
+        .whereNull("e.deleted_at")
         .select("e.entry_id", "e.entry_type", "e.entry_date", "e.review_status", "p.project_name", "pil.pillar_name")
         .orderBy("e.entry_date", "desc")
         .orderBy("e.entry_id", "desc");
@@ -275,6 +284,7 @@ router.get("/entries", async (req, res) => {
     title: "My Entries", entries, entryDataIsPreview: false, entryHistoryUnavailable
   });
 });
+// Handles POST /api/entries through this router.
 router.post("/api/entries", async (req, res) => {
   const db = req.app.locals.db;
   const staffId = req.session?.staff?.id;
@@ -324,8 +334,9 @@ router.post("/api/entries", async (req, res) => {
       if (!entryId) {
         const existing = await trx("field_entries")
           .where({ client_submission_id: body.submissionId, recorded_by_user_id: staffId })
-          .first("entry_id");
+          .first("entry_id", "deleted_at");
         if (!existing) return { conflict: true };
+        if (existing.deleted_at) return { entryId: existing.entry_id, duplicate: true, deleted: true };
         entryId = existing.entry_id;
         duplicate = true;
       }
@@ -366,6 +377,7 @@ router.post("/api/entries", async (req, res) => {
     return res.status(500).json({ error: "This entry could not be synced. It remains saved on this device." });
   }
 });
+// Handles POST /api/entries/:submissionId/photo through this router.
 router.post("/api/entries/:submissionId/photo", express.raw({ type: "image/jpeg", limit: "900kb" }), async (req, res) => {
   const db = req.app.locals.db;
   const staffId = req.session?.staff?.id;
@@ -410,6 +422,7 @@ router.post("/api/entries/:submissionId/photo", express.raw({ type: "image/jpeg"
     return res.status(503).json({ error: "The photo could not be uploaded. It remains saved on this device and will be retried." });
   }
 });
+// Handles GET /photos/:mediaId through this router.
 router.get("/photos/:mediaId", async (req, res) => {
   const db = req.app.locals.db;
   const staffId = req.session?.staff?.id;
@@ -425,6 +438,7 @@ router.get("/photos/:mediaId", async (req, res) => {
     return res.sendStatus(503);
   }
 });
+// Handles GET /entries/:entryId through this router.
 router.get("/entries/:entryId", async (req, res) => {
   const db = req.app.locals.db;
   const staffId = req.session?.staff?.id;
@@ -436,6 +450,7 @@ router.get("/entries/:entryId", async (req, res) => {
       .join("projects_businesses as p", "p.project_id", "e.project_id")
       .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
       .where({ "e.entry_id": entryId, "e.recorded_by_user_id": staffId })
+      .whereNull("e.deleted_at")
       .first(
         "e.entry_id", "e.entry_type", "e.entry_date", "e.people_served", "e.employees_count",
         "e.hours_worked", "e.monthly_revenue", "e.field_note", "e.review_status",
@@ -462,12 +477,18 @@ router.get("/entries/:entryId", async (req, res) => {
       consent
     });
   } catch (error) {
-    console.error("Field entry detail lookup failed:", error.code || error.name);
+    const missingColumn = error.code === "42703"
+      ? /\bcolumn "?([a-z_][a-z0-9_.]*)"? does not exist\b/i.exec(error.message || "")?.[1]
+      : undefined;
+    console.error("Field entry detail lookup failed:", error.code || error.name, missingColumn || "");
     res.sendStatus(500);
   }
 });
+// Handles GET /reports through this router.
 router.get("/reports", (_req, res) => res.redirect("/field/entries"));
+// Handles GET /sync-queue through this router.
 router.get("/sync-queue", (_req, res) => res.redirect("/field/entries"));
+// Handles GET /new-entry through this router.
 router.get("/new-entry", async (req, res) => {
   let projects = [];
   let projectDataUnavailable = !req.app.locals.db;

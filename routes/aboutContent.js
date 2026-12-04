@@ -45,7 +45,7 @@ const fields = {
     janisBiography: ["Janis biography", "Janis has founded and supported charitable work, including Bridle Up Hope Mapleton, an equine-assisted nonprofit that combines connection with horses and personal development principles for girls and women.", 1500],
     foundersSummary: ["Founders summary", "Together, the Lindleys bring charitable support and a long-term commitment to dignity and self-reliance for families in the Solomon Islands.", 1500]
 };
-
+// Handles define page.
 function definePage(title, url, view, fields) {
     const defaults = Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, value[1]]));
     return { title, url, view, fields, defaults };
@@ -155,7 +155,7 @@ const pages = {
         businessStorySummary: ["Business story summary", "Practical training helps people build skills, grow local ideas, and create livelihood opportunities.", 1500]
     }),
     "work-index": definePage("Our Work", "/our-work", "public/work-index", {
-        noProjectsMessage: ["No Projects Message", "No published projects in progress for this focus area yet.", 1500],
+        noProjectsMessage: ["No Projects Message", "No projects to show here yet.", 1500],
         waterAlt: ["Water photo description", "A water tank at a community installation", 240],
         educationAlt: ["Education photo description", "Students and adults gathered in a classroom", 240],
         businessAlt: ["Business photo description", "Participants gathered for a small business class", 240],
@@ -343,8 +343,9 @@ const pages = {
         galleryHeading: ["Gallery heading", "The work as it develops", 160]
     }),
 };
-
+// Handles versions.
 const versions = (db, key) => db("about_content_versions").where("page_key", key);
+// Handles latest.
 const latest = (db, key) => versions(db, key).orderBy("version_id", "desc").first();
 const pillars = ["education", "basic-human-needs", "job-creation"];
 const inquiryTypes = ["donor", "funder", "university", "business", "volunteer", "other"];
@@ -391,7 +392,7 @@ async function publishedContent(db, key) {
             field, typeof value === "string" ? value.replaceAll("SRCA", "SR&C") : value
         ]));
 }
-
+// Renders public.
 function renderPublic(key, locals = {}) {
     return async (req, res) => {
         const db = req.app.locals.db;

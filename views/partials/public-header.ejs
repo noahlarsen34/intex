@@ -13,11 +13,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/site.css">
   <link rel="stylesheet" href="/css/public-navigation.css">
-  <% if ((typeof businessLanding !== 'undefined' && businessLanding) || (typeof currentPath === 'string' && currentPath.startsWith('/our-businesses'))) { %><link rel="stylesheet" href="/css/businesses.css"><% } %>
-  <% if (typeof photoLanding !== 'undefined' && photoLanding) { %><link rel="stylesheet" href="/css/public-photo-landing.css"><% } %>
-  <% if (typeof impactPage !== 'undefined' && impactPage) { %><link rel="stylesheet" href="/css/impact.css"><% } %>
-  <% if (isAboutPage) { %><link rel="stylesheet" href="/css/about.css"><% } %>
-  <% if (typeof workPage !== 'undefined' && workPage) { %><link rel="stylesheet" href="/css/our-work.css"><% } %>
+  <%# Show this block when (typeof businessLanding !== 'undefined' && businessLanding) || (typeof currentPath === 'string' && currentPath.startsWith('/our-businesses')). %><% if ((typeof businessLanding !== 'undefined' && businessLanding) || (typeof currentPath === 'string' && currentPath.startsWith('/our-businesses'))) { %><link rel="stylesheet" href="/css/businesses.css"><% } %>
+  <%# Show this block when typeof photoLanding !== 'undefined' && photoLanding. %><% if (typeof photoLanding !== 'undefined' && photoLanding) { %><link rel="stylesheet" href="/css/public-photo-landing.css"><% } %>
+  <%# Show this block when typeof impactPage !== 'undefined' && impactPage. %><% if (typeof impactPage !== 'undefined' && impactPage) { %><link rel="stylesheet" href="/css/impact.css"><% } %>
+  <%# Show this block when isAboutPage. %><% if (isAboutPage) { %><link rel="stylesheet" href="/css/about.css"><% } %>
+  <%# Show this block when typeof workPage !== 'undefined' && workPage. %><% if (typeof workPage !== 'undefined' && workPage) { %><link rel="stylesheet" href="/css/our-work.css"><% } %>
   <link rel="stylesheet" href="/css/site-footer.css">
   <link rel="stylesheet" href="/css/public-heroes.css">
   <script src="/js/public-navigation.js" defer></script>

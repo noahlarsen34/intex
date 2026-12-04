@@ -189,6 +189,7 @@ Run each SQL file in pgAdmin Query Tool or with `psql` against the local `intex`
 25. `database/sql/add-crm-email-history.sql`
 26. `database/sql/add-admin-operational-settings.sql`
 27. `database/sql/migrations/008_inquiry_contact_details.sql`
+28. `database/sql/add-field-entry-deletion.sql`
 
 `setup.sql` creates the base tables. The later scripts add or update features. For an existing database, **do not rerun `setup.sql`**. Review `database/sql/upgrade-existing-database.sql` and apply only the scripts that database still needs. Back up a shared or production database before changing its schema, and have its database administrator apply migrations.
 

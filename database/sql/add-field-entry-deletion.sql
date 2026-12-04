@@ -1,0 +1,5 @@
+BEGIN;
+
+ALTER TABLE public.field_entries ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+
+COMMIT;

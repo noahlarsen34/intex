@@ -7,7 +7,7 @@
   <header class="impact-project-heading"><span class="eyebrow"><%= project.pillar_name %></span><h1><%= project.project_name %></h1><p><%= project.project_public_status %><% if (project.location) { %> · Based at <%= project.location %><% } %><% if (project.area) { %>, <%= project.area %><% } %></p></header>
   <section class="panel impact-project-description"><h2>About this project</h2><p><%= project.project_public_description %></p><p><strong>Started:</strong> <%= new Date(project.project_start_date).toLocaleDateString() %></p></section>
   <section class="impact-project-metrics" aria-label="Approved project impact"><article><span>People served</span><strong><%= Number(metrics.people_served || 0).toLocaleString() %></strong></article><article><span>Local employees</span><strong><%= Number(metrics.employees_count || 0).toLocaleString() %></strong></article><article><span>Approved reports</span><strong><%= Number(metrics.approved_entries || 0).toLocaleString() %></strong></article></section>
-  <% if (sites.length) { %>
+  <%# Show this block when sites.length. %><% if (sites.length) { %>
     <section class="impact-project-sites"><div class="section-heading"><span class="eyebrow">Project sites</span><h2>Work locations</h2><p>These published locations are linked to this project. Its central hub is shown separately on the map.</p></div>
       <div class="impact-site-grid"><% sites.forEach(site => { %><article class="panel"><span class="project-category"><%= site.site_type %></span><h3><%= site.site_name %></h3><p class="map-detail-location"><%= site.location_name %></p><p><%= site.public_description %></p><span class="map-project-card-status"><%= site.site_status %></span></article><% }) %></div>
     </section>
@@ -16,7 +16,7 @@
     <div class="section-heading"><span class="eyebrow">In pictures</span><h2 id="project-photo-heading">Project photos</h2><p>Photos uploaded for this project and approved field report photos appear here.</p></div>
     <div class="impact-project-photo-grid">
       <% if (images.length) { images.forEach(image => { %>
-        <figure><img src="<%= image.file_url %>" alt="<%= image.caption || `${project.project_name} project photo` %>" loading="lazy"><% if (image.caption) { %><figcaption><%= image.caption %></figcaption><% } %></figure>
+        <figure><img src="<%= image.file_url %>" alt="<%= image.caption || `${project.project_name} project photo` %>" loading="lazy"><%# Show this block when image.caption. %><% if (image.caption) { %><figcaption><%= image.caption %></figcaption><% } %></figure>
       <% }); } else { %>
         <div class="impact-project-photo-placeholder" role="img" aria-label="Approved project photo slot one">Photo 01</div>
         <div class="impact-project-photo-placeholder" role="img" aria-label="Approved project photo slot two">Photo 02</div>

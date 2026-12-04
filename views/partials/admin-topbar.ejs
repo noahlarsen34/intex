@@ -2,7 +2,7 @@
   <button class="icon-button sidebar-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="admin-sidebar">☰</button>
   <div class="header-search"><span>⌕</span><input type="search" placeholder="Search projects, contacts, entries" aria-label="Search"></div>
   <button class="notification" type="button" aria-label="Notifications">♢<span>3</span></button>
-  <% if (typeof staffProfile !== 'undefined' && staffProfile) { %>
+  <%# Show this block when typeof staffProfile !== 'undefined' && staffProfile. %><% if (typeof staffProfile !== 'undefined' && staffProfile) { %>
     <div class="profile-menu">
       <button class="profile-button" type="button" aria-haspopup="true"><span><%= staffProfile.first_name.slice(0, 1) %><%= staffProfile.last_name.slice(0, 1) %></span><span><b><%= staffProfile.first_name %> <%= staffProfile.last_name %></b><small><%= staffProfile.role_name %></small></span></button>
       <div class="profile-menu-panel"><a href="/admin/profile">View profile</a><a href="#">Settings</a></div>

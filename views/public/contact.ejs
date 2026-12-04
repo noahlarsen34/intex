@@ -2,9 +2,9 @@
 <%- include('../partials/public-header') %>
 <%- include('../partials/content-preview') %>
 <div class="inquiry-page">
-  <% if (submitted) { %><p class="inquiry-notice inquiry-success" role="status">Thank you. Your inquiry has been submitted to SR&amp;C for review.</p><% } %>
-  <% if (formError) { %><p class="inquiry-notice inquiry-error" role="alert"><%= formError %></p><% } %>
-  <% if (!showForm) { %>
+  <%# Show this block when submitted. %><% if (submitted) { %><p class="inquiry-notice inquiry-success" role="status">Thank you. Your inquiry has been submitted to SR&amp;C for review.</p><% } %>
+  <%# Show this block when formError. %><% if (formError) { %><p class="inquiry-notice inquiry-error" role="alert"><%= formError %></p><% } %>
+  <%# Show this block when !showForm. %><% if (!showForm) { %>
   <section class="contact-intro">
     <div><span class="eyebrow">Contact SR&amp;C</span><h1>Let’s find a useful way to work together.</h1><p><%= content.chooserIntro %></p></div>
 </section>

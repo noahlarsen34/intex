@@ -235,6 +235,7 @@ CREATE TABLE field_entries (
     hours_worked DECIMAL(10, 2) CHECK (hours_worked >= 0),
     monthly_revenue DECIMAL(12, 2) CHECK (monthly_revenue >= 0),
     field_note TEXT,
+    deleted_at TIMESTAMPTZ,
     review_status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (
         review_status IN ('pending', 'approved', 'rejected')
     ),

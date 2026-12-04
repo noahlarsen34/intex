@@ -31,7 +31,7 @@ router.get("/field-media/:mediaId", async (req, res) => {
     res.sendStatus(503);
   }
 });
-
+// Handles GET /project-photo/:photoId through this router.
 router.get("/project-photo/:photoId", async (req, res) => {
   const db = req.app.locals.db;
   const photoId = /^\d{1,10}$/.test(req.params.photoId) ? Number(req.params.photoId) : 0;
@@ -125,6 +125,15 @@ async function workPage(req, res, next) {
   let workProjects = [];
   if (db) {
     try {
+      const latestPublicPhoto = db("media_consent as m")
+        .join("field_entries as e", "e.entry_id", "m.entry_id")
+        .whereColumn("e.project_id", "p.project_id")
+        .where({ "e.review_status": "approved", "m.consent_given": true, "m.consent_scope": publicConsentScope })
+        .whereNull("m.withdrawn_at")
+        .where(q => q.whereNotNull("m.storage_key").orWhere("m.file_url", "like", "data:image/%"))
+        .select("m.media_id")
+        .orderBy("e.entry_date", "desc").orderBy("e.entry_id", "desc").orderBy("m.media_num")
+        .limit(1).as("field_photo_id");
       workProjects = await db("projects_businesses as p")
         .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
         .leftJoin("project_hubs as h", "h.hub_id", "p.hub_id")
@@ -133,7 +142,7 @@ async function workPage(req, res, next) {
         .whereNotNull("p.project_public_description")
         .select("p.project_id", "p.project_name", "p.project_public_description as description", "p.project_public_status as status", "pil.pillar_name",
           db.raw("COALESCE(h.location_name, p.project_location_name) AS location"),
-          db.raw("COALESCE(h.area, p.project_area) AS area"))
+          db.raw("COALESCE(h.area, p.project_area) AS area"), latestPublicPhoto)
         .orderBy("p.project_name");
       workProjects = workProjects.map(project => {
         const projectText = `${project.project_name} ${project.description || ""}`.toLocaleLowerCase();
@@ -200,6 +209,7 @@ router.get("/our-businesses/:slug", async (req, res, next) => {
     return renderPublic("business-detail", { title: business.name, business: { ...business, images } })(req, res, next);
   } catch (error) { return next(error); }
 });
+// Returns public impact projects.
 async function getPublicImpactProjects(db) {
   const result = await db.raw(`
     SELECT
@@ -288,7 +298,7 @@ async function getPublicImpactProjects(db) {
   };
   });
 }
-
+// Returns published project sites.
 async function getPublishedProjectSites(db) {
   const result = await db("project_sites as s")
     .join("projects_businesses as p", "p.project_id", "s.project_id")
@@ -403,7 +413,9 @@ router.post("/accountability/document-requests", async (req, res, next) => {
     return res.redirect(303, "/accountability?request=submitted#impact-request");
   } catch (error) { return next(error); }
 });
+// Handles GET /impact through this router.
 router.get("/impact", (_req, res) => res.redirect(301, "/accountability"));
+// Handles GET /get-involved through this router.
 router.get("/get-involved", (req, res) => {
   const requestedType = String(req.query.type || "").toLowerCase();
   const selectedType = inquiryTypes.includes(requestedType) ? requestedType : "";
@@ -426,7 +438,9 @@ const projectBriefs = [
 const universityLandingLocals = {
   pillars: ["Education", "Basic Human Needs", "Job Creation"], projectBriefs
 };
+// Handles GET /university-projects through this router.
 router.get("/university-projects", renderPublic("universities", universityLandingLocals));
+// Handles GET /contact through this router.
 router.get("/contact", (req, res) => {
   const query = new URLSearchParams(req.query);
   if (!query.has("source_page")) query.set("source_page", "/get-involved");
@@ -435,7 +449,7 @@ router.get("/contact", (req, res) => {
 const { sendCrmEmail } = require("./crmEmail");
 const inquiryAttempts = new Map();
 const inquiryWindowMs = 15 * 60 * 1000;
-
+// Handles allow inquiry.
 function allowInquiry(key, limit) {
   const now = Date.now();
   if (inquiryAttempts.size >= 5000) {
@@ -449,7 +463,7 @@ function allowInquiry(key, limit) {
   }
   return ++entry.count <= limit;
 }
-
+// Returns approved triage corrections.
 async function getApprovedTriageCorrections(db) {
   const result = await db.raw(`
     WITH latest AS (
@@ -471,7 +485,7 @@ async function getApprovedTriageCorrections(db) {
   `);
   return result.rows;
 }
-
+// Handles POST /contact through this router.
 router.post("/contact", async (req, res) => {
   const inquiryTypes = {
     donor: "Donor", funder: "Funder", university: "University", business: "Business",
@@ -484,7 +498,9 @@ router.post("/contact", async (req, res) => {
     funding: "Funding", "student-projects": "Student projects", mentoring: "Mentoring",
     expertise: "Expertise", "in-kind": "In-kind"
   };
+  // Handles text.
   const text = (value, maxLength) => typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+  // Handles list.
   const list = value => (Array.isArray(value) ? value : [value])
     .filter(item => typeof item === "string").map(item => item.trim());
   const body = req.body || {};
@@ -531,6 +547,7 @@ router.post("/contact", async (req, res) => {
               : typeKey === "university" && requestedBriefId && !selectedBrief ? "Choose an open project brief." : "";
   const sourcePages = ["/", "/get-involved", "/accountability", "/impact-map", "/projects-map", "/our-work", "/university-projects", "/our-businesses", "/about"];
   const sourcePage = sourcePages.includes(text(body.source_page, 255)) ? text(body.source_page, 255) : "/contact";
+  // Renders error.
   const renderError = (status, message) => {
     res.status(status);
     return renderPublic("contact", {
@@ -540,6 +557,7 @@ router.post("/contact", async (req, res) => {
   };
 
   if (body.website_url) return res.redirect(303, "/contact?submitted=1");
+  // Handles too many.
   const tooMany = () => {
     res.set("Retry-After", String(inquiryWindowMs / 1000));
     return renderError(429, "Too many submissions. Please try again in 15 minutes.");
@@ -644,6 +662,7 @@ router.post("/contact", async (req, res) => {
     return renderError(503, "We couldn’t save your inquiry just now. Please try again later.");
   }
 });
+// Handles GET /privacy through this router.
 router.get("/privacy", renderPublic("privacy"));
 
 module.exports = router;

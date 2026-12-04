@@ -31,12 +31,12 @@
             <div><dt>Pillar</dt><dd><%= entry.pillar_name %></dd></div>
             <div><dt>Entry type</dt><dd><%= title %></dd></div>
             <div><dt>Date of activity</dt><dd><%= entry.dateLabel %></dd></div>
-            <% if (entry.gps_lat != null && entry.gps_long != null) { %>
+            <%# Show this block when entry.gps_lat != null && entry.gps_long != null. %><% if (entry.gps_lat != null && entry.gps_long != null) { %>
               <div><dt>Recorded coordinates</dt><dd><%= Number(entry.gps_lat).toFixed(6) %>, <%= Number(entry.gps_long).toFixed(6) %></dd></div>
-              <% if (entry.gps_accuracy_m != null) { %><div><dt>Location accuracy</dt><dd>±<%= Number(entry.gps_accuracy_m).toFixed(0) %> m</dd></div><% } %>
-              <% if (entry.gps_captured_at) { %><div><dt>Location captured</dt><dd><%= entry.gps_captured_at instanceof Date ? entry.gps_captured_at.toLocaleString() : entry.gps_captured_at %></dd></div><% } %>
+              <%# Show this block when entry.gps_accuracy_m != null. %><% if (entry.gps_accuracy_m != null) { %><div><dt>Location accuracy</dt><dd>±<%= Number(entry.gps_accuracy_m).toFixed(0) %> m</dd></div><% } %>
+              <%# Show this block when entry.gps_captured_at. %><% if (entry.gps_captured_at) { %><div><dt>Location captured</dt><dd><%= entry.gps_captured_at instanceof Date ? entry.gps_captured_at.toLocaleString() : entry.gps_captured_at %></dd></div><% } %>
             <% } %>
-            <div><dt>Status</dt><dd><%= ({ pending: 'Pending review', approved: 'Approved', rejected: 'Needs changes', changes_requested: 'Needs changes', withdrawn: 'Consent withdrawn' })[entry.review_status] || 'Submitted' %></dd></div>
+            <div><dt>Status</dt><dd><%= ({ pending: 'Pending review', approved: 'Approved', rejected: 'Under review', changes_requested: 'Under review', withdrawn: 'Consent withdrawn' })[entry.review_status] || 'Submitted' %></dd></div>
           </dl>
         </fieldset>
         <% const metrics = [
@@ -45,26 +45,26 @@
           ['hours worked', 'Hours worked', entry.hours_worked],
           ['monthly revenue', 'Monthly revenue', entry.monthly_revenue]
         ].filter(([, , value]) => value != null); %>
-        <% if (metrics.length || entry.field_note) { %>
+        <%# Show this block when metrics.length || entry.field_note. %><% if (metrics.length || entry.field_note) { %>
           <fieldset class="report-form-section">
             <legend>Entry information</legend>
             <dl class="entry-view-fields">
-              <% metrics.forEach(([key, label, value]) => { %><div><dt><%= label %></dt><dd><%= value %><%= key === 'monthly revenue' ? ' SBD' : '' %></dd></div><% }); %>
-              <% if (entry.field_note) { %><div><dt>Notes</dt><dd class="entry-view-note"><%= entry.field_note %></dd></div><% } %>
+              <%# Render this block for each item in metrics. %><% metrics.forEach(([key, label, value]) => { %><div><dt><%= label %></dt><dd><%= value %><%= key === 'monthly revenue' ? ' SBD' : '' %></dd></div><% }); %>
+              <%# Show this block when entry.field_note. %><% if (entry.field_note) { %><div><dt>Notes</dt><dd class="entry-view-note"><%= entry.field_note %></dd></div><% } %>
             </dl>
           </fieldset>
         <% } %>
-        <% if (consent.length) { %>
+        <%# Show this block when consent.length. %><% if (consent.length) { %>
           <fieldset class="report-form-section">
             <legend>Media consent</legend>
             <% consent.forEach(item => { %>
-              <% if (item.consent_given && (item.file_url || item.storage_key)) { %><figure class="entry-view-media"><img src="/field/photos/<%= item.media_id %>" alt="<%= item.caption || 'Field entry photo' %>" loading="lazy"><% if (item.caption) { %><figcaption><%= item.caption %></figcaption><% } %></figure><% } %>
+              <%# Show this block when item.consent_given && (item.file_url || item.storage_key). %><% if (item.consent_given && (item.file_url || item.storage_key)) { %><figure class="entry-view-media"><img src="/field/photos/<%= item.media_id %>" alt="<%= item.caption || 'Field entry photo' %>" loading="lazy"><%# Show this block when item.caption. %><% if (item.caption) { %><figcaption><%= item.caption %></figcaption><% } %></figure><% } %>
               <dl class="entry-view-fields">
                 <div><dt>Consent given</dt><dd><%= item.consent_given ? 'Yes' : 'No' %></dd></div>
                 <div><dt>Consenter</dt><dd><%= item.consenter_name %></dd></div>
                 <div><dt>Consent date</dt><dd><%= item.consent_date instanceof Date ? item.consent_date.toISOString().slice(0, 10) : String(item.consent_date).slice(0, 10) %></dd></div>
                 <div><dt>Person a minor</dt><dd><%= item.is_minor ? 'Yes' : 'No' %></dd></div>
-                <% if (item.guardian_name) { %><div><dt>Guardian</dt><dd><%= item.guardian_name %></dd></div><% } %>
+                <%# Show this block when item.guardian_name. %><% if (item.guardian_name) { %><div><dt>Guardian</dt><dd><%= item.guardian_name %></dd></div><% } %>
               </dl>
             <% }); %>
           </fieldset>
