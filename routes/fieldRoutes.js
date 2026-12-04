@@ -88,6 +88,19 @@ const projectPresentation = pillar => ({
   "Basic Human Needs": { icon: "water", color: "green" },
   "Job Creation": { icon: "star", color: "light" }
 }[pillar] || { icon: "star", color: "blue" });
+// Shapes a database project row for the field app.
+const presentProject = row => ({
+  id: Number(row.project_id),
+  name: row.project_name,
+  pillar: row.pillar_name,
+  icon: projectPresentation(row.pillar_name).icon,
+  color: projectPresentation(row.pillar_name).color,
+  startDate: row.project_start_date instanceof Date
+    ? row.project_start_date.toISOString().slice(0, 10)
+    : String(row.project_start_date).slice(0, 10),
+  progress: row.self_sustaining_progress,
+  description: row.project_public_description || ""
+});
 // Loads projects.
 async function loadProjects(db) {
   if (!db) return [];
@@ -96,18 +109,7 @@ async function loadProjects(db) {
     .select("p.project_id", "p.project_name", "p.project_start_date", "p.self_sustaining_progress", "p.project_public_description", "pil.pillar_name")
     .orderBy("p.project_name");
 
-  return rows.map(row => ({
-    id: row.project_id,
-    name: row.project_name,
-    pillar: row.pillar_name,
-    icon: projectPresentation(row.pillar_name).icon,
-    color: projectPresentation(row.pillar_name).color,
-    startDate: row.project_start_date instanceof Date
-      ? row.project_start_date.toISOString().slice(0, 10)
-      : String(row.project_start_date).slice(0, 10),
-    progress: row.self_sustaining_progress,
-    description: row.project_public_description || ""
-  }));
+  return rows.map(presentProject);
 }
 
 // Mobile field pages have their own router and header, separate from public
@@ -194,8 +196,11 @@ router.get("/projects/:projectId", async (req, res) => {
   let projectDataUnavailable = !db;
   if (db && projectId > 0) {
     try {
-      [project] = (await loadProjects(db)).filter(item => item.id === projectId);
-      project ||= null;
+      const row = await db("projects_businesses as p")
+        .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
+        .where("p.project_id", projectId)
+        .first("p.project_id", "p.project_name", "p.project_start_date", "p.self_sustaining_progress", "p.project_public_description", "pil.pillar_name");
+      project = row ? presentProject(row) : null;
       if (project) {
         const staffId = req.session?.staff?.id;
         const rows = staffId ? await db("field_entries")

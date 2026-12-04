@@ -16,6 +16,17 @@
   margin-block: 0;
 }
 
+.public-page .get-involved-page .inquiry-hero {
+  height: auto;
+  min-height: calc(var(--public-hero-height) * .6);
+  padding-block: clamp(1.2rem, 4.2vw, 3rem);
+  border-radius: 0;
+}
+
+.public-page .not-found-hero {
+  align-content: center;
+}
+
 .public-page :is(.about-hero-image-clip, .work-hero-image-clip, .impact-hero-image-clip) > img {
   display: block;
   width: 100%;
@@ -26,6 +37,10 @@
 @media (max-width: 767px) {
   .public-page :is(.about-hero, .work-intro, .impact-hero, .public-photo-hero, .inquiry-hero) {
     padding-block: 2rem;
+  }
+
+  .public-page .get-involved-page .inquiry-hero {
+    padding-block: 1.2rem;
   }
 
   .public-page :is(.about-hero, .work-intro, .impact-hero, .public-photo-hero) h1 {
