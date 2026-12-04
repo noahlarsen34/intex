@@ -114,8 +114,12 @@ router.post("/hubs", requireProjectEditor, async (req, res) => {
     await db("project_hubs").insert({ ...values, latitude, longitude, area: values.area || null, created_by_user_id: req.session.staff.id });
     return res.redirect(303, "/admin/hubs?saved=1");
   } catch (error) {
-    console.error("Hub creation failed:", error.code || error.name);
-    return res.status(400).render("admin/hubs", { hubs, token: req.session.hubFormToken, error: "The hub could not be saved. Hub names must be unique.", saved: false, values });
+    console.error("Hub creation failed:", error.code || error.name, error.constraint || "");
+    const duplicateName = error.code === "23505" && (!error.constraint || error.constraint.includes("hub_name"));
+    const message = duplicateName
+      ? "A hub with that name already exists. Choose a different name."
+      : "The hub could not be saved. Check the database migration and try again.";
+    return res.status(duplicateName ? 400 : 503).render("admin/hubs", { hubs, token: req.session.hubFormToken, error: message, saved: false, values });
   }
 });
 
