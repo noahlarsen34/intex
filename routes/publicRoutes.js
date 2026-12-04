@@ -105,7 +105,12 @@ async function getPublicProjectGalleryImages(db) {
     db("project_photos as pp").join("projects_businesses as p", "p.project_id", "pp.project_id")
       .where("p.project_is_published", true).whereNotNull("pp.storage_key")
       .select(db.raw("'/project-photo/' || pp.photo_id as file_url"), db.raw("'/impact/projects/' || p.project_id as project_url"), "pp.caption", "pp.uploaded_at", "p.project_name")
-      .orderBy("pp.uploaded_at", "desc").limit(30),
+      .orderBy("pp.uploaded_at", "desc").limit(30)
+      .catch(error => {
+        // Keep the homepage and approved field photos available on older schemas.
+        if (error.code === "42P01") return [];
+        throw error;
+      }),
     db("media_consent as m").join("field_entries as e", "e.entry_id", "m.entry_id")
       .join("projects_businesses as p", "p.project_id", "e.project_id")
       .where({ "p.project_is_published": true, "e.review_status": "approved", "m.consent_given": true, "m.consent_scope": publicConsentScope })
