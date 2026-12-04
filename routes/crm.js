@@ -245,8 +245,8 @@ async function emailComposer(req, res, error = "", status = 200, values = {}) {
     error,
     subject: values.subject ?? fill(template[0]),
     message: values.message ?? fill(template[1]),
-    responseTemplates: inquiryTypes.map(name => { const content = responseTemplates[name] || responseTemplates.Other || template; return { name, subject: fill(content[0]), message: encodeURIComponent(fill(content[1])) }; }),
-    selectedTemplate: inquiryTypes.includes(row.inquiry_type) ? row.inquiry_type : "Other"
+    responseTemplates: types.map(name => { const content = responseTemplates[name] || responseTemplates.Other || template; return { name, subject: fill(content[0]), message: encodeURIComponent(fill(content[1])) }; }),
+    selectedTemplate: types.includes(row.inquiry_type) ? row.inquiry_type : "Other"
   });
 }
 // Handles GET /:id/email through this router.
