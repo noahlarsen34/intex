@@ -26,16 +26,16 @@
   const siteMarkers = new Map();
   let map = null;
   let selectedProjectId = null;
-
+  // Handles normalized.
   function normalized(value) {
     return String(value || "").trim().toLocaleLowerCase();
   }
-
+  // Shows map status.
   function showMapStatus(message) {
     statusElement.textContent = message;
     statusElement.hidden = false;
   }
-
+  // Handles apply filters.
   function applyFilters() {
     const location = normalized(locationFilter.value);
     const projectType = normalized(projectTypeFilter.value);
@@ -76,7 +76,7 @@
       marker.content?.classList.toggle("is-selected", projectId === selectedProjectId);
     });
   }
-
+  // Handles select project.
   function selectProject(project) {
     const projectId = String(project.project_id);
     const card = cards.find(item => item.dataset.projectId === projectId);

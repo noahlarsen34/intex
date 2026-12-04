@@ -1,6 +1,7 @@
 const router = require("express").Router();
 const { randomBytes } = require("node:crypto");
 const { defaults, loadOperationalSettings } = require("./operationalSettings");
+// Handles text.
 const text = (value, max) => typeof value === "string" ? value.trim().slice(0, max) : "";
 
 router.use((req, res, next) => {
@@ -10,7 +11,7 @@ router.use((req, res, next) => {
   if (req.method === "POST" && req.body?.token !== req.session.settingsToken) return res.sendStatus(403);
   next();
 });
-
+// Loads page data.
 async function loadPageData(db, values = {}) {
   const [settings, owners, auditHistory] = await Promise.all([
     loadOperationalSettings(db),
@@ -29,7 +30,7 @@ async function loadPageData(db, values = {}) {
     token: "", title: "Settings"
   };
 }
-
+// Renders settings.
 async function renderSettings(req, res, error = "", status = 200, values = {}) {
   const db = req.app.locals.db;
   if (!db) return res.status(503).send("Settings are unavailable because the database is not connected.");
@@ -44,9 +45,9 @@ async function renderSettings(req, res, error = "", status = 200, values = {}) {
     return res.status(503).send("Settings are unavailable. Apply the admin settings database migration and try again.");
   }
 }
-
+// Handles GET / through this router.
 router.get("/", (req, res) => renderSettings(req, res));
-
+// Handles POST / through this router.
 router.post("/", async (req, res) => {
   const db = req.app.locals.db;
   if (!db) return res.status(503).send("Settings are unavailable because the database is not connected.");

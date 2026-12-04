@@ -108,6 +108,7 @@
   .site-topbar .brand-name { display: none; }
   .site-topbar .header-actions { margin-left: auto; }
   .site-topbar .header-actions > .btn { padding: .75rem 1.1rem; font-size: .9rem; }
+  .site-topbar .menu-toggle { padding: calc(.75rem - 1px) 1.1rem; font-size: .9rem; line-height: 1.5; }
   .site-topbar .menu-toggle { display: inline-flex; }
   .site-topbar .mainnav {
     position: absolute;

@@ -12,7 +12,7 @@
       <p><strong>Email:</strong> <%= profile.email %></p>
       <p><strong>Role:</strong> <%= profile.role_name %></p>
       <p><strong>Staff since:</strong> <%= new Date(profile.created_at).toLocaleDateString() %></p>
-      <% if (profile.last_login_at) { %><p><strong>Last sign-in:</strong> <%= new Date(profile.last_login_at).toLocaleString() %></p><% } %>
+      <%# Show this block when profile.last_login_at. %><% if (profile.last_login_at) { %><p><strong>Last sign-in:</strong> <%= new Date(profile.last_login_at).toLocaleString() %></p><% } %>
     </section>
   </main></div>
 </body>

@@ -2,7 +2,7 @@ const jpeg = require("jpeg-js");
 const storage = require("./fieldMediaStorage");
 
 const publicConsentScope = "Public story and photo";
-
+// Determines whether valid jpeg.
 function isValidJpeg(data) {
   if (!Buffer.isBuffer(data) || data.length < 4 || data.length > 850 * 1024 ||
     data[0] !== 0xff || data[1] !== 0xd8 || data.at(-2) !== 0xff || data.at(-1) !== 0xd9) return false;
@@ -15,7 +15,7 @@ function isValidJpeg(data) {
     return false;
   }
 }
-
+// Handles serve photo.
 async function servePhoto(res, row, { allowExternal = false } = {}) {
   if (!row) return res.sendStatus(404);
   res.set({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });

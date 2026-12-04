@@ -51,7 +51,7 @@
     monthlyRevenue: form.elements.monthlyRevenue,
     fieldNote: form.elements.fieldNote
   };
-
+  // Handles current entry.
   const currentEntry = () => ({
     project: fields.project.value,
     entryType: fields.entryType.value,
@@ -67,7 +67,7 @@
     guardianName: guardianNameInput.value,
     hasPhoto: !photoWasRemoved && (photoInput.files.length > 0 || savedPhotoExists)
   });
-
+  // Refreshes the form completion status from the current entry fields.
   const updateCompletion = () => {
     if (!completionIndicator) return;
     const result = window.fieldEntryDrafts.assessDraft(currentEntry());
@@ -78,14 +78,14 @@
       : `× Incomplete — missing: ${result.missing.join(", ")}`;
     completionIndicator.title = result.complete ? "All required fields are complete" : `Missing: ${result.missing.join(", ")}`;
   };
-
+  // Sets today.
   const setToday = () => {
     const now = new Date();
     const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     fields.entryDate.value = localDate;
     if (consentDateInput && !consentDateInput.value) consentDateInput.value = localDate;
   };
-
+  // Sets date limits.
   const setDateLimits = () => {
     const now = new Date();
     const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -94,7 +94,7 @@
       input.setCustomValidity(input.value && input.value > today ? "Choose today or an earlier date." : "");
     });
   };
-
+  // Renders location.
   const renderLocation = () => {
     if (!locationStatus || !updateLocationButton) return;
     if (locationHelp) locationHelp.hidden = !locationInfo;
@@ -133,7 +133,7 @@
       locationStatus.textContent = messages[locationState] || "Location unavailable. Tap Update coordinates to retry.";
     }
   };
-
+  // Persists location.
   const persistLocation = async draftId => {
     if (!draftId) return;
     const drafts = readDrafts();
@@ -148,7 +148,7 @@
     draft.locationCapturePending = locationState === "locating";
     await writeDrafts(drafts, { schedule: locationState !== "locating" });
   };
-
+  // Requests and saves GPS coordinates for the current field entry.
   const captureLocation = async draftId => {
     const requestVersion = ++locationRequestVersion;
     locationAttempted = true;
@@ -184,7 +184,7 @@
     renderLocation();
     await persistLocation(draftId || form.dataset.draftId).catch(() => {});
   };
-
+  // Handles encode jpeg.
   const encodeJpeg = (canvas, quality) => new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (!blob) {
@@ -198,7 +198,7 @@
       resolve(blob);
     }, "image/jpeg", quality);
   });
-
+  // Resizes and compresses a field photo before local storage or upload.
   const compressPhoto = async (file) => {
     const bitmap = await createImageBitmap(file);
     try {
@@ -236,9 +236,9 @@
       bitmap.close();
     }
   };
-
+  // Formats size.
   const formatSize = (bytes) => `${Math.max(1, Math.ceil(bytes / 1024))} KB`;
-
+  // Shows the consent fields required for the selected entry and photo.
   const updateConsent = () => {
     const consentNeeded = typeInput.value === "story" || photoInput.files.length > 0 || savedPhotoExists;
     consentInput.required = consentNeeded;
@@ -254,12 +254,12 @@
     if (consentNeeded && !consentDateInput.value) setTodayFor(consentDateInput);
     updateCompletion();
   };
-
+  // Sets today for.
   const setTodayFor = (input) => {
     const now = new Date();
     input.value = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   };
-
+  // Shows photo.
   const showPhoto = (blob, name) => {
     if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
     photoPreviewUrl = URL.createObjectURL(blob);
@@ -269,7 +269,7 @@
     photoUploadText.parentElement.setAttribute("aria-label", "Change photo");
     photoPreview.hidden = false;
   };
-
+  // Shows only the fields for the selected report type.
   const showTypeFields = () => {
     const type = typeInput.value;
     detailsSection.hidden = !type;
@@ -284,7 +284,7 @@
     });
     updateConsent();
   };
-
+  // Synchronizes choice cards.
   const syncChoiceCards = select => {
     form.querySelectorAll(`[data-choice-field="${select.name}"]`).forEach(button => {
       const selected = button.dataset.choiceValue === select.value;
@@ -292,7 +292,7 @@
       button.classList.toggle("selected", selected);
     });
   };
-
+  // Handles restore photo.
   const restorePhoto = async (id) => {
     const version = photoProcessVersion;
     try {
@@ -316,7 +316,7 @@
       message.classList.add("error");
     }
   };
-
+  // Restores a saved field entry into the report form.
   const loadDraft = () => {
     const id = new URLSearchParams(window.location.search).get("draftId");
     if (!id) return;

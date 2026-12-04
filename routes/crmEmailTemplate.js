@@ -2,11 +2,11 @@ const siteUrl = "https://srca.4-10.is404.net";
 const logoUrl = `${siteUrl}/images/brand/app-icon-180.png`;
 const brandName = "Solomon Rise &amp; Care Association";
 const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-
+// Handles escape html.
 function escapeHtml(text) {
   return String(text).replace(/[&<>"']/g, character => entities[character]);
 }
-
+// Renders crm email.
 function renderCrmEmail(subject, message) {
   const title = escapeHtml(subject);
   const body = escapeHtml(message).replace(/\r\n?|\n/g, "<br>");

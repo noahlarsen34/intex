@@ -7,9 +7,9 @@
   <div class="admin-shell"><header class="admin-header projects-header"><button class="sidebar-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="false">Menu</button><strong>Project sites</strong></header>
     <main class="admin-main admin-projects" id="sites-main">
       <p><a href="/admin/projects">← Projects</a></p><div class="admin-title"><div><span class="eyebrow"><%= project.project_name %></span><h1>Project sites</h1><p>Add a public map location to this project.</p></div></div>
-      <% if (saved) { %><p role="status">Site saved.</p><% } %>
-      <% if (error) { %><p role="alert"><%= error %></p><% } %>
-      <% if (sites.length) { %><section class="panel" style="padding:1rem;margin-bottom:1rem"><h2>Current sites</h2><ul><% sites.forEach(site => { %><li><strong><%= site.site_name %></strong> · <%= site.site_type %> · <%= site.location_name %> · <%= site.is_published ? 'Published' : 'Draft' %></li><% }) %></ul></section><% } %>
+      <%# Show this block when saved. %><% if (saved) { %><p role="status">Site saved.</p><% } %>
+      <%# Show this block when error. %><% if (error) { %><p role="alert"><%= error %></p><% } %>
+      <%# Show this block when sites.length. %><% if (sites.length) { %><section class="panel" style="padding:1rem;margin-bottom:1rem"><h2>Current sites</h2><ul><% sites.forEach(site => { %><li><strong><%= site.site_name %></strong> · <%= site.site_type %> · <%= site.location_name %> · <%= site.is_published ? 'Published' : 'Draft' %></li><% }) %></ul></section><% } %>
       <form class="project-create-form panel" method="post" action="/admin/projects/<%= project.project_id %>/sites">
         <input type="hidden" name="token" value="<%= token %>">
         <label>Site name<input name="site_name" maxlength="150" required value="<%= values.site_name || '' %>" placeholder="Auki WASH Station 01"></label>
@@ -19,7 +19,7 @@
         <label class="wide">Public description<textarea name="public_description" rows="3" required><%= values.public_description || '' %></textarea></label>
         <label>Latitude<input type="number" name="latitude" min="-13" max="-4" step="0.000001" value="<%= values.latitude || '' %>"></label>
         <label>Longitude<input type="number" name="longitude" min="154" max="171" step="0.000001" value="<%= values.longitude || '' %>"></label>
-        <% if (entries.length) { %><label class="wide">Use coordinates from an approved field report<select name="source_entry_id"><option value="">Enter coordinates above</option><% entries.forEach(entry => { %><option value="<%= entry.entry_id %>" <%= String(values.source_entry_id || '') === String(entry.entry_id) ? 'selected' : '' %>>Entry #<%= entry.entry_id %> · <%= entry.entry_type %> · <%= entry.entry_date %></option><% }) %></select></label><% } %>
+        <%# Show this block when entries.length. %><% if (entries.length) { %><label class="wide">Use coordinates from an approved field report<select name="source_entry_id"><option value="">Enter coordinates above</option><% entries.forEach(entry => { %><option value="<%= entry.entry_id %>" <%= String(values.source_entry_id || '') === String(entry.entry_id) ? 'selected' : '' %>>Entry #<%= entry.entry_id %> · <%= entry.entry_type %> · <%= entry.entry_date %></option><% }) %></select></label><% } %>
         <label class="publish-check"><input type="checkbox" name="is_published" <%= values.is_published === 'on' ? 'checked' : '' %>> Publish this site on the map</label>
         <p class="wide form-note">Published sites appear only when a visitor selects this project and turns on its sites.</p>
         <div class="wide form-actions"><a href="/admin/projects">Cancel</a><button class="button button-dark" type="submit">Save site</button></div>

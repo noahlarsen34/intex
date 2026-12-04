@@ -33,7 +33,7 @@ before(async () => {
 
 beforeEach(() => db("inquiries").del());
 after(() => db.destroy());
-
+// Handles inquiry.
 async function inquiry(fields = {}) {
   const [row] = await db("inquiries").insert({
     contact_id: contactId, inquiry_type: "Other", message: "Synthetic test inquiry",
@@ -41,13 +41,15 @@ async function inquiry(fields = {}) {
   }).returning("inquiry_id");
   return row.inquiry_id;
 }
-
+// Handles sent at.
 const sentAt = async id => (await db("inquiries").where("inquiry_id", id).first()).overdue_reminder_sent_at;
+// Handles sweep.
 const sweep = (send, fallback = "") => sendOverdueReminders(db, { now, send, fallbackEmail: fallback });
 
 test("sends an overdue inquiry to the assigned owner, records acceptance, and suppresses a second send", async () => {
   const id = await inquiry({ assigned_owner_id: ownerId });
   const calls = [];
+  // Handles send.
   const send = async (to, subject, message) => { calls.push({ to, subject, message }); return true; };
   assert.equal(await sweep(send, fallbackEmail), 1);
   assert.ok(await sentAt(id) instanceof Date);
@@ -92,6 +94,7 @@ test("skips recent, due-today, answered, closed, and unassigned inquiries withou
 test("overlapping sweeps make only one send attempt", async () => {
   await inquiry({ assigned_owner_id: ownerId });
   let attempts = 0;
+  // Handles send.
   const send = async () => { attempts++; return true; };
   const results = await Promise.all([sweep(send), sweep(send)]);
   assert.equal(results[0] + results[1], 1);

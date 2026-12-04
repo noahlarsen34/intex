@@ -17,19 +17,19 @@
         <label for="map-pillar-filter">Project Type<select id="map-pillar-filter"><option value="">All project types</option><% ['Clean Water', 'Education', 'Job Creation', 'Shelter Improvement'].forEach(type => { %><option value="<%= type %>"><%= type %></option><% }); %></select></label>
       </div>
       <div class="map-project-results" id="map-project-results" aria-label="Projects matching the selected filters">
-        <% publicMapProjects.forEach((project) => { %>
+        <%# Render this block for each item in publicMapProjects. %><% publicMapProjects.forEach((project) => { %>
           <article class="map-project-item" data-project-item="<%= project.project_id %>">
             <button class="map-project-card" type="button" data-project-id="<%= project.project_id %>" data-location="<%= project.location || '' %>" data-project-type="<%= project.project_type %>" aria-pressed="false">
               <span class="map-project-card-heading"><span class="project-category"><%= project.project_type %></span><span class="map-project-card-status"><%= project.status %></span></span>
-              <% if (project.image_url) { %><img class="map-project-card-image" src="<%= project.image_url %>" alt="" loading="lazy" decoding="async"><% } %>
+              <%# Show this block when project.image_url. %><% if (project.image_url) { %><img class="map-project-card-image" src="<%= project.image_url %>" alt="" loading="lazy" decoding="async"><% } %>
               <strong class="map-project-card-title"><%= project.project_name %></strong>
               <span class="map-project-card-description"><%= project.description %></span>
               <span class="map-project-card-location"><%= project.area ? `${project.location} · ${project.area}` : project.location %></span>
-              <span class="map-project-card-metrics"><% if (project.people_served !== null && project.people_served !== undefined) { %><span><strong><%= project.people_served %></strong> people served</span><% } %><% if (project.employees_count !== null && project.employees_count !== undefined) { %><span><strong><%= project.employees_count %></strong> local employees</span><% } %><% if (project.last_updated) { %><span>Updated <%= new Date(project.last_updated).toLocaleDateString('en-US', { timeZone: 'UTC' }) %></span><% } %></span>
+              <span class="map-project-card-metrics"><%# Show this block when project.people_served !== null && project.people_served !== undefined. %><% if (project.people_served !== null && project.people_served !== undefined) { %><span><strong><%= project.people_served %></strong> people served</span><% } %><%# Show this block when project.employees_count !== null && project.employees_count !== undefined. %><% if (project.employees_count !== null && project.employees_count !== undefined) { %><span><strong><%= project.employees_count %></strong> local employees</span><% } %><%# Show this block when project.last_updated. %><% if (project.last_updated) { %><span>Updated <%= new Date(project.last_updated).toLocaleDateString('en-US', { timeZone: 'UTC' }) %></span><% } %></span>
             </button>
             <div class="map-project-actions">
               <button class="map-action-button map-view-on-map" type="button" data-select-project="<%= project.project_id %>">View on map</button>
-              <% if (publicMapSites.filter(site => String(site.project_id) === String(project.project_id)).length > 1) { %><button class="map-action-button map-sites-toggle" type="button" data-site-project-id="<%= project.project_id %>" aria-pressed="false">Show Individual Sites</button><% } %>
+              <%# Show this block when publicMapSites.filter(site => String(site.project_id) === String(project.project_id)).length > 1. %><% if (publicMapSites.filter(site => String(site.project_id) === String(project.project_id)).length > 1) { %><button class="map-action-button map-sites-toggle" type="button" data-site-project-id="<%= project.project_id %>" aria-pressed="false">Show Individual Sites</button><% } %>
               <a class="map-action-button map-project-info" href="<%= project.business_slug ? `/our-businesses/${project.business_slug}` : `/impact/projects/${project.project_id}` %>">View Project Info</a>
             </div>
           </article>

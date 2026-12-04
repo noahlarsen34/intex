@@ -1,4 +1,5 @@
 (() => {
+  // Handles esc.
   const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
   const list = document.querySelector("#submission-list");
   const detail = document.querySelector("#review-detail");
@@ -12,7 +13,7 @@
   let entries = [];
   let activeStatus = "pending";
   let selectedId = entries.find(entry => entry.status === activeStatus)?.id;
-
+  // Loads server entries.
   const loadServerEntries = async () => {
     const response = await fetch("/admin/field-review/data", { credentials: "same-origin" });
     const data = await response.json().catch(() => ({}));
@@ -31,11 +32,13 @@
     render();
     loadSelectedPhoto();
   };
+  // Loads selected photo.
   const loadSelectedPhoto = async () => {
     const image = detail.querySelector(".real-entry-photo");
     const selectedEntry = entries.find(entry => entry.id === selectedId);
     if (!image || !selectedEntry?.hasPhoto) return;
     const placeholder = image.previousElementSibling;
+    // Shows photo error.
     const showPhotoError = () => {
       if (!image.isConnected) return;
       placeholder.setAttribute("aria-label", "Submitted photo could not be loaded");
@@ -76,7 +79,9 @@
     if (!response.ok || data.ok !== true) throw new Error(data.error || "Could not update the field entry.");
     await loadServerEntries();
   };
+  // Handles current items.
   const currentItems = () => entries.filter(entry => entry.status === activeStatus && (!projectFilter.value || entry.project === projectFilter.value));
+  // Handles render.
   const render = () => {
     document.querySelectorAll(".review-tab").forEach(tab => {
       const selected = tab.dataset.status === activeStatus;

@@ -3,7 +3,7 @@ const PostgresSessionStore = require("./session-store");
 
 const SESSION_COOKIE_NAME = "connect.sid";
 const SESSION_MAX_AGE_MS = 8 * 60 * 60 * 1000;
-
+// Configures session.
 function configureSession(app, db) {
   const isProduction = process.env.NODE_ENV === "production";
   const secret = process.env.SESSION_SECRET || process.env.SECRET;

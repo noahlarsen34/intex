@@ -64,12 +64,12 @@ self.addEventListener("activate", event => {
     await self.clients.claim();
   })());
 });
-
+// Handles notify field clients.
 const notifyFieldClients = async message => {
   const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
   clients.forEach(client => client.postMessage(message));
 };
-
+// Submits queued draft.
 const submitQueuedDraft = async draft => {
   const submissionId = draft.submissionId || draft.id;
   const response = await fetch("/field/api/entries", {

@@ -55,7 +55,7 @@ async function preview(req, res, next) {
     const render = contentPreviewHandlers[key] || renderPublic(key === "navigation" ? "home" : key);
     return render(req, res, next);
 }
-
+// Handles GET /:pageKey/preview through this router.
 router.get("/:pageKey/preview", preview);
 
 router.post(["/", "/:pageKey"], (req, res, next) => {

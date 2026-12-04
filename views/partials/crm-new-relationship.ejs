@@ -33,18 +33,18 @@
             ['Support interests', 'support', supportTypes.map(type => [type, type, formValues.support.includes(type)])]
           ]) { %>
             <fieldset><legend><%= label %></legend>
-              <% for (const [value, option, checked] of options) { %><label class="crm-check"><input type="checkbox" name="<%= name %>" value="<%= value %>" <%= checked ? 'checked' : '' %>><%= option %></label><% } %>
+              <%# Render this block for each item selected by const [value, option, checked] of options. %><% for (const [value, option, checked] of options) { %><label class="crm-check"><input type="checkbox" name="<%= name %>" value="<%= value %>" <%= checked ? 'checked' : '' %>><%= option %></label><% } %>
             </fieldset>
           <% } %>
         </div>
         <label data-funding-field <%= formValues.support.includes('Funding') ? '' : 'hidden' %>>Giving range<select name="giving_range"><option value="">Unspecified</option>
-          <% for (const range of new Set([...givingRanges, formValues.giving_range].filter(Boolean))) { %><option <%= range === formValues.giving_range ? 'selected' : '' %>><%= range %></option><% } %>
+          <%# Render this block for each item selected by const range of new Set([...givingRanges, formValues.giving_range].filter(Boolean)). %><% for (const range of new Set([...givingRanges, formValues.giving_range].filter(Boolean))) { %><option <%= range === formValues.giving_range ? 'selected' : '' %>><%= range %></option><% } %>
         </select></label>
         <label data-university-field <%= formValues.type === 'University' ? '' : 'hidden' %>>University<input name="university_name" maxlength="150" value="<%= formValues.university_name %>"></label>
         <label data-university-field <%= formValues.type === 'University' ? '' : 'hidden' %>>University program<input name="university_program" maxlength="150" value="<%= formValues.university_program %>"></label>
         <label data-university-field <%= formValues.type === 'University' ? '' : 'hidden' %>>University project brief<select name="university_brief_id"><option value="">None selected</option>
-          <% if (formValues.university_brief_id && !universityBriefs.some(b => b.id === formValues.university_brief_id)) { %><option selected><%= formValues.university_brief_id %></option><% } %>
-          <% for (const brief of universityBriefs) { %><option value="<%= brief.id %>" <%= brief.id === formValues.university_brief_id ? 'selected' : '' %>><%= brief.id %> · <%= brief.title %></option><% } %>
+          <%# Show this block when formValues.university_brief_id && !universityBriefs.some(b => b.id === formValues.university_brief_id). %><% if (formValues.university_brief_id && !universityBriefs.some(b => b.id === formValues.university_brief_id)) { %><option selected><%= formValues.university_brief_id %></option><% } %>
+          <%# Render this block for each item selected by const brief of universityBriefs. %><% for (const brief of universityBriefs) { %><option value="<%= brief.id %>" <%= brief.id === formValues.university_brief_id ? 'selected' : '' %>><%= brief.id %> · <%= brief.title %></option><% } %>
         </select></label>
         <% if (editing) { %>
           <label>Triage review status<select name="triage_review_status">

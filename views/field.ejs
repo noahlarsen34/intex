@@ -42,9 +42,9 @@
         <h2 id="drafts-heading">Not sent yet</h2>
         <span data-field-draft-count><%= drafts.length %></span>
       </div>
-      <% if (drafts.length) { %>
+      <%# Show this block when drafts.length. %><% if (drafts.length) { %>
         <div class="draft-list" data-field-draft-list>
-          <% drafts.forEach(({ project, report }) => { %>
+          <%# Render this block for each item in drafts. %><% drafts.forEach(({ project, report }) => { %>
             <a class="draft-row" href="/field/new-entry?sample=construction-progress">
               <span class="draft-icon <%= project.color %>-icon" aria-hidden="true"><%= project.icon %></span>
               <span class="draft-copy"><strong><%= project.name %></strong><small><%= report.title %> · draft</small></span>
@@ -61,7 +61,7 @@
       <div class="field-section-heading">
         <h2 id="projects-heading">Projects</h2>
       </div>
-      <% if (projects.length) { %>
+      <%# Show this block when projects.length. %><% if (projects.length) { %>
         <%- include('field/project-list', { projects: projects.slice(0, 4) }) %>
         <a class="field-see-all" href="/field/projects">See all projects</a>
       <% } else { %>

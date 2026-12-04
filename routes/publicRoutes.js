@@ -31,7 +31,7 @@ router.get("/field-media/:mediaId", async (req, res) => {
     res.sendStatus(503);
   }
 });
-
+// Handles GET /project-photo/:photoId through this router.
 router.get("/project-photo/:photoId", async (req, res) => {
   const db = req.app.locals.db;
   const photoId = /^\d{1,10}$/.test(req.params.photoId) ? Number(req.params.photoId) : 0;
@@ -100,7 +100,30 @@ router.get("/impact/projects/:id", async (req, res, next) => {
   }
 });
 
-router.get("/", renderPublic("home"));
+async function getPublicProjectGalleryImages(db) {
+  const [projectPhotos, fieldPhotos] = await Promise.all([
+    db("project_photos as pp").join("projects_businesses as p", "p.project_id", "pp.project_id")
+      .where("p.project_is_published", true).whereNotNull("pp.storage_key")
+      .select(db.raw("'/project-photo/' || pp.photo_id as file_url"), db.raw("'/impact/projects/' || p.project_id as project_url"), "pp.caption", "pp.uploaded_at", "p.project_name")
+      .orderBy("pp.uploaded_at", "desc").limit(30),
+    db("media_consent as m").join("field_entries as e", "e.entry_id", "m.entry_id")
+      .join("projects_businesses as p", "p.project_id", "e.project_id")
+      .where({ "p.project_is_published": true, "e.review_status": "approved", "m.consent_given": true, "m.consent_scope": publicConsentScope })
+      .whereNull("m.withdrawn_at").where(q => q.whereNotNull("m.storage_key").orWhere("m.file_url", "like", "data:image/%"))
+      .select(db.raw("'/field-media/' || m.media_id as file_url"), db.raw("'/impact/projects/' || p.project_id as project_url"), "m.caption", "e.entry_date as uploaded_at", "p.project_name")
+      .orderBy("e.entry_date", "desc").orderBy("m.media_num").limit(30)
+  ]);
+  return [...projectPhotos, ...fieldPhotos]
+    .sort((a, b) => new Date(b.uploaded_at || 0) - new Date(a.uploaded_at || 0))
+    .slice(0, 40);
+}
+
+router.get("/", async (req, res, next) => {
+  try {
+    const galleryImages = req.app.locals.db ? await getPublicProjectGalleryImages(req.app.locals.db) : [];
+    return renderPublic("home", { galleryImages })(req, res, next);
+  } catch (error) { return next(error); }
+});
 router.get("/about", renderPublic("about"));
 router.get("/our-work", workPage);
 async function workPage(req, res, next) {
@@ -159,11 +182,36 @@ async function businessesPage(req, res, next) {
     return renderPublic("businesses-index", { businesses })(req, res, next);
   } catch (error) { return next(error); }
 }
-router.get("/our-businesses/:slug", (req, res) => {
+router.get("/our-businesses/:slug", async (req, res, next) => {
   const business = businessProfiles[req.params.slug];
   if (!business) return res.status(404).render("public/not-found", { title: "Business not found" });
-  return renderPublic("business-detail", { title: business.name, business })(req, res);
+  try {
+    const db = req.app.locals.db;
+    const projects = await db("projects_businesses as p")
+      .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
+      .where("pil.pillar_name", "Job Creation")
+      .andWhere("p.project_is_published", true)
+      .select("p.project_id", "p.project_name", "p.project_public_description");
+    const matchesBusiness = project => {
+      const text = `${project.project_name} ${project.project_public_description || ""}`.toLocaleLowerCase();
+      if (req.params.slug === "cafe-and-shave-ice") return /cafe|caf[eÃ©]|shave ice/.test(text);
+      if (req.params.slug === "farming-and-gardens") return /farm|garden|poultry|coconut oil/.test(text);
+      if (req.params.slug === "her-project") return /her project|menstrual|reusable pad/.test(text);
+      return false;
+    };
+    const projectIds = projects.filter(matchesBusiness).map(project => project.project_id);
+    const images = projectIds.length ? await Promise.all([
+      db("project_photos").whereIn("project_id", projectIds).whereNotNull("storage_key")
+        .select(db.raw("'/project-photo/' || photo_id as file_url"), "caption", "uploaded_at"),
+      db("media_consent as m").join("field_entries as e", "e.entry_id", "m.entry_id")
+        .whereIn("e.project_id", projectIds).where({ "e.review_status": "approved", "m.consent_given": true, "m.consent_scope": publicConsentScope })
+        .whereNull("m.withdrawn_at").where(q => q.whereNotNull("m.storage_key").orWhere("m.file_url", "like", "data:image/%"))
+        .select(db.raw("'/field-media/' || m.media_id as file_url"), "m.caption", "e.entry_date as uploaded_at")
+    ]).then(groups => groups.flat().sort((a, b) => new Date(b.uploaded_at || 0) - new Date(a.uploaded_at || 0))) : [];
+    return renderPublic("business-detail", { title: business.name, business: { ...business, images } })(req, res, next);
+  } catch (error) { return next(error); }
 });
+// Returns public impact projects.
 async function getPublicImpactProjects(db) {
   const result = await db.raw(`
     SELECT
@@ -252,7 +300,7 @@ async function getPublicImpactProjects(db) {
   };
   });
 }
-
+// Returns published project sites.
 async function getPublishedProjectSites(db) {
   const result = await db("project_sites as s")
     .join("projects_businesses as p", "p.project_id", "s.project_id")
@@ -367,7 +415,9 @@ router.post("/accountability/document-requests", async (req, res, next) => {
     return res.redirect(303, "/accountability?request=submitted#impact-request");
   } catch (error) { return next(error); }
 });
+// Handles GET /impact through this router.
 router.get("/impact", (_req, res) => res.redirect(301, "/accountability"));
+// Handles GET /get-involved through this router.
 router.get("/get-involved", (req, res) => {
   const requestedType = String(req.query.type || "").toLowerCase();
   const selectedType = inquiryTypes.includes(requestedType) ? requestedType : "";
@@ -390,7 +440,9 @@ const projectBriefs = [
 const universityLandingLocals = {
   pillars: ["Education", "Basic Human Needs", "Job Creation"], projectBriefs
 };
+// Handles GET /university-projects through this router.
 router.get("/university-projects", renderPublic("universities", universityLandingLocals));
+// Handles GET /contact through this router.
 router.get("/contact", (req, res) => {
   const query = new URLSearchParams(req.query);
   if (!query.has("source_page")) query.set("source_page", "/get-involved");
@@ -399,7 +451,7 @@ router.get("/contact", (req, res) => {
 const { sendCrmEmail } = require("./crmEmail");
 const inquiryAttempts = new Map();
 const inquiryWindowMs = 15 * 60 * 1000;
-
+// Handles allow inquiry.
 function allowInquiry(key, limit) {
   const now = Date.now();
   if (inquiryAttempts.size >= 5000) {
@@ -413,7 +465,7 @@ function allowInquiry(key, limit) {
   }
   return ++entry.count <= limit;
 }
-
+// Returns approved triage corrections.
 async function getApprovedTriageCorrections(db) {
   const result = await db.raw(`
     WITH latest AS (
@@ -435,7 +487,7 @@ async function getApprovedTriageCorrections(db) {
   `);
   return result.rows;
 }
-
+// Handles POST /contact through this router.
 router.post("/contact", async (req, res) => {
   const inquiryTypes = {
     donor: "Donor", funder: "Funder", university: "University", business: "Business",
@@ -448,7 +500,9 @@ router.post("/contact", async (req, res) => {
     funding: "Funding", "student-projects": "Student projects", mentoring: "Mentoring",
     expertise: "Expertise", "in-kind": "In-kind"
   };
+  // Handles text.
   const text = (value, maxLength) => typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+  // Handles list.
   const list = value => (Array.isArray(value) ? value : [value])
     .filter(item => typeof item === "string").map(item => item.trim());
   const body = req.body || {};
@@ -495,6 +549,7 @@ router.post("/contact", async (req, res) => {
               : typeKey === "university" && requestedBriefId && !selectedBrief ? "Choose an open project brief." : "";
   const sourcePages = ["/", "/get-involved", "/accountability", "/impact-map", "/projects-map", "/our-work", "/university-projects", "/our-businesses", "/about"];
   const sourcePage = sourcePages.includes(text(body.source_page, 255)) ? text(body.source_page, 255) : "/contact";
+  // Renders error.
   const renderError = (status, message) => {
     res.status(status);
     return renderPublic("contact", {
@@ -504,6 +559,7 @@ router.post("/contact", async (req, res) => {
   };
 
   if (body.website_url) return res.redirect(303, "/contact?submitted=1");
+  // Handles too many.
   const tooMany = () => {
     res.set("Retry-After", String(inquiryWindowMs / 1000));
     return renderError(429, "Too many submissions. Please try again in 15 minutes.");
@@ -608,6 +664,7 @@ router.post("/contact", async (req, res) => {
     return renderError(503, "We couldn’t save your inquiry just now. Please try again later.");
   }
 });
+// Handles GET /privacy through this router.
 router.get("/privacy", renderPublic("privacy"));
 
 module.exports = router;

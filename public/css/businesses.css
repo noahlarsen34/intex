@@ -60,6 +60,8 @@
 .business-gallery-heading{max-width:650px;margin-bottom:1.5rem}.business-gallery-heading>p{color:var(--muted);line-height:1.6}
 .business-gallery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem}
 .business-gallery-slot{position:relative;display:flex;min-height:190px;align-items:end;padding:1rem;overflow:hidden;background:#e6e8df;color:#6e7b71}
+.business-gallery-slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.business-gallery-slot figcaption{position:relative;z-index:1;padding:.45rem .6rem;border-radius:.35rem;background:rgba(255,255,255,.9);color:var(--charcoal);font-size:.75rem}
 .business-gallery-slot:nth-child(2){background:#e8e2d2}.business-gallery-slot:nth-child(3){background:#dce6e5}
 .business-gallery-slot span{position:relative;z-index:1;font-size:.7rem;font-weight:850;letter-spacing:.1em;text-transform:uppercase}
 @media(max-width:760px){.businesses-hero,.business-detail-hero{grid-template-columns:1fr}.business-list-heading{display:block}.business-list-heading>p{margin-top:1rem}.business-collaboration-section,.business-detail-content{grid-template-columns:1fr}}

@@ -2,6 +2,7 @@
   const STORAGE_KEY = "srca-field-report-drafts-v1";
   const MEDIA_DB = "srca-field-entry-media-v1";
   const storage = window.fieldEntryStore;
+  // Loads saved field drafts from browser storage and ignores malformed data.
   const readDrafts = () => {
     try {
       const drafts = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
@@ -10,7 +11,7 @@
       return [];
     }
   };
-
+  // Schedules the service worker to upload ready field drafts.
   const requestBackgroundSync = async () => {
     if (!("serviceWorker" in navigator) || !storage?.getUploadableDrafts) return false;
     try {
@@ -22,6 +23,7 @@
       return false;
     }
   };
+  // Migrates drafts into the current store and refreshes the legacy browser copy.
   const refreshDraftMirror = async () => {
     if (!storage) return false;
     const drafts = await storage.migrateLegacyDrafts(readDrafts());
@@ -40,6 +42,7 @@
     console.error("Field draft storage initialization failed:", error);
     return false;
   });
+  // Writes drafts.
   const writeDrafts = async (drafts, { schedule = true } = {}) => {
     await ready;
     drafts.forEach(ensureSubmissionId);
@@ -48,6 +51,7 @@
     window.dispatchEvent(new Event("field-drafts-changed"));
     if (schedule) await requestBackgroundSync();
   };
+  // Creates a UUID for a new field entry.
   const makeId = () => {
     if (window.crypto?.randomUUID) return window.crypto.randomUUID();
     const bytes = new Uint8Array(16);
@@ -58,12 +62,15 @@
     const hex = [...bytes].map(byte => byte.toString(16).padStart(2, "0")).join("");
     return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
   };
+  // Checks whether a value uses the expected UUID format.
   const isUuid = value => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value || "");
+  // Adds a stable UUID to a draft so it can be synced safely.
   const ensureSubmissionId = draft => {
     if (isUuid(draft.submissionId)) return draft.submissionId;
     draft.submissionId = isUuid(draft.id) ? draft.id : makeId();
     return draft.submissionId;
   };
+  // Opens the IndexedDB stores used for offline field drafts and photos.
   const openMediaDb = () => new Promise((resolve, reject) => {
     if (!window.indexedDB) {
       reject(new Error("Photo storage is not available in this browser."));
@@ -78,6 +85,7 @@
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error("Could not open photo storage."));
   });
+  // Stores a photo blob in IndexedDB under its field-entry ID.
   const savePhoto = async (id, file) => {
     const db = await openMediaDb();
     await new Promise((resolve, reject) => {
@@ -89,6 +97,7 @@
     });
     db.close();
   };
+  // Loads a saved photo blob from IndexedDB.
   const getPhoto = async (id) => {
     const db = await openMediaDb();
     const result = await new Promise((resolve, reject) => {
@@ -100,6 +109,7 @@
     db.close();
     return result;
   };
+  // Deletes a saved photo blob from IndexedDB.
   const removePhoto = async (id) => {
     const db = await openMediaDb();
     await new Promise((resolve, reject) => {
@@ -111,16 +121,19 @@
     });
     db.close();
   };
+  // Maps an entry type to its field-app label.
   const entryTypeName = (type) => ({
     visit: "Project visit",
     "people served": "People served",
     "business metrics": "Business update",
     story: "Community story"
   }[type] || "New entry");
+  // Checks draft fields and reports whether the entry is ready to submit.
   const assessDraft = (draft = {}) => {
     const missing = [];
     if (!String(draft.project || "").trim()) missing.push("Project");
     if (!["visit", "people served", "business metrics", "story"].includes(draft.entryType)) missing.push("Entry type");
+    // Checks that a date string represents a real calendar date.
     const validDate = value => {
       const date = String(value || "");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
@@ -128,7 +141,7 @@
       return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
     };
     if (!validDate(draft.entryDate)) missing.push("Date of activity");
-
+    // Checks that a value is a non-negative number and, when requested, an integer.
     const validNumber = (value, integer = false) => String(value ?? "").trim() !== ""
       && Number.isFinite(Number(value)) && Number(value) >= 0 && (!integer || Number.isInteger(Number(value)));
     if (draft.entryType === "people served" && !validNumber(draft.peopleServed, true)) missing.push("People served");
@@ -151,11 +164,13 @@
     }
     return { complete: missing.length === 0, missing };
   };
+  // Checks whether a saved draft has a recoverable photo.
   const resolvePhotoState = async draft => {
     if (typeof draft.hasPhoto === "boolean") return draft.hasPhoto;
     try { return Boolean(await getPhoto(draft.id)); }
     catch (_error) { return true; }
   };
+  // Returns drafts that have enough data and media to upload.
   const getUploadableDrafts = async () => {
     await ready;
     return storage.getUploadableDrafts();
@@ -261,7 +276,7 @@
       const draftCount = document.querySelector("[data-draft-entry-count]");
       if (draftCount) draftCount.textContent = String(cards.length);
     }
-
+    // Disables new offline entries when the device reaches its local queue limit.
     const updateOfflineEntryLimit = () => {
       const offline = !navigator.onLine;
       [draftEntriesList, allEntriesList].filter(Boolean).forEach(list => {

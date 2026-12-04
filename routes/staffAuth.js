@@ -5,10 +5,11 @@ const workspaces = new Map([
     ["Admin", "/admin"], ["Editor", "/admin"], ["Viewer", "/admin"],
     ["Field Worker", "/field"]
 ]);
+// Checks whether both workspaces.
 const hasBothWorkspaces = user => user.role_name === "Admin" && user.additional_field_access;
 
 const LOGIN_WINDOW_MS = 10 * 60 * 1000;
-
+// Reads config.
 function readConfig() {
     const poolId = process.env.COGNITO_USER_POOL_ID;
     const clientId = process.env.COGNITO_CLIENT_ID;
@@ -36,24 +37,27 @@ function readConfig() {
     }
     return { poolId, clientId, clientSecret, origin: origin.origin, redirectUri, logoutUri };
 }
-
+// Handles session action.
 function sessionAction(session, action) {
     return new Promise((resolve, reject) => session[action](error => error ? reject(error) : resolve()));
 }
-
+// Configures staff auth.
 function configureStaffAuth(app, db, cookieName) {
     const config = readConfig();
     const verifier = config && CognitoJwtVerifier.create({
         userPoolId: config.poolId, clientId: config.clientId, tokenUse: "id"
     });
+    // Handles active staff.
     const activeStaff = () => db("users").join("roles", "users.role_id", "roles.role_id")
         .where("users.is_active", true).first("users.user_id", "users.first_name", "users.last_name", "users.email", "roles.role_name", "users.additional_field_access");
+    // Renders login.
     const renderLogin = (res, status = 200, error = null) =>
         res.status(status).render("admin/login", { enabled: Boolean(config), error });
+    // Clears cookie.
     const clearCookie = res => res.clearCookie(cookieName, {
         httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/"
     });
-
+    // Checks the active staff account and attaches it to the request.
     async function requireStaff(req, res, next) {
         const staff = req.session.staff;
         if (!config || !staff?.cognitoSub) return res.redirect(303, "/login");
@@ -75,9 +79,11 @@ function configureStaffAuth(app, db, cookieName) {
         res.set({ "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
         next();
     });
+    // Handles GET /login through this router.
     app.get("/login", (_req, res) => renderLogin(res));
+    // Handles GET /admin/login through this router.
     app.get("/admin/login", (_req, res) => res.redirect("/login"));
-
+    // Handles GET /auth/start through this router.
     app.get("/auth/start", async (req, res) => {
         if (!config) return renderLogin(res, 503);
         const [state, nonce, codeVerifier] = Array.from({ length: 3 }, () => randomBytes(32).toString("base64url"));
@@ -91,7 +97,7 @@ function configureStaffAuth(app, db, cookieName) {
         }).toString();
         res.redirect(url.href);
     });
-
+    // Handles GET /auth/callback through this router.
     app.get("/auth/callback", async (req, res) => {
         if (!config) return renderLogin(res, 503);
         const login = req.session.cognitoLogin;
@@ -141,7 +147,7 @@ function configureStaffAuth(app, db, cookieName) {
         await sessionAction(req.session, "save");
         res.redirect(303, hasBothWorkspaces(user) ? "/auth/workspace" : workspace);
     });
-
+    // Handles POST /logout through this router.
     app.post("/logout", async (req, res) => {
         await sessionAction(req.session, "destroy");
         clearCookie(res);
@@ -150,7 +156,7 @@ function configureStaffAuth(app, db, cookieName) {
         url.search = new URLSearchParams({ client_id: config.clientId, logout_uri: config.logoutUri }).toString();
         res.redirect(303, url.href);
     });
-
+    // Handles GET /auth/retry through this router.
     app.get("/auth/retry", async (req, res) => {
         await sessionAction(req.session, "destroy");
         clearCookie(res);
@@ -159,7 +165,7 @@ function configureStaffAuth(app, db, cookieName) {
         url.search = new URLSearchParams({ client_id: config.clientId, logout_uri: config.logoutUri }).toString();
         res.redirect(303, url.href);
     });
-
+    // Handles GET /auth/workspace through this router.
     app.get("/auth/workspace", requireStaff, (req, res) => {
         if (!res.locals.dualWorkspace) return res.redirect(303, workspaces.get(req.staffAccount.role_name));
         res.render("admin/login", { chooseWorkspace: true, enabled: true, error: null });

@@ -1,5 +1,6 @@
 (() => {
   if (!("serviceWorker" in navigator)) return;
+  // Updates worker.
   const updateWorker = registration => registration?.update().catch(() => {});
   navigator.serviceWorker.register("/sw.js", { scope: "/field/", updateViaCache: "none" })
     .then(registration => {

@@ -13,20 +13,20 @@
       <h1><%= content.heading %></h1>
       <p class="work-lead"><%= content.intro %></p>
       <nav class="work-jump" aria-label="Jump to a focus area">
-        <% for (const section of workSections) { %>
+        <%# Render this block for each item selected by const section of workSections. %><% for (const section of workSections) { %>
           <a href="#<%= section.id %>"><%= section.heading %></a>
         <% } %>
       </nav>
     </div>
   </header>
   <div class="work-wrap">
-    <% for (const section of workSections) { %>
+    <%# Render this block for each item selected by const section of workSections. %><% for (const section of workSections) { %>
       <section class="work-pillar" id="<%= section.id %>" aria-labelledby="<%= section.id %>-heading" tabindex="-1">
         <div class="work-pillar-copy">
           <h2 id="<%= section.id %>-heading"><%= section.heading %></h2>
           <p class="work-lead"><%= section.intro %></p>
           <p><%= section.detail %></p>
-          <% if (section.id === 'job-creation') { %>
+          <%# Show this block when section.id === 'job-creation'. %><% if (section.id === 'job-creation') { %>
             <a class="work-text-link" href="/our-businesses"><%= content.businessesLink %></a>
           <% } %>
         </div>

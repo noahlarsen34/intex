@@ -45,7 +45,7 @@ const fields = {
     janisBiography: ["Janis biography", "Janis has founded and supported charitable work, including Bridle Up Hope Mapleton, an equine-assisted nonprofit that combines connection with horses and personal development principles for girls and women.", 1500],
     foundersSummary: ["Founders summary", "Together, the Lindleys bring charitable support and a long-term commitment to dignity and self-reliance for families in the Solomon Islands.", 1500]
 };
-
+// Handles define page.
 function definePage(title, url, view, fields) {
     const defaults = Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, value[1]]));
     return { title, url, view, fields, defaults };
@@ -92,7 +92,7 @@ const pages = {
         humanitarianAid: ["Humanitarian aid","Humanitarian aid",160],
         extendingAssistanceInPartnershipWith: ["Humanitarian aid description", "extending assistance in partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors.", 1500, ", extending assistance in partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors."],
         mission: ["Mission", "Our mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.", 1500],
-        faithValue: ["Values tab: Faith in Action", "Every effort is rooted in gospel-centred service.", 500],
+        faithValue: ["Values tab: Faith in Action", "Every effort is rooted in gospel-centered service.", 500, "Every effort is rooted in gospel-centred service."],
         compassionValue: ["Values tab: Compassion", "We listen with empathy and act with respect.", 500],
         integrityValue: ["Values tab: Integrity", "Honesty and accountability guide all decisions.", 500],
         selfRelianceValue: ["Values tab: Self-Reliance", "We build capacity for families to sustain their own progress.", 500],
@@ -287,7 +287,7 @@ const pages = {
         universityProjects: ["University Projects","University Projects",160],
         openProblemBriefsForUniversity: ["Briefs heading", "Open problem briefs", 160, "[Open problem briefs for university student teams.]"],
         applyOrAskAboutA: ["Brief application link", "Apply for This Brief", 160, "Apply or ask about a project"],
-        stepsHeading: ["Steps heading", "From brief to accountable impact", 160],
+        stepsHeading: ["Steps heading", "How to join us", 160, "From brief to accountable impact"],
         collaborationHeading: ["Collaboration heading", "Discussing a collaboration", 160],
         partnershipHeading: ["Partnership heading", "Propose a university partnership", 160]
     }),
@@ -343,8 +343,9 @@ const pages = {
         galleryHeading: ["Gallery heading", "The work as it develops", 160]
     }),
 };
-
+// Handles versions.
 const versions = (db, key) => db("about_content_versions").where("page_key", key);
+// Handles latest.
 const latest = (db, key) => versions(db, key).orderBy("version_id", "desc").first();
 const pillars = ["education", "basic-human-needs", "job-creation"];
 const inquiryTypes = ["donor", "funder", "university", "business", "volunteer", "other"];
@@ -391,7 +392,7 @@ async function publishedContent(db, key) {
             field, typeof value === "string" ? value.replaceAll("SRCA", "SR&C") : value
         ]));
 }
-
+// Renders public.
 function renderPublic(key, locals = {}) {
     return async (req, res) => {
         const db = req.app.locals.db;

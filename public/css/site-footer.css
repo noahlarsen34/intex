@@ -40,6 +40,7 @@ body.public-page>.site-footer .site-footer-grid{display:grid}
 .site-footer-accountability-copy>p:not(.eyebrow){max-width:38rem;margin:1rem 0 0;color:var(--muted);font-size:1.05rem;line-height:1.7}
 .site-footer-accountability-copy .arrow-link{display:inline-flex;margin-top:1.25rem;color:var(--blue);font-weight:700}
 .site-footer-fund-list{display:grid;gap:1.25rem}
+.site-footer-metrics-note{margin:-.35rem 0 0;color:var(--muted);font-size:.72rem;text-align:right}
 .site-footer-fund-label{display:flex;justify-content:space-between;gap:1rem;font-weight:700}
 .site-footer-bar{height:.75rem;margin-top:.55rem;overflow:hidden;border-radius:999px;background:#e7e4da}
 .site-footer-bar span{display:block;height:100%;border-radius:inherit}
