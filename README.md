@@ -173,19 +173,21 @@ Run each SQL file in pgAdmin Query Tool or with `psql` against the local `intex`
 9. `database/sql/migrations/005_project_sites.sql`
 10. `database/sql/migrations/006_project_hubs.sql`
 11. `database/sql/migrations/007_project_office_assignments.sql`
-12. `database/sql/add-accountability-document-requests.sql`
-13. `database/sql/add-about-content.sql`
-14. `database/sql/extend-page-content.sql`
-15. `database/sql/add-cognito-staff-identity.sql`
-16. `database/sql/add-field-worker.sql`
-17. `database/sql/add-field-review-workflow.sql`
-18. `database/sql/add-field-photo-deletion.sql`
-19. `database/sql/add-public-impact-map.sql`
-20. `database/sql/add-staff-field-access.sql`
-21. `database/sql/migrations/003_university_name.sql`
-22. `database/sql/add-university-application-tracking.sql`
-23. `database/sql/add-crm-email-history.sql`
-24. `database/sql/add-admin-operational-settings.sql`
+12. `database/sql/migrations/007_field_gps_capture.sql`
+13. `database/sql/add-accountability-document-requests.sql`
+14. `database/sql/add-about-content.sql`
+15. `database/sql/extend-page-content.sql`
+16. `database/sql/add-cognito-staff-identity.sql`
+17. `database/sql/add-field-worker.sql`
+18. `database/sql/add-field-review-workflow.sql`
+19. `database/sql/add-field-photo-deletion.sql`
+20. `database/sql/add-public-impact-map.sql`
+21. `database/sql/add-staff-field-access.sql`
+22. `database/sql/migrations/003_university_name.sql`
+23. `database/sql/add-university-application-tracking.sql`
+24. `database/sql/migrations/008_inquiry_contact_details.sql`
+25. `database/sql/add-crm-email-history.sql`
+26. `database/sql/add-admin-operational-settings.sql`
 
 `setup.sql` creates the base tables. The later scripts add or update features. For an existing database, **do not rerun `setup.sql`**. Review `database/sql/upgrade-existing-database.sql` and apply only the scripts that database still needs. Back up a shared or production database before changing its schema, and have its database administrator apply migrations.
 

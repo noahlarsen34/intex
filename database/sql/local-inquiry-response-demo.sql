@@ -27,7 +27,7 @@ INSERT INTO inquiries (
 )
 SELECT contact_id, 'Donor', '$500–$1,000',
     'DEMO ONLY: Our community giving group is interested in learning how we could support SR&C’s education and basic needs work. Could you share more about current priorities and ways a small group of local donors might get involved? We would also be interested in arranging a short introductory conversation.',
-    '/local-demo', 'New', 'Education', 'Medium', FALSE,
+    '/local-demo', 'Pending', 'Education', 'Medium', FALSE,
     'unavailable', 'approved'
 FROM demo_contact
 WHERE NOT EXISTS (

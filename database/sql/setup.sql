@@ -76,8 +76,8 @@ CREATE TABLE inquiries (
     message TEXT NOT NULL,
     source_page VARCHAR(255),
     consent_to_contact BOOLEAN NOT NULL DEFAULT TRUE CHECK (consent_to_contact = TRUE),
-    inquiry_status VARCHAR(30) NOT NULL DEFAULT 'New' CHECK (
-        inquiry_status IN ('New', 'Contacted', 'In conversation', 'Partner/Donor', 'Closed')
+    inquiry_status VARCHAR(30) NOT NULL DEFAULT 'Pending' CHECK (
+        inquiry_status IN ('Pending', 'Contacted', 'In conversation', 'Partner/Donor', 'Closed')
     ),
     submitted_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

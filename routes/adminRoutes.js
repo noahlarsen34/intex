@@ -447,7 +447,7 @@ router.get("/inquiries", async (req, res) => {
     const q = db("inquiries as i").join("contacts as c", "c.contact_id", "i.contact_id").leftJoin("users as u", "u.user_id", "i.assigned_owner_id")
       .select("i.inquiry_id", "i.inquiry_type", "i.inquiry_status", "i.message", "i.submitted_at", "c.contact_first", "c.contact_last", "c.contact_email", "c.organization", "c.country_state", db.raw("concat_ws(' ', u.first_name, u.last_name) as assigned_name")).orderBy("i.submitted_at", "desc");
     if (["Donor", "Funder", "University", "Business", "Volunteer/Mentor", "Other"].includes(filters.type)) q.where("i.inquiry_type", filters.type);
-    if (["New", "Contacted", "In conversation", "Partner/Donor", "Closed"].includes(filters.status)) q.where("i.inquiry_status", filters.status);
+    if (["Pending", "Contacted", "In conversation", "Partner/Donor", "Closed"].includes(filters.status)) q.where("i.inquiry_status", filters.status);
     if (filters.assigned === "unassigned") q.whereNull("i.assigned_owner_id"); else if (/^\d+$/.test(filters.assigned)) q.where("i.assigned_owner_id", Number(filters.assigned));
     if (["Education", "Basic Human Needs", "Job Creation"].includes(filters.pillar)) {
       q.whereExists(function () {
@@ -463,7 +463,7 @@ router.get("/inquiries", async (req, res) => {
       for (let day = new Date(submitted); day < new Date(); day.setDate(day.getDate() + 1)) {
         if (day.getDay() !== 0 && day.getDay() !== 6) businessDays++;
       }
-      row.overdue = row.inquiry_status === "New" && businessDays >= 5;
+      row.overdue = row.inquiry_status === "Pending" && businessDays >= 5;
     }
   } catch (error) { console.error("Inquiry list unavailable:", error.code || error.name); }
   res.render("admin/inquiries", { title: "Inquiry Requests", filters, rows, owners });

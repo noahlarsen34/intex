@@ -116,7 +116,7 @@ app.get("/admin", async (req, res) => {
   }
   try {
     const inquiryCount = await db("inquiries")
-      .where({ inquiry_status: "New" })
+      .where({ inquiry_status: "Pending" })
       .whereNull("assigned_owner_id")
       .count({ count: "inquiry_id" })
       .first();

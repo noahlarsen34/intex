@@ -8,7 +8,7 @@ const { loadOperationalSettings, renderEmailTemplate, appendSignature } = requir
 
 const types = ["Donor", "Funder", "University", "Business", "Volunteer/Mentor", "Other"];
 const inquiryTypes = ["Donor", "Funder", "University", "Business", "Volunteer/Mentor", "Other"];
-const statuses = ["New", "Contacted", "In conversation", "Partner/Donor", "Closed"];
+const statuses = ["Pending", "Contacted", "In conversation", "Partner/Donor", "Closed"];
 const supportTypes = ["Funding", "Student projects", "Mentoring", "Expertise", "In-kind"];
 const triagePillars = ["Education", "Basic Human Needs", "Job Creation"];
 const triageValues = ["Low", "Medium", "High", "Very high", "Unsure"];
@@ -95,7 +95,7 @@ if (universityBriefs.some(brief => brief.id === filters.brief)) {
     overdue: isResponseOverdue(row, operationalSettings.crmResponseSlaDays, today),
     followUpDue: row.inquiry_status !== "Closed" && row.follow_up_date && row.follow_up_date <= today
   }));
-  if (filters.needs === "attention") rows = rows.filter(row => row.overdue || row.followUpDue || !row.assigned_owner_id && row.inquiry_status === "New");
+  if (filters.needs === "attention") rows = rows.filter(row => row.overdue || row.followUpDue || !row.assigned_owner_id && row.inquiry_status === "Pending");
   rows.sort((a, b) => Number(b.overdue) - Number(a.overdue));
   if (exportCsv) {
     const cell = value => {
@@ -164,7 +164,7 @@ async function detail(req, res, error, emailValues = {}, submittedValues = {}) {
     org_role: submittedValues.org_role ?? row?.org_role ?? "",
     location: submittedValues.location ?? row?.country_state ?? "",
     type: submittedValues.type ?? row?.inquiry_type ?? "Other",
-    status: submittedValues.status ?? row?.inquiry_status ?? "New",
+    status: submittedValues.status ?? row?.inquiry_status ?? "Pending",
     owner: submittedValues.owner ?? row?.assigned_owner_id ?? "",
     follow_up_on: submittedValues.follow_up_on ?? row?.follow_up_date ?? "",
     triage_pillar: submittedValues.triage_pillar ?? row?.triage_pillar ?? "Education",
@@ -244,7 +244,7 @@ router.post("/:id/email", async (req, res) => {
   if (!row) return res.sendStatus(404);
   const operationalSettings = await loadOperationalSettings(req.app.locals.db);
   const signedMessage = appendSignature(message, operationalSettings.crmEmailSignature);
-  const sent = await sendCrmEmail(row.contact_email, subject, signedMessage);
+  let sent = await sendCrmEmail(row.contact_email, subject, signedMessage);
   if (!sent) {
     return emailComposer(req, res, "The email could not be sent. Check the SR&C email configuration and try again.", 502, { subject, message });
   }
