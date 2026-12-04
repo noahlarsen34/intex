@@ -92,7 +92,8 @@ router.post(["/", "/:pageKey"], (req, res, next) => {
     }
 
     const saved = await req.app.locals.db.transaction(async trx => {
-        await trx.raw("LOCK TABLE about_content_versions IN SHARE ROW EXCLUSIVE MODE");
+        // Serialize edits to this page without requiring privileges beyond SELECT and INSERT.
+        await trx.raw("SELECT pg_advisory_xact_lock(hashtext('about_content_versions'), hashtext(?))", [key]);
         const current = await latest(trx, key);
         if (version !== String(current?.version_id ?? 0)) return false;
         let value = { ...current?.content, ...content, layoutVersion: 2 };
