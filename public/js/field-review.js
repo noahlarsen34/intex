@@ -72,9 +72,9 @@
       tab.classList.toggle("active", selected); tab.setAttribute("aria-pressed", String(selected));
       tab.querySelector("[data-count]").textContent = entries.filter(entry => entry.status === tab.dataset.status).length;
     });
-    const pendingCount = entries.filter(entry => entry.status === "pending").length;
-    document.querySelector("#queue-count").innerHTML = `<strong>${pendingCount}</strong> items to review`;
     const visible = currentItems();
+    const queueLabel = { pending: "items to review", approved: "approved", followup: "need follow-up" }[activeStatus];
+    document.querySelector("#queue-count").innerHTML = `<strong>${visible.length}</strong> ${queueLabel}`;
     if (!visible.some(entry => entry.id === selectedId)) selectedId = visible[0]?.id;
     list.innerHTML = visible.length ? visible.map(entry => `
       <article class="submission-card ${entry.id === selectedId ? "selected" : ""}" id="submission-${esc(entry.id)}">
