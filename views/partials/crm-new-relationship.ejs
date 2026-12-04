@@ -1,6 +1,6 @@
   <section class="crm-panel">
-    <h2>Contact and relationship</h2>
-    <form data-new-relationship method="post" action="<%= base %>/new">
+    <h2><%= editing ? 'Inquiry details' : 'Contact and relationship' %></h2>
+    <form data-new-relationship method="post" action="<%= editing ? base + '/' + row.inquiry_id + '/edit' : base + '/new' %>">
       <input type="hidden" name="token" value="<%= token %>">
       <fieldset class="crm-grid" <%= canEdit ? '' : 'disabled' %>>
         <legend>Details</legend>
@@ -12,18 +12,21 @@
         ]) { %>
           <label><%= label %><input name="<%= name %>" type="<%= name === 'email' ? 'email' : name === 'phone' ? 'tel' : 'text' %>" maxlength="<%= max %>" value="<%= formValues[name] %>" <%= required ? 'required' : '' %>></label>
         <% } %>
-        <label>Type<select name="type"><%# Render this block for each item selected by const type of types. %><% for (const type of types) { %><option <%= type === formValues.type ? 'selected' : '' %>><%= type %></option><% } %></select></label>
-        <label>Status<select name="status"><%# Render this block for each item selected by const status of statuses. %><% for (const status of statuses) { %><option <%= status === formValues.status ? 'selected' : '' %>><%= status %></option><% } %></select></label>
-        <label>Pillar<select name="triage_pillar" required><option value="">Choose a pillar</option><%# Render this block for each item selected by const pillar of triagePillars. %><% for (const pillar of triagePillars) { %><option value="<%= pillar %>" <%= pillar === formValues.triage_pillar ? 'selected' : '' %>><%= pillar === 'Basic Human Needs' ? 'Clean water & shelter' : pillar %></option><% } %></select></label>
-        <label>Likely value<select name="triage_value" required><%# Render this block for each item selected by const value of triageValues. %><% for (const value of triageValues) { %><option value="<%= value %>" <%= value === formValues.triage_value ? 'selected' : '' %>><%= value %></option><% } %></select></label>
+        <label>Type<select name="type"><% for (const type of types) { %><option <%= type === formValues.type ? 'selected' : '' %>><%= type %></option><% } %></select></label>
+        <label>Status<select name="status"><% for (const status of statuses) { %><option <%= status === formValues.status ? 'selected' : '' %>><%= status %></option><% } %></select></label>
+        <label>Triage pillar<select name="triage_pillar" <%= editing ? '' : 'required' %>><option value=""><%= editing ? 'Unspecified' : 'Choose a pillar' %></option><% for (const pillar of triagePillars) { %><option value="<%= pillar %>" <%= pillar === formValues.triage_pillar ? 'selected' : '' %>><%= pillar === 'Basic Human Needs' ? 'Clean water & shelter' : pillar %></option><% } %></select></label>
+        <label>Likely value<select name="triage_value" required><% for (const value of triageValues) { %><option value="<%= value %>" <%= value === formValues.triage_value ? 'selected' : '' %>><%= value %></option><% } %></select></label>
         <label>Spam?<select name="triage_spam" required><option value="false" <%= formValues.triage_spam === 'false' ? 'selected' : '' %>>No</option><option value="true" <%= formValues.triage_spam === 'true' ? 'selected' : '' %>>Yes</option></select></label>
         <label>Owner<select name="owner"><option value="">Unassigned</option>
-          <%# Render this block for each item selected by const owner of owners. %><% for (const owner of owners) { %><option value="<%= owner.user_id %>" <%= String(owner.user_id) === String(formValues.owner) ? 'selected' : '' %>><%= owner.first_name %> <%= owner.last_name %></option><% } %>
+          <% if (editing && formValues.owner && !owners.some(owner => String(owner.user_id) === String(formValues.owner))) { %>
+            <option value="<%= formValues.owner %>" selected><%= row.assigned_name || 'Previous owner' %> (inactive or unavailable)</option>
+          <% } %>
+          <% for (const owner of owners) { %><option value="<%= owner.user_id %>" <%= String(owner.user_id) === String(formValues.owner) ? 'selected' : '' %>><%= owner.first_name %> <%= owner.last_name %></option><% } %>
         </select></label>
         <div class="crm-wide crm-record-groups">
           <fieldset><legend>Follow-up</legend>
             <label>Next follow-up date<input type="date" name="follow_up_on" value="<%= formValues.follow_up_on %>"></label>
-            <label class="crm-check"><input type="checkbox" name="responded" <%= formValues.responded ? 'checked' : '' %>> Record first staff response</label>
+            <% if (!editing) { %><label class="crm-check"><input type="checkbox" name="responded" <%= formValues.responded ? 'checked' : '' %>> Record first staff response</label><% } %>
           </fieldset>
           <% for (const [label, name, options] of [
             ['Pillars', 'pillars', pillars.map(p => [p.pillar_id, p.pillar_name, formValues.pillars.includes(p.pillar_id)])],
@@ -43,8 +46,19 @@
           <%# Show this block when formValues.university_brief_id && !universityBriefs.some(b => b.id === formValues.university_brief_id). %><% if (formValues.university_brief_id && !universityBriefs.some(b => b.id === formValues.university_brief_id)) { %><option selected><%= formValues.university_brief_id %></option><% } %>
           <%# Render this block for each item selected by const brief of universityBriefs. %><% for (const brief of universityBriefs) { %><option value="<%= brief.id %>" <%= brief.id === formValues.university_brief_id ? 'selected' : '' %>><%= brief.id %> · <%= brief.title %></option><% } %>
         </select></label>
+        <% if (editing) { %>
+          <label>Triage review status<select name="triage_review_status">
+            <% for (const status of reviewStatuses) { %><option value="<%= status %>" <%= status === formValues.triage_review_status ? 'selected' : '' %>><%= status[0].toUpperCase() + status.slice(1) %></option><% } %>
+          </select></label>
+          <fieldset><legend>Contact permissions</legend>
+            <label class="crm-check"><input type="checkbox" name="consent_to_contact" <%= formValues.consent_to_contact ? 'checked' : '' %>> Consent to contact</label>
+            <label class="crm-check"><input type="checkbox" name="newsletter_opt_in" <%= formValues.newsletter_opt_in ? 'checked' : '' %>> Newsletter opt-in</label>
+          </fieldset>
+        <% } %>
         <label class="crm-wide">Inquiry or background<textarea name="message" maxlength="10000" required><%= formValues.message %></textarea></label>
-        <div class="crm-actions"><button>Add relationship</button></div>
+        <div class="crm-actions"><button type="submit"><%= editing ? 'Save changes' : 'Add relationship' %></button>
+          <% if (editing) { %><a href="<%= base %>/<%= row.inquiry_id %>">Cancel</a><% } %>
+        </div>
       </fieldset>
     </form>
   </section>

@@ -5,11 +5,13 @@
 <%- include('../partials/admin-sidebar', { inquiriesActive: true }) %>
 <div class="admin-shell"><main class="crm">
   <header class="crm-header"><div>
-    <a href="<%= base %>">← Relationships</a><h1><%= title %></h1>
-    <%# Show this block when row. %><% if (row) { %><p>Record #<%= row.inquiry_id %> · <%= row.inquiry_status %></p><% } %>
-  </div></header>
-  <%# Show this block when error. %><% if (error) { %><p class="crm-panel crm-alert" role="alert"><%= error %></p><% } %>
-  <%# Show this block when !row. %><% if (!row) { %>
+    <a href="<%= editing ? base + '/' + row.inquiry_id : base %>"><%= editing ? '← Inquiry details' : '← Relationships' %></a><h1><%= title %></h1>
+    <% if (row) { %><p>Record #<%= row.inquiry_id %> · <%= row.inquiry_status %></p><% } %>
+  </div>
+  <% if (row && isAdmin && !editing) { %><a class="crm-button" href="<%= base %>/<%= row.inquiry_id %>/edit">Edit inquiry</a><% } %>
+  </header>
+  <% if (error) { %><p class="crm-panel crm-alert" role="alert"><%= error %></p><% } %>
+  <% if (!row || editing) { %>
     <%- include('../partials/crm-new-relationship') %>
   <% } else { %>
     <section class="crm-panel">
@@ -65,8 +67,8 @@
     </section>
   <% } %>
 
-  <% if (row) { const recordUrl = base + '/' + row.inquiry_id; %>
-    <%# Show this block when triageOverrides.length. %><% if (triageOverrides.length) { %>
+  <% if (row && !editing) { const recordUrl = base + '/' + row.inquiry_id; %>
+    <% if (triageOverrides.length) { %>
       <section class="crm-panel">
         <h2>Triage overrides</h2>
         <p>Changes from Gemini’s suggestions are recorded for accuracy review.</p>
