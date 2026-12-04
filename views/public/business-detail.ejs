@@ -43,11 +43,13 @@
   </section>
 
   <section class="business-gallery" aria-labelledby="business-gallery-title">
-    <div class="business-gallery-heading"><span class="eyebrow">In pictures</span><h2 id="business-gallery-title"><%= content.galleryHeading %></h2><p><%= content[business.slug + '-gallery'] ?? business.imageLabel %></p></div>
+    <div class="business-gallery-heading"><span class="eyebrow">In pictures</span><h2 id="business-gallery-title"><%= content.galleryHeading %></h2><p><%= business.images?.length ? 'Project photos and approved field staff photos.' : (content[business.slug + '-gallery'] ?? business.imageLabel) %></p></div>
     <div class="business-gallery-grid">
-      <div class="business-gallery-slot" role="img" aria-label="Approved project image slot one"><span>Photo 01</span></div>
-      <div class="business-gallery-slot" role="img" aria-label="Approved project image slot two"><span>Photo 02</span></div>
-      <div class="business-gallery-slot" role="img" aria-label="Approved project image slot three"><span>Photo 03</span></div>
+      <% if (business.images?.length) { business.images.forEach(image => { %>
+        <figure class="business-gallery-slot"><img src="<%= image.file_url %>" alt="<%= image.caption || `${business.name} project photo` %>" loading="lazy"><% if (image.caption) { %><figcaption><%= image.caption %></figcaption><% } %></figure>
+      <% }); } else { %>
+        <p class="business-gallery-empty"><%= content[business.slug + '-gallery'] ?? business.imageLabel %></p>
+      <% } %>
     </div>
   </section>
 </div>

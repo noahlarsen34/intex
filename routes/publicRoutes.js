@@ -93,9 +93,31 @@ router.get("/impact/projects/:id", async (req, res, next) => {
     return next(error);
   }
 });
-// Handles GET / through this router.
-router.get("/", renderPublic("home"));
-// Handles GET /about through this router.
+
+async function getPublicProjectGalleryImages(db) {
+  const [projectPhotos, fieldPhotos] = await Promise.all([
+    db("project_photos as pp").join("projects_businesses as p", "p.project_id", "pp.project_id")
+      .where("p.project_is_published", true).whereNotNull("pp.storage_key")
+      .select(db.raw("'/project-photo/' || pp.photo_id as file_url"), db.raw("'/impact/projects/' || p.project_id as project_url"), "pp.caption", "pp.uploaded_at", "p.project_name")
+      .orderBy("pp.uploaded_at", "desc").limit(30),
+    db("media_consent as m").join("field_entries as e", "e.entry_id", "m.entry_id")
+      .join("projects_businesses as p", "p.project_id", "e.project_id")
+      .where({ "p.project_is_published": true, "e.review_status": "approved", "m.consent_given": true, "m.consent_scope": publicConsentScope })
+      .whereNull("m.withdrawn_at").where(q => q.whereNotNull("m.storage_key").orWhere("m.file_url", "like", "data:image/%"))
+      .select(db.raw("'/field-media/' || m.media_id as file_url"), db.raw("'/impact/projects/' || p.project_id as project_url"), "m.caption", "e.entry_date as uploaded_at", "p.project_name")
+      .orderBy("e.entry_date", "desc").orderBy("m.media_num").limit(30)
+  ]);
+  return [...projectPhotos, ...fieldPhotos]
+    .sort((a, b) => new Date(b.uploaded_at || 0) - new Date(a.uploaded_at || 0))
+    .slice(0, 40);
+}
+
+router.get("/", async (req, res, next) => {
+  try {
+    const galleryImages = req.app.locals.db ? await getPublicProjectGalleryImages(req.app.locals.db) : [];
+    return renderPublic("home", { galleryImages })(req, res, next);
+  } catch (error) { return next(error); }
+});
 router.get("/about", renderPublic("about"));
 router.get("/our-work", workPage);
 async function workPage(req, res, next) {
@@ -158,10 +180,34 @@ async function businessesPage(req, res, next) {
     return renderPublic("businesses-index", { businesses })(req, res, next);
   } catch (error) { return next(error); }
 }
-router.get("/our-businesses/:slug", (req, res) => {
+router.get("/our-businesses/:slug", async (req, res, next) => {
   const business = businessProfiles[req.params.slug];
   if (!business) return res.status(404).render("public/not-found", { title: "Business not found" });
-  return renderPublic("business-detail", { title: business.name, business })(req, res);
+  try {
+    const db = req.app.locals.db;
+    const projects = await db("projects_businesses as p")
+      .join("pillars as pil", "pil.pillar_id", "p.pillar_id")
+      .where("pil.pillar_name", "Job Creation")
+      .andWhere("p.project_is_published", true)
+      .select("p.project_id", "p.project_name", "p.project_public_description");
+    const matchesBusiness = project => {
+      const text = `${project.project_name} ${project.project_public_description || ""}`.toLocaleLowerCase();
+      if (req.params.slug === "cafe-and-shave-ice") return /cafe|caf[eÃ©]|shave ice/.test(text);
+      if (req.params.slug === "farming-and-gardens") return /farm|garden|poultry|coconut oil/.test(text);
+      if (req.params.slug === "her-project") return /her project|menstrual|reusable pad/.test(text);
+      return false;
+    };
+    const projectIds = projects.filter(matchesBusiness).map(project => project.project_id);
+    const images = projectIds.length ? await Promise.all([
+      db("project_photos").whereIn("project_id", projectIds).whereNotNull("storage_key")
+        .select(db.raw("'/project-photo/' || photo_id as file_url"), "caption", "uploaded_at"),
+      db("media_consent as m").join("field_entries as e", "e.entry_id", "m.entry_id")
+        .whereIn("e.project_id", projectIds).where({ "e.review_status": "approved", "m.consent_given": true, "m.consent_scope": publicConsentScope })
+        .whereNull("m.withdrawn_at").where(q => q.whereNotNull("m.storage_key").orWhere("m.file_url", "like", "data:image/%"))
+        .select(db.raw("'/field-media/' || m.media_id as file_url"), "m.caption", "e.entry_date as uploaded_at")
+    ]).then(groups => groups.flat().sort((a, b) => new Date(b.uploaded_at || 0) - new Date(a.uploaded_at || 0))) : [];
+    return renderPublic("business-detail", { title: business.name, business: { ...business, images } })(req, res, next);
+  } catch (error) { return next(error); }
 });
 // Returns public impact projects.
 async function getPublicImpactProjects(db) {
