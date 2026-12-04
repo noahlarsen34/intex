@@ -45,15 +45,23 @@ async function sendInvitation(db, actor, staff, failureStatus) {
         const user = await client.send(new AdminGetUserCommand({ UserPoolId, Username: staff.cognito_sub }));
         if (subject(user.UserAttributes) !== staff.cognito_sub || !user.Enabled ||
             user.UserStatus !== "FORCE_CHANGE_PASSWORD") return "ineligible";
+        const email = user.UserAttributes?.find(attribute => attribute.Name === "email")?.Value;
+        if (!email) {
+            console.error("Staff invitation failed: linked Cognito account has no email attribute");
+            return failureStatus;
+        }
         stage = "database audit write";
         await audit(db, actor, "staff_invitation_requested", staff.user_id);
         stage = "Cognito email send request";
         await client.send(new AdminCreateUserCommand({
-            UserPoolId, Username: user.Username, MessageAction: "RESEND", DesiredDeliveryMediums: ["EMAIL"]
+            UserPoolId, Username: user.Username, MessageAction: "RESEND", DesiredDeliveryMediums: ["EMAIL"],
+            UserAttributes: [{ Name: "email", Value: email }]
         }));
         return "sent";
     } catch (error) {
-        console.error("Staff invitation failed:", stage, error.code || error.name);
+        console.error("Staff invitation failed:", stage, error.code || error.name, {
+            reasonCode: error.reasonCode, requestId: error.$metadata?.requestId
+        });
         return failureStatus;
     }
 }
