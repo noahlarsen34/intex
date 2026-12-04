@@ -24,22 +24,20 @@
         <% } %>
       </header>
 
-      <% if (dashboardError) { %><div class="mock-banner" role="alert"><%= dashboardError %></div><% } %>
-
       <section class="action-strip" aria-label="Priority tasks">
         <article class="priority-card priority-yellow">
           <span class="priority-icon" aria-hidden="true">&#10003;</span>
-          <div><strong><%= dashboardCounts ? dashboardCounts.pending : '-' %> field entries</strong><p>Waiting for review</p></div>
+          <div><strong><%= fieldCounts?.pending ?? '-' %> field entries</strong><p>Waiting for review</p></div>
           <a href="/admin/field-review">Review now</a>
         </article>
         <article class="priority-card">
           <span class="priority-icon" aria-hidden="true">&#9993;</span>
-          <div><strong><%= unassignedNewInquiries == null ? '-' : unassignedNewInquiries %> inquiries</strong><p>New and unassigned</p></div>
-          <a href="/admin/inquiries?status=New&amp;assigned=unassigned">Assign</a>
+          <div><strong><%= unassignedNewInquiries == null ? '-' : unassignedNewInquiries %> inquiries</strong><p>Pending and unassigned</p></div>
+          <a href="/admin/inquiries?status=Pending&amp;assigned=unassigned">View inquiries</a>
         </article>
         <article class="priority-card">
           <span class="priority-icon" aria-hidden="true">!</span>
-          <div><strong><%= dashboardCounts ? dashboardCounts.followup : '-' %> field entries</strong><p>Need follow-up</p></div>
+          <div><strong><%= fieldCounts?.followup ?? '-' %> field entries</strong><p>Need follow-up</p></div>
           <a href="/admin/field-review">Review follow-ups</a>
         </article>
       </section>
@@ -47,11 +45,11 @@
       <section class="panel operations-panel">
         <div class="panel-heading"><div><h2>Operations snapshot</h2><p>Current submission and inquiry totals.</p></div><a class="panel-action" href="/admin/reports">View impact dashboard</a></div>
         <div class="metric-grid" aria-label="Dashboard totals">
-          <div class="metric"><p>All submissions</p><strong><%= dashboardCounts ? dashboardCounts.total : '-' %></strong></div>
-          <div class="metric"><p>Needs review</p><strong><%= dashboardCounts ? dashboardCounts.pending : '-' %></strong></div>
-          <div class="metric"><p>Approved</p><strong><%= dashboardCounts ? dashboardCounts.approved : '-' %></strong></div>
-          <div class="metric"><p>Needs follow-up</p><strong><%= dashboardCounts ? dashboardCounts.followup : '-' %></strong></div>
-          <div class="metric"><p><a href="/admin/inquiries?review=pending">Inquiries awaiting approval</a></p><strong><%= dashboardCounts ? dashboardCounts.pendingInquiries : '-' %></strong></div>
+          <div class="metric"><p>All field submissions</p><strong><%= fieldCounts?.total ?? '-' %></strong></div>
+          <div class="metric"><p>Needs review</p><strong><%= fieldCounts?.pending ?? '-' %></strong></div>
+          <div class="metric"><p>Approved</p><strong><%= fieldCounts?.approved ?? '-' %></strong></div>
+          <div class="metric"><p>Needs follow-up</p><strong><%= fieldCounts?.followup ?? '-' %></strong></div>
+          <div class="metric"><p><a href="/admin/inquiries?review=pending">Inquiries awaiting approval</a></p><strong><%= pendingInquiries ?? 'Unavailable' %></strong></div>
           <div class="metric"><p>Active assignments</p><strong><%= projects.length %></strong></div>
         </div>
       </section>
@@ -80,17 +78,16 @@
           <div class="queue-list">
             <% if (recentSubmissions.length) { %>
               <% recentSubmissions.forEach((entry, index) => { %>
-                <% const needsFollowup = ['rejected', 'changes_requested', 'withdrawn'].includes(entry.review_status); %>
                 <article>
                   <span class="queue-icon <%= ['icon-blue', 'icon-green', 'icon-yellow'][index % 3] %>" aria-hidden="true"><%= ['▤', '◉', '↗'][index % 3] %></span>
-                  <div><h3><%= ({ visit: 'Project visit', 'people served': 'People served', 'business metrics': 'Business update', story: 'Community story' })[entry.entry_type] || 'Field entry' %></h3><p><%= entry.project_name %></p></div>
-                  <time><%= new Date(entry.submitted_at).toLocaleDateString() %></time>
-                  <span class="tag <%= entry.review_status === 'approved' ? 'icon-green' : 'tag-yellow' %>"><%= entry.review_status === 'approved' ? 'Approved' : needsFollowup ? 'Needs follow-up' : 'Pending' %></span>
+                  <div><h3><%= entry.type %></h3><p><%= entry.project %></p></div>
+                  <time><%= new Date(entry.submittedAt).toLocaleDateString() %></time>
+                  <span class="tag <%= entry.status === 'approved' ? 'icon-green' : 'tag-yellow' %>"><%= entry.status === 'approved' ? 'Approved' : entry.status === 'followup' ? 'Needs follow-up' : 'Pending' %></span>
                   <a href="/admin/field-review" aria-label="Open field review">&#8250;</a>
                 </article>
               <% }); %>
             <% } else { %>
-              <p class="empty-review"><%= dashboardError ? 'Submission data could not be loaded.' : 'No field submissions have been recorded yet.' %></p>
+              <p class="empty-review"><%= fieldCounts ? 'No field submissions have been recorded yet.' : 'Field review data is temporarily unavailable.' %></p>
             <% } %>
           </div>
         </section>

@@ -65,7 +65,7 @@ app.get("/admin", async (req, res) => {
     .first("users.first_name", "users.last_name", "users.email", "roles.role_name");
   if (!profile) return res.redirect(303, "/login");
   let projects = [], projectListError = null;
-  let dashboardCounts = null, recentSubmissions = [], unassignedNewInquiries = null, dashboardError = null, documentRequests = [];
+  let fieldCounts = null, recentSubmissions = [], unassignedNewInquiries = null, documentRequests = [];
 
   try {
     projects = await db("field_project_assignments as a")
@@ -79,23 +79,26 @@ app.get("/admin", async (req, res) => {
     projectListError = "Project assignments are currently unavailable.";
     console.error("Admin assigned project query failed:", error.code || error.name);
   }
-  try {
-    const [entries, pendingInquiryCount] = await Promise.all([
-      adminRoutes.getReviewQueueEntries(db),
-      db("inquiries").where("triage_review_status", "pending").count("inquiry_id as total").first()
-    ]);
+  const [fieldQueue, inquiryReview] = await Promise.allSettled([
+    adminRoutes.getReviewQueueEntries(db),
+    db("inquiries").where("triage_review_status", "pending").count("inquiry_id as total").first()
+  ]);
+  if (fieldQueue.status === "fulfilled") {
+    const entries = fieldQueue.value;
     const count = status => entries.filter(entry => entry.status === status).length;
-    dashboardCounts = {
+    fieldCounts = {
       total: entries.length,
       pending: count("pending"),
       approved: count("approved"),
-      followup: count("followup"),
-      pendingInquiries: Number(pendingInquiryCount?.total || 0)
+      followup: count("followup")
     };
     recentSubmissions = entries.slice(0, 5);
-  } catch (error) {
-    dashboardError = "Submission data is temporarily unavailable. Check the database and apply the inquiry triage and field review migrations.";
-    console.error("Admin overview data unavailable:", error.code || error.name);
+  } else {
+    console.error("Admin field review queue unavailable:", fieldQueue.reason.code || fieldQueue.reason.name);
+  }
+  const pendingInquiries = inquiryReview.status === "fulfilled" ? Number(inquiryReview.value.total) : null;
+  if (inquiryReview.status === "rejected") {
+    console.error("Admin inquiry review count unavailable:", inquiryReview.reason.code || inquiryReview.reason.name);
   }
 
   try {
@@ -107,7 +110,7 @@ app.get("/admin", async (req, res) => {
   }
   try {
     const inquiryCount = await db("inquiries")
-      .where({ inquiry_status: "New" })
+      .where({ inquiry_status: "Pending" })
       .whereNull("assigned_owner_id")
       .count({ count: "inquiry_id" })
       .first();
@@ -120,10 +123,10 @@ app.get("/admin", async (req, res) => {
     profile,
     projects,
     projectListError,
-    dashboardCounts,
+    fieldCounts,
+    pendingInquiries,
     recentSubmissions,
     unassignedNewInquiries,
-    dashboardError,
     documentRequests
   });
 });

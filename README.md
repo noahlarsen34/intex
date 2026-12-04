@@ -184,8 +184,16 @@ Run each SQL file in pgAdmin Query Tool or with `psql` against the local `intex`
 20. `database/sql/add-university-application-tracking.sql`
 21. `database/sql/add-crm-email-history.sql`
 22. `database/sql/add-admin-operational-settings.sql`
+23. `database/sql/migrations/008_inquiry_contact_details.sql`
+24. `database/sql/add-accountability-document-requests.sql`
 
 `setup.sql` creates the base tables. The later scripts add or update features. For an existing database, **do not rerun `setup.sql`**. Review `database/sql/upgrade-existing-database.sql` and apply only the scripts that database still needs. Back up a shared or production database before changing its schema, and have its database administrator apply migrations.
+
+### Updating an existing CRM database for inquiry review
+
+Before starting the updated app, run [008_inquiry_contact_details.sql](database/sql/migrations/008_inquiry_contact_details.sql) against each database that uses the CRM. It requires [add-lite-crm.sql](database/sql/add-lite-crm.sql) and [add-crm-email-history.sql](database/sql/add-crm-email-history.sql). If the Document Requests panel has not been installed, also run [add-accountability-document-requests.sql](database/sql/add-accountability-document-requests.sql). Both updates are included in the combined upgrade script.
+
+The inquiry migration preserves existing records. It converts `New` to `Pending`, or to `Contacted` when a first staff response or staff-sent email is recorded. Older inquiries display their linked contact. The migration cannot recover names discarded before the update.
 
 Local-only seed scripts are clearly named `local-*.sql`. They create synthetic sample records and test accounts. Use them only on a local database, never on shared or production data.
 
