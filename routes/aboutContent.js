@@ -113,7 +113,7 @@ const pages = {
         learnAboutUniversityProjectsAnd: ["Learn about university projects and collaboration.","Learn about university projects and collaboration.",160],
         exploreProjects: ["Explore University Projects","Explore University Projects",160],
         localBusinesses: ["Local businesses","Local businesses",160],
-        meetTheBusinessesConnectedWith: ["Meet the businesses connected with SRCA’s work.","Meet the businesses connected with SRCA’s work.",160],
+        meetTheBusinessesConnectedWith: ["Meet the businesses connected with SR&C’s work.","Meet the businesses connected with SR&C’s work.",160],
         exploreBusinesses: ["Explore Businesses","Explore Businesses",160],
         stayConnected: ["Stay connected","Stay connected",160],
         reachOutToTheSolomon: ["Reach out to the Solomon Rise & Care Association team.","Reach out to the Solomon Rise & Care Association team.",160],
@@ -362,7 +362,10 @@ async function publishedContent(db, key) {
                 }
             }
         }
-        return { ...page.defaults, ...published?.content };
+        const content = { ...page.defaults, ...published?.content };
+        return Object.fromEntries(Object.entries(content).map(([field, value]) => [
+            field, typeof value === "string" ? value.replaceAll("SRCA", "SR&C") : value
+        ]));
 }
 
 function renderPublic(key, locals = {}) {

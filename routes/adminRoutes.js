@@ -71,7 +71,7 @@ async function requireProjectEditor(req, res, next) {
   next();
 }
 
-async function projectFormOptions(db, selectedHubId = null, selectedWorkerIds = []) {
+async function projectFormOptions(db, selectedHubId = null, selectedWorkerIds = [], selectedOfficeStaffIds = []) {
   return Promise.all([
     db("pillars").select("pillar_id", "pillar_name").orderBy("pillar_name"),
     db("users as u").join("roles as r", "u.role_id", "r.role_id")
@@ -80,6 +80,12 @@ async function projectFormOptions(db, selectedHubId = null, selectedWorkerIds = 
         if (selectedWorkerIds.length) this.orWhereIn("u.user_id", selectedWorkerIds);
       })
       .select("u.user_id", "u.first_name", "u.last_name").orderBy(["u.last_name", "u.first_name"]),
+    db("users as u").join("roles as r", "u.role_id", "r.role_id")
+      .where(function () {
+        this.where("u.is_active", true).whereIn("r.role_name", ["Admin", "Editor", "Viewer"]);
+        if (selectedOfficeStaffIds.length) this.orWhereIn("u.user_id", selectedOfficeStaffIds);
+      })
+      .select("u.user_id", "u.first_name", "u.last_name", "r.role_name").orderBy(["u.last_name", "u.first_name"]),
     db("project_hubs").where(function () {
       this.where("is_active", true);
       if (selectedHubId !== null && selectedHubId !== undefined) this.orWhere("hub_id", selectedHubId);
@@ -87,14 +93,14 @@ async function projectFormOptions(db, selectedHubId = null, selectedWorkerIds = 
   ]);
 }
 
-router.get("/hubs", requireAdmin, async (req, res) => {
+router.get("/hubs", requireProjectEditor, async (req, res) => {
   const db = req.app.locals.db;
   const hubs = await db("project_hubs").select("hub_id", "hub_name", "location_name", "area", "latitude", "longitude", "is_active").orderBy("hub_name");
   req.session.hubFormToken ??= randomBytes(32).toString("base64url");
   res.render("admin/hubs", { hubs, token: req.session.hubFormToken, error: null, saved: req.query.saved === "1", values: {} });
 });
 
-router.post("/hubs", requireAdmin, async (req, res) => {
+router.post("/hubs", requireProjectEditor, async (req, res) => {
   const db = req.app.locals.db;
   const clean = value => typeof value === "string" ? value.trim() : "";
   const values = { hub_name: clean(req.body.hub_name), location_name: clean(req.body.location_name), area: clean(req.body.area), latitude: clean(req.body.latitude), longitude: clean(req.body.longitude) };
@@ -115,11 +121,11 @@ router.post("/hubs", requireAdmin, async (req, res) => {
 
 router.get("/projects/new", requireAdmin, async (req, res) => {
   const db = req.app.locals.db;
-  const [pillars, workers, hubs] = await projectFormOptions(db);
+  const [pillars, workers, officeStaff, hubs] = await projectFormOptions(db);
   req.session.projectFormToken ??= randomBytes(32).toString("base64url");
   res.render("admin/project-create", {
-    pillars, workers, hubs, token: req.session.projectFormToken, error: null, values: {},
-    editing: false, projectId: null, assignedWorkerIds: [], photos: [], staffRole: req.session.staff.role
+    pillars, workers, officeStaff, hubs, token: req.session.projectFormToken, error: null, values: {},
+    editing: false, projectId: null, assignedWorkerIds: [], assignedOfficeStaffIds: [], photos: [], staffRole: req.session.staff.role
   });
 });
 
@@ -136,17 +142,19 @@ router.post("/projects", requireAdmin, handleProjectPhotoUpload, async (req, res
     project_public_status: clean(req.body.project_public_status),
     field_worker_id: clean(req.body.field_worker_id)
   };
+  const rawOfficeIds = req.body.office_staff_ids === undefined ? [] : Array.isArray(req.body.office_staff_ids) ? req.body.office_staff_ids : [req.body.office_staff_ids];
+  const assignedOfficeStaffIds = [...new Set(rawOfficeIds.map(Number))];
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(values.project_start_date) && !Number.isNaN(Date.parse(values.project_start_date));
   const publish = req.body.project_is_published === "on";
   const valid = req.session.projectFormToken && req.body.token === req.session.projectFormToken && values.project_name.length > 0 && values.project_name.length <= 150 &&
     Number.isInteger(values.pillar_id) && Number.isInteger(values.hub_id) && validDate && projectFundingStatuses.includes(values.self_sustaining_progress) &&
     values.project_public_description.length > 0 && projectStatuses.includes(values.project_public_status) &&
-    (!values.field_worker_id || /^\d+$/.test(values.field_worker_id));
+    (!values.field_worker_id || /^\d+$/.test(values.field_worker_id)) && rawOfficeIds.every(value => /^\d+$/.test(String(value)));
   if (!valid) {
-    const [pillars, workers, hubs] = await projectFormOptions(db);
+    const [pillars, workers, officeStaff, hubs] = await projectFormOptions(db, null, [], assignedOfficeStaffIds);
     return res.status(400).render("admin/project-create", {
-      pillars, workers, hubs, token: req.session.projectFormToken, values,
-      editing: false, projectId: null, assignedWorkerIds: [], photos: [], staffRole: req.session.staff.role,
+      pillars, workers, officeStaff, hubs, token: req.session.projectFormToken, values,
+      editing: false, projectId: null, assignedWorkerIds: [], assignedOfficeStaffIds, photos: [], staffRole: req.session.staff.role,
       error: "Check the required fields and select an active hub."
     });
   }
@@ -176,6 +184,14 @@ router.post("/projects", requireAdmin, handleProjectPhotoUpload, async (req, res
         if (!worker) throw new Error("invalid_worker");
         await trx("field_project_assignments").insert({ user_id: worker.user_id, project_id: project.project_id, assigned_by_user_id: req.session.staff.id });
       }
+      if (assignedOfficeStaffIds.length) {
+        const validOffice = await trx("users as u").join("roles as r", "u.role_id", "r.role_id")
+          .whereIn("u.user_id", assignedOfficeStaffIds).where({ "u.is_active": true }).whereIn("r.role_name", ["Admin", "Editor", "Viewer"]).pluck("u.user_id");
+        if (new Set(validOffice.map(Number)).size !== assignedOfficeStaffIds.length) throw new Error("invalid_office_staff");
+        await trx("project_office_assignments").insert(assignedOfficeStaffIds.map(user_id => ({
+          user_id, project_id: project.project_id, assigned_by_user_id: req.session.staff.id
+        })));
+      }
       return project.project_id;
     });
     try { await saveProjectPhotos(db, projectId, req.files, req.session.staff.id); }
@@ -187,10 +203,10 @@ router.post("/projects", requireAdmin, handleProjectPhotoUpload, async (req, res
     return res.redirect(303, "/admin/projects?created=1");
   } catch (error) {
     console.error("Project creation failed:", error.code || error.name);
-    const [pillars, workers, hubs] = await projectFormOptions(db);
+    const [pillars, workers, officeStaff, hubs] = await projectFormOptions(db, null, [], assignedOfficeStaffIds);
     return res.status(400).render("admin/project-create", {
-      pillars, workers, hubs, token: req.session.projectFormToken, values,
-      editing: false, projectId: null, assignedWorkerIds: [], photos: [], staffRole: req.session.staff.role,
+      pillars, workers, officeStaff, hubs, token: req.session.projectFormToken, values,
+      editing: false, projectId: null, assignedWorkerIds: [], assignedOfficeStaffIds, photos: [], staffRole: req.session.staff.role,
       error: "The project could not be saved. Check that the project name is unique and the project hub migration is current."
     });
   }
@@ -206,9 +222,10 @@ router.get("/projects/:projectId/edit", requireProjectEditor, async (req, res) =
   );
   if (!project) return res.sendStatus(404);
   const assignments = await db("field_project_assignments").where({ project_id: projectId }).whereNull("unassigned_at").pluck("user_id");
+  const officeAssignments = await db("project_office_assignments").where({ project_id: projectId }).whereNull("unassigned_at").pluck("user_id");
   const photos = await db("project_photos").where({ project_id: projectId }).whereNotNull("storage_key")
     .select("photo_id", "caption", "uploaded_at").orderBy("uploaded_at", "desc");
-  const [pillars, workers, hubs] = await projectFormOptions(db, project.hub_id, assignments);
+  const [pillars, workers, officeStaff, hubs] = await projectFormOptions(db, project.hub_id, assignments, officeAssignments);
   req.session.projectEditTokens ??= {};
   req.session.projectEditTokens[projectId] ??= randomBytes(32).toString("base64url");
   const projectDate = project.project_start_date instanceof Date
@@ -222,8 +239,8 @@ router.get("/projects/:projectId/edit", requireProjectEditor, async (req, res) =
     project_is_published: project.project_is_published ? "on" : ""
   };
   res.render("admin/project-create", {
-    pillars, workers, hubs, values, editing: true, projectId,
-    assignedWorkerIds: assignments.map(Number), photos, staffRole: req.session.staff.role,
+    pillars, workers, officeStaff, hubs, values, editing: true, projectId,
+    assignedWorkerIds: assignments.map(Number), assignedOfficeStaffIds: officeAssignments.map(Number), photos, staffRole: req.session.staff.role,
     token: req.session.projectEditTokens[projectId],
     error: req.query.photoError === "1" ? "Project details were saved, but the photos could not be stored. Use JPEG files under 850 KB and 1600 × 1600 pixels, then try again." : null
   });
@@ -255,21 +272,24 @@ router.post("/projects/:projectId", requireProjectEditor, handleProjectPhotoUplo
     ? [] : Array.isArray(req.body.field_worker_ids) ? req.body.field_worker_ids : [req.body.field_worker_ids];
   const validWorkerIds = rawWorkerIds.every(id => /^\d+$/.test(String(id)));
   const assignedWorkerIds = [...new Set(rawWorkerIds.map(Number))];
+  const rawOfficeIds = req.body.office_staff_ids === undefined ? [] : Array.isArray(req.body.office_staff_ids) ? req.body.office_staff_ids : [req.body.office_staff_ids];
+  const validOfficeValues = rawOfficeIds.every(id => /^\d+$/.test(String(id)));
+  const assignedOfficeStaffIds = [...new Set(rawOfficeIds.map(Number))];
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(values.project_start_date) && !Number.isNaN(Date.parse(values.project_start_date));
   const editToken = req.session.projectEditTokens?.[projectId];
   const valid = editToken && req.body.token === editToken && values.project_name.length > 0 && values.project_name.length <= 150 &&
     Number.isInteger(values.pillar_id) && Number.isInteger(values.hub_id) && validDate &&
     projectFundingStatuses.includes(values.self_sustaining_progress) && projectStatuses.includes(values.project_public_status) &&
     values.project_public_description.length > 0 && values.project_public_status.length > 0 && values.project_public_status.length <= 40 &&
-    validWorkerIds;
+    validWorkerIds && validOfficeValues;
   const renderEditForm = async (status, message) => {
     const exists = await db("projects_businesses").where({ project_id: projectId }).first("project_id", "hub_id");
     if (!exists) return res.sendStatus(404);
-    const [pillars, workers, hubs] = await projectFormOptions(db, exists.hub_id, assignedWorkerIds);
+    const [pillars, workers, officeStaff, hubs] = await projectFormOptions(db, exists.hub_id, assignedWorkerIds, assignedOfficeStaffIds);
     const photos = await db("project_photos").where({ project_id: projectId }).whereNotNull("storage_key")
       .select("photo_id", "caption", "uploaded_at").orderBy("uploaded_at", "desc");
     return res.status(status).render("admin/project-create", {
-      pillars, workers, hubs, values, editing: true, projectId, assignedWorkerIds, photos,
+      pillars, workers, officeStaff, hubs, values, editing: true, projectId, assignedWorkerIds, assignedOfficeStaffIds, photos,
       staffRole: req.session.staff.role, token: editToken, error: message
     });
   };
@@ -316,6 +336,18 @@ router.post("/projects/:projectId", requireProjectEditor, handleProjectPhotoUplo
           user_id, project_id: projectId, assigned_by_user_id: req.session.staff.id
         })));
       }
+      const activeOffice = await trx("project_office_assignments").where({ project_id: projectId }).whereNull("unassigned_at").select("user_id");
+      const activeOfficeIds = new Set(activeOffice.map(row => Number(row.user_id)));
+      const validOffice = assignedOfficeStaffIds.length
+        ? await trx("users as u").join("roles as r", "u.role_id", "r.role_id")
+          .whereIn("u.user_id", assignedOfficeStaffIds).where({ "u.is_active": true }).whereIn("r.role_name", ["Admin", "Editor", "Viewer"]).pluck("u.user_id")
+        : [];
+      const validOfficeIds = new Set(validOffice.map(Number));
+      if (assignedOfficeStaffIds.some(id => !activeOfficeIds.has(id) && !validOfficeIds.has(id))) throw new Error("invalid_office_staff");
+      const removedOfficeIds = [...activeOfficeIds].filter(id => !assignedOfficeStaffIds.includes(id));
+      if (removedOfficeIds.length) await trx("project_office_assignments").where({ project_id: projectId }).whereNull("unassigned_at").whereIn("user_id", removedOfficeIds).update({ unassigned_at: trx.fn.now() });
+      const newOfficeIds = assignedOfficeStaffIds.filter(id => !activeOfficeIds.has(id));
+      if (newOfficeIds.length) await trx("project_office_assignments").insert(newOfficeIds.map(user_id => ({ user_id, project_id: projectId, assigned_by_user_id: req.session.staff.id })));
       return true;
     });
     if (!updated) return res.sendStatus(404);
@@ -476,7 +508,7 @@ router.get("/reports/export", async (req, res) => {
     const csvCell = value => { const safe = String(value ?? "").replace(/[\r\n]+/g, " "); return `"${safe.replaceAll('"', '""')}"`; };
     const csv = ["Project,Pillar,Launch Date,Approved Entries,Employees,Hours,Monthly Revenue,People Served", ...rows.map(row => [row.project_name,row.pillar_name,row.project_start_date,row.approved_entries_count,row.employees_count,row.hours_worked,row.monthly_revenue,row.people_served].map(csvCell).join(","))].join("\r\n");
     await db("audit_logs").insert({ user_id: user.id, action_type: "CSV export", target_table: "field_entries" });
-    return res.type("text/csv").attachment("srca-approved-project-report.csv").send(csv);
+    return res.type("text/csv").attachment("src-care-approved-project-report.csv").send(csv);
   } catch (e) { console.error("Report export failed:", e.code || e.name); return res.status(503).send("Report export is temporarily unavailable."); }
 });
 

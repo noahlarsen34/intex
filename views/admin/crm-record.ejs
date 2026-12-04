@@ -104,7 +104,7 @@
       <header class="crm-section-header">
         <div>
           <h2>Email history <small><%= emails.length %></small></h2>
-          <p>Messages sent from SRCA and emails received and logged by staff.</p>
+          <p>Messages sent from SR&C and emails received and logged by staff.</p>
         </div>
         <% if (canEdit) { %>
           <a class="crm-button" href="<%= recordUrl %>/email">Email contact</a>
@@ -133,14 +133,14 @@
       <% for (const email of emails) { %>
         <article class="crm-email-record">
           <header>
-            <strong><%= email.email_direction === 'outbound' ? 'Sent from SRCA' : 'Received by SRCA' %>: <%= email.email_subject %></strong>
+            <strong><%= email.email_direction === 'outbound' ? 'Sent from SR&C' : 'Received by SR&C' %>: <%= String(email.email_subject || '').replaceAll('SRCA', 'SR&C') %></strong>
             <small><%= new Date(email.email_occurred_at).toLocaleString('en-GB', { timeZone: 'Pacific/Guadalcanal' }) %></small>
           </header>
           <p class="crm-email-addresses">
             <span><strong>From:</strong> <%= email.email_from %></span>
             <span><strong>To:</strong> <%= email.email_to %></span>
           </p>
-          <p class="crm-email-body"><%= email.email_body %></p>
+          <p class="crm-email-body"><%= String(email.email_body || '').replaceAll('SRCA', 'SR&C') %></p>
           <small>Recorded by <%= email.logged_by_name || (email.email_logged_by ? 'staff' : 'system') %></small>
         </article>
       <% } %>

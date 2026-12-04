@@ -106,7 +106,7 @@ if (universityBriefs.some(brief => brief.id === filters.brief)) {
     const data = rows.map(row => [row.contact_first, row.contact_last, row.contact_email, row.organization,
       row.inquiry_type, row.pillars, row.triage_value, row.triage_spam ? "Yes" : "No", row.triage_review_status,
       row.inquiry_status, row.assigned_name, row.submitted_at.toISOString(), row.message]);
-    return res.attachment("srca-crm.csv").type("text/csv").send([
+    return res.attachment("src-care-crm.csv").type("text/csv").send([
       ["First name", "Last name", "Email", "Organization", "Type", "Pillars", "Likely value", "Spam", "Review", "Status", "Owner", "Received", "Message"],
       ...data
     ].map(row => row.map(cell).join(",")).join("\r\n"));
@@ -238,7 +238,7 @@ router.post("/:id/email", async (req, res) => {
     return emailComposer(req, res, "Enter both a subject and a message.", 422, { subject, message });
   }
   if (!process.env.CRM_EMAIL_FROM) {
-    return emailComposer(req, res, "SRCA email sending is not configured. Ask the administrator to configure the verified CRM sender.", 503, { subject, message });
+    return emailComposer(req, res, "SR&C email sending is not configured. Ask the administrator to configure the verified CRM sender.", 503, { subject, message });
   }
   const row = await records(req.app.locals.db).where("i.inquiry_id", inquiryId).first();
   if (!row) return res.sendStatus(404);
@@ -246,7 +246,7 @@ router.post("/:id/email", async (req, res) => {
   const signedMessage = appendSignature(message, operationalSettings.crmEmailSignature);
   const sent = await sendCrmEmail(row.contact_email, subject, signedMessage);
   if (!sent) {
-    return emailComposer(req, res, "The email could not be sent. Check the SRCA email configuration and try again.", 502, { subject, message });
+    return emailComposer(req, res, "The email could not be sent. Check the SR&C email configuration and try again.", 502, { subject, message });
   }
   try {
     await req.app.locals.db.transaction(async trx => {

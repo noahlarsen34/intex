@@ -27,7 +27,7 @@ async function sendOverdueReminders(db, {
           .whereIn("r.role_name", ["Admin", "Editor"]).first("u.email");
         const recipient = owner?.email || fallbackEmail?.trim();
         if (!recipient) return false;
-        if (!await send(recipient, "SRCA inquiry overdue for a first response",
+        if (!await send(recipient, "SR&C inquiry overdue for a first response",
           `Inquiry #${row.inquiry_id} is overdue for its first staff response. Open Admin → Relationships → Needs attention to review the inquiry and record your response.`)) return false;
         await trx("inquiries").where("inquiry_id", row.inquiry_id).update({ overdue_reminder_sent_at: trx.fn.now() });
         return true;
