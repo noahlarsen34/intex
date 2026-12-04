@@ -6,6 +6,7 @@ const fieldMediaStorage = require("./fieldMediaStorage");
 const { servePhoto } = require("./fieldPhoto");
 const { isValidJpeg } = require("./fieldPhoto");
 const projectPhotoUpload = multer({ storage: multer.memoryStorage(), limits: { files: 6, fileSize: 850 * 1024 } }).array("project_photos", 6);
+// Handles project photo upload.
 function handleProjectPhotoUpload(req, res, next) {
   projectPhotoUpload(req, res, error => {
     if (error) return res.status(400).send("Photos must be JPEG files, up to 850 KB each, with no more than six per project.");
@@ -15,7 +16,7 @@ function handleProjectPhotoUpload(req, res, next) {
     next();
   });
 }
-
+// Saves project photos.
 async function saveProjectPhotos(db, projectId, files, userId) {
   for (const file of files || []) {
     if (file.mimetype !== "image/jpeg") throw new Error("Project photos must be JPEG images.");
@@ -33,7 +34,7 @@ async function saveProjectPhotos(db, projectId, files, userId) {
     }
   }
 }
-
+// Deletes project photos.
 async function deleteProjectPhotos(db, projectId, requestedIds) {
   const ids = [...new Set((Array.isArray(requestedIds) ? requestedIds : requestedIds ? [requestedIds] : [])
     .map(Number).filter(id => Number.isSafeInteger(id) && id > 0))];
@@ -45,13 +46,17 @@ async function deleteProjectPhotos(db, projectId, requestedIds) {
     if (photo.storage_key) await fieldMediaStorage.remove(photo.storage_key);
   }
 }
+// Mounts /content through this router.
 router.use("/content", require("./aboutAdmin"));
+// Mounts /users-roles through this router.
 router.use("/users-roles", require("./staffAccounts"));
+// Mounts /inquiries through this router.
 router.use("/inquiries", require("./crm"));
+// Mounts /settings through this router.
 router.use("/settings", require("./adminSettings"));
 const projectFundingStatuses = ["Grant-Funded", "Self-Sustaining", "Internal Donations", "External Donations", "Mixed Funding", "Unfunded"];
 const projectStatuses = ["Early Planning", "In Progress", "Near Completion", "Completed"];
-
+// Requires admin.
 async function requireAdmin(req, res, next) {
   const user = await req.app.locals.db("users as u")
     .join("roles as r", "u.role_id", "r.role_id")
@@ -60,7 +65,7 @@ async function requireAdmin(req, res, next) {
   if (!user) return res.sendStatus(403);
   next();
 }
-
+// Requires project editor.
 async function requireProjectEditor(req, res, next) {
   const user = await req.app.locals.db("users as u")
     .join("roles as r", "u.role_id", "r.role_id")
@@ -102,6 +107,7 @@ router.get("/hubs", requireProjectEditor, async (req, res) => {
 
 router.post("/hubs", requireProjectEditor, async (req, res) => {
   const db = req.app.locals.db;
+  // Trims and normalizes.
   const clean = value => typeof value === "string" ? value.trim() : "";
   const values = { hub_name: clean(req.body.hub_name), location_name: clean(req.body.location_name), area: clean(req.body.area), latitude: clean(req.body.latitude), longitude: clean(req.body.longitude) };
   const latitude = Number(values.latitude), longitude = Number(values.longitude);
@@ -122,7 +128,7 @@ router.post("/hubs", requireProjectEditor, async (req, res) => {
     return res.status(duplicateName ? 400 : 503).render("admin/hubs", { hubs, token: req.session.hubFormToken, error: message, saved: false, values });
   }
 });
-
+// Handles GET /projects/new through this router.
 router.get("/projects/new", requireAdmin, async (req, res) => {
   const db = req.app.locals.db;
   const [pillars, workers, officeStaff, hubs] = await projectFormOptions(db);
@@ -132,9 +138,10 @@ router.get("/projects/new", requireAdmin, async (req, res) => {
     editing: false, projectId: null, assignedWorkerIds: [], assignedOfficeStaffIds: [], photos: [], staffRole: req.session.staff.role
   });
 });
-
+// Handles POST /projects through this router.
 router.post("/projects", requireAdmin, handleProjectPhotoUpload, async (req, res) => {
   const db = req.app.locals.db;
+  // Trims and normalizes.
   const clean = value => typeof value === "string" ? value.trim() : "";
   const values = {
     project_name: clean(req.body.project_name),
@@ -215,7 +222,7 @@ router.post("/projects", requireAdmin, handleProjectPhotoUpload, async (req, res
     });
   }
 });
-
+// Handles GET /projects/:projectId/edit through this router.
 router.get("/projects/:projectId/edit", requireProjectEditor, async (req, res) => {
   const db = req.app.locals.db;
   const projectId = Number(req.params.projectId);
@@ -249,18 +256,19 @@ router.get("/projects/:projectId/edit", requireProjectEditor, async (req, res) =
     error: req.query.photoError === "1" ? "Project details were saved, but the photos could not be stored. Use JPEG files under 850 KB and 1600 × 1600 pixels, then try again." : null
   });
 });
-
+// Handles GET /project-photo/:photoId through this router.
 router.get("/project-photo/:photoId", requireProjectEditor, async (req, res) => {
   const photoId = Number(req.params.photoId);
   if (!Number.isSafeInteger(photoId) || photoId < 1) return res.sendStatus(404);
   const photo = await req.app.locals.db("project_photos").where({ photo_id: photoId }).whereNotNull("storage_key").first("storage_key");
   return servePhoto(res, photo);
 });
-
+// Handles POST /projects/:projectId through this router.
 router.post("/projects/:projectId", requireProjectEditor, handleProjectPhotoUpload, async (req, res) => {
   const db = req.app.locals.db;
   const projectId = Number(req.params.projectId);
   if (!Number.isInteger(projectId) || projectId < 1) return res.sendStatus(404);
+  // Trims and normalizes.
   const clean = value => typeof value === "string" ? value.trim() : "";
   const values = {
     project_name: clean(req.body.project_name),
@@ -368,7 +376,7 @@ router.post("/projects/:projectId", requireProjectEditor, handleProjectPhotoUplo
     return renderEditForm(400, "The project could not be updated. Check that the name is unique and the hub and staff selections are valid.");
   }
 });
-
+// Handles GET /projects/:projectId/sites through this router.
 router.get("/projects/:projectId/sites", requireAdmin, async (req, res) => {
   const db = req.app.locals.db;
   const projectId = Number(req.params.projectId);
@@ -388,10 +396,11 @@ router.get("/projects/:projectId/sites", requireAdmin, async (req, res) => {
     saved: req.query.saved === "1", values: {}
   });
 });
-
+// Handles POST /projects/:projectId/sites through this router.
 router.post("/projects/:projectId/sites", requireAdmin, async (req, res) => {
   const db = req.app.locals.db;
   const projectId = Number(req.params.projectId);
+  // Trims and normalizes.
   const clean = value => typeof value === "string" ? value.trim() : "";
   const values = {
     site_name: clean(req.body.site_name), site_type: clean(req.body.site_type),
@@ -442,7 +451,7 @@ router.post("/projects/:projectId/sites", requireAdmin, async (req, res) => {
     return res.status(400).redirect(`/admin/projects/${projectId}/sites?error=save`);
   }
 });
-
+// Loads project totals for the selected report filters.
 const reportProjects = async (db, filters) => {
   let q = db("projects_businesses as p").join("pillars as pil", "pil.pillar_id", "p.pillar_id")
     .leftJoin("field_entries as e", function () { this.on("e.project_id", "p.project_id").andOn("e.review_status", db.raw("?", ["approved"])); })
@@ -455,7 +464,9 @@ const reportProjects = async (db, filters) => {
   if (filters.end_date) q.where(function () { this.whereNull("e.entry_id").orWhere("e.entry_date", "<=", filters.end_date); });
   return q.orderBy("p.project_name");
 };
+// Validates the report filters supplied in the query string.
 const reportFilters = query => ({ project: /^\d+$/.test(String(query.project || "")) ? String(query.project) : "", pillar: ["Education", "Basic Human Needs", "Job Creation"].includes(query.pillar) ? query.pillar : "", start_date: /^\d{4}-\d{2}-\d{2}$/.test(query.start_date || "") ? query.start_date : "", end_date: /^\d{4}-\d{2}-\d{2}$/.test(query.end_date || "") ? query.end_date : "" });
+// Handles GET /reports through this router.
 router.get("/reports", async (req, res) => {
   const db = req.app.locals.db, filters = reportFilters(req.query);
   let rows = [], entries = [], projects = [], error = "";
@@ -470,22 +481,25 @@ router.get("/reports", async (req, res) => {
     if (filters.pillar) q.join("pillars as fp", "fp.pillar_id", "p.pillar_id").where("fp.pillar_name", filters.pillar);
     entries = await q;
   } catch (e) { error = "Report data is currently unavailable. Please try again later."; console.error("Report query failed:", e.code || e.name); }
+  // Handles sum.
   const sum = key => rows.reduce((n, row) => n + Number(row[key] || 0), 0);
   const totals = { revenue: sum("monthly_revenue"), employees: sum("employees_count"), hours: sum("hours_worked"), people: sum("people_served") };
   res.render("admin/project-reports", { title: "Projects Dashboard", filters, rows, entries, projects, totals, error, userRole: req.session.staff.role, created: req.query.created === "1" });
 });
+// Handles GET /reports/export through this router.
 router.get("/reports/export", async (req, res) => {
   const db = req.app.locals.db, filters = reportFilters(req.query), user = req.session.staff;
   if (user.role !== "Admin") return res.status(403).send("Forbidden");
   try {
     const rows = await reportProjects(db, filters);
+    // Handles csv cell.
     const csvCell = value => { const safe = String(value ?? "").replace(/[\r\n]+/g, " "); return `"${safe.replaceAll('"', '""')}"`; };
     const csv = ["Project,Pillar,Launch Date,Approved Entries,Employees,Hours,Monthly Revenue,People Served", ...rows.map(row => [row.project_name,row.pillar_name,row.project_start_date,row.approved_entries_count,row.employees_count,row.hours_worked,row.monthly_revenue,row.people_served].map(csvCell).join(","))].join("\r\n");
     await db("audit_logs").insert({ user_id: user.id, action_type: "CSV export", target_table: "field_entries" });
     return res.type("text/csv").attachment("src-care-approved-project-report.csv").send(csv);
   } catch (e) { console.error("Report export failed:", e.code || e.name); return res.status(503).send("Report export is temporarily unavailable."); }
 });
-
+// Handles GET /projects through this router.
 router.get("/projects", async (req, res) => {
   const db = req.app.locals.db;
   const pillar = String(req.query.pillar || "");
@@ -521,17 +535,17 @@ router.get("/projects", async (req, res) => {
       (!pillar || project.pillar === pillar) && (!status || project.status === status))
   });
 });
-
+// Handles can review fields.
 function canReviewFields(req) {
   return ["Admin", "Editor"].includes(req.session?.staff?.role);
 }
-
+// Requires field review write.
 function requireFieldReviewWrite(req, res, next) {
   if (!canReviewFields(req) || !req.session.fieldReviewToken ||
       req.get("X-Field-Review-Token") !== req.session.fieldReviewToken) return res.sendStatus(403);
   next();
 }
-
+// Handles GET /field-review through this router.
 router.get("/field-review", (req, res) => {
   const canReview = canReviewFields(req);
   if (canReview) req.session.fieldReviewToken ??= randomBytes(32).toString("base64url");
@@ -542,7 +556,7 @@ router.get("/field-review", (req, res) => {
     reviewToken: canReview ? req.session.fieldReviewToken : ""
   });
 });
-
+// Returns review queue entries.
 async function getReviewQueueEntries(db) {
   const rows = await db("field_entries as e")
     .join("projects_businesses as p", "p.project_id", "e.project_id")
@@ -592,7 +606,7 @@ async function getReviewQueueEntries(db) {
     ]
   }));
 }
-
+// Handles GET /field-review/data through this router.
 router.get("/field-review/data", async (req, res) => {
   const db = req.app.locals.db;
   if (!db) return res.status(503).json({ error: "Review records are unavailable because the database is not connected." });
@@ -613,7 +627,7 @@ router.get("/field-review/data", async (req, res) => {
     });
   }
 });
-
+// Handles GET /field-review/:id/photo through this router.
 router.get("/field-review/:id/photo", async (req, res) => {
   const db = req.app.locals.db;
   if (!db || !/^\d+$/.test(req.params.id)) return res.sendStatus(404);
@@ -628,7 +642,7 @@ router.get("/field-review/:id/photo", async (req, res) => {
     res.sendStatus(503);
   }
 });
-
+// Handles GET /field-review/:id through this router.
 router.get("/field-review/:id", async (req, res) => {
   const db = req.app.locals.db;
   if (!db) return res.status(503).json({ error: "Review records are unavailable." });
@@ -753,7 +767,7 @@ router.post("/field-review/:id/decision", requireFieldReviewWrite, async (req, r
     res.status(503).json({ error: "The review decision could not be saved." });
   }
 });
-
+// Handles POST /field-review/:id/withdraw-consent through this router.
 router.post("/field-review/:id/withdraw-consent", requireFieldReviewWrite, async (req, res) => {
   const db = req.app.locals.db;
   const user = req.session?.staff;
@@ -796,7 +810,7 @@ router.post("/field-review/:id/withdraw-consent", requireFieldReviewWrite, async
     res.status(503).json({ error: "Consent could not be withdrawn." });
   }
 });
-
+// Handles GET /login through this router.
 router.get("/login", (_req, res) => res.redirect("/login"));
 
 module.exports = router;

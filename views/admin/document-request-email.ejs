@@ -8,15 +8,15 @@
     <a href="/admin/inquiries#document-requests">← Back to document requests</a>
     <h1><%= title %></h1>
     <p>Reply to <strong><%= request.name %></strong> at <%= request.email %> about <strong><%= request.requested %></strong>.</p>
-    <% if (request.organization) { %><p><%= request.organization %></p><% } %>
+    <%# Show this block when request.organization. %><% if (request.organization) { %><p><%= request.organization %></p><% } %>
     <p><%= request.message %></p>
   </div></header>
-  <% if (!sender) { %><p class="crm-panel crm-alert">Email sending is not configured for this environment.</p><% } %>
+  <%# Show this block when !sender. %><% if (!sender) { %><p class="crm-panel crm-alert">Email sending is not configured for this environment.</p><% } %>
   <section class="crm-panel">
     <form class="crm-email-form" method="post" enctype="multipart/form-data" action="/admin/inquiries/document-requests/<%= request.request_id %>/respond">
       <input type="hidden" name="token" value="<%= token %>">
       <div class="crm-grid">
-        <label class="crm-wide">Response template<select id="document-template"><% for (const template of templates) { %><option value="<%= template.type %>" data-subject="<%= template.subject %>" data-message="<%= template.message %>" <%= template.type === request.requested ? 'selected' : '' %>><%= template.type %></option><% } %></select><small>Choose a document specific starting message, then edit it as needed.</small></label>
+        <label class="crm-wide">Response template<select id="document-template"><%# Render this block for each item selected by const template of templates. %><% for (const template of templates) { %><option value="<%= template.type %>" data-subject="<%= template.subject %>" data-message="<%= template.message %>" <%= template.type === request.requested ? 'selected' : '' %>><%= template.type %></option><% } %></select><small>Choose a document specific starting message, then edit it as needed.</small></label>
         <label>From<input value="<%= sender || 'SR&C sender not configured' %>" readonly></label>
         <label>To<input value="<%= request.email %>" readonly></label>
         <label class="crm-wide">Subject<input name="subject" maxlength="150" value="<%= subject %>" required></label>

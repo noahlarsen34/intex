@@ -17,19 +17,19 @@
     <a class="login-brand" href="/" aria-label="Solomon Rise &amp; Care Association home">
       <img src="/images/brand/logo-fulltext.svg" alt="Solomon Rise and Care logo">
     </a>
-    <% if (typeof chooseWorkspace !== 'undefined' && chooseWorkspace) { %>
+    <%# Show this block when typeof chooseWorkspace !== 'undefined' && chooseWorkspace. %><% if (typeof chooseWorkspace !== 'undefined' && chooseWorkspace) { %>
       <h1>Choose your workspace</h1>
       <a class="button login-continue" href="/admin">Admin portal</a>
       <a class="button login-continue" href="/field">Field app</a>
     <% } else { %>
     <h1>Staff sign-in</h1>
     <p>Use your SR&amp;C staff account to access your workspace.</p>
-    <% if (error || !enabled) { %>
+    <%# Show this block when error || !enabled. %><% if (error || !enabled) { %>
       <p class="login-status" role="status"><%= error || "Staff sign-in is unavailable." %></p>
     <% } %>
-    <% if (enabled) { %>
+    <%# Show this block when enabled. %><% if (enabled) { %>
       <a class="button login-continue" href="/auth/start">Continue to staff sign-in</a>
-      <% if (error) { %>
+      <%# Show this block when error. %><% if (error) { %>
         <a class="login-back" href="/auth/retry">Try another account</a>
       <% } %>
     <% } %>

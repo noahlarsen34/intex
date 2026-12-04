@@ -13,6 +13,7 @@
   }
 
   var dropdowns = Array.prototype.slice.call(document.querySelectorAll(".site-topbar .nav-dropdown"));
+  // Closes dropdowns.
   function closeDropdowns(except) {
     dropdowns.forEach(function (dropdown) {
       if (dropdown === except) return;

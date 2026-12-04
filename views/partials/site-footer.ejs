@@ -39,8 +39,8 @@
         <p class="site-footer-description"><%= footerData.supportingLastingCommunityWellbeingAnd %></p>
         <p class="site-footer-contact-label"><%= footerData.contact %></p>
         <a href="mailto:<%= footerEmail %>"><%= footerEmail %></a>
-        <% if (footerPhoneOne) { %><a href="tel:<%= footerPhoneOne.replace(/[^+\d]/g, '') %>"><%= footerPhoneOne %></a><% } %>
-        <% if (footerPhoneTwo) { %><a href="tel:<%= footerPhoneTwo.replace(/[^+\d]/g, '') %>"><%= footerPhoneTwo %></a><% } %>
+        <%# Show this block when footerPhoneOne. %><% if (footerPhoneOne) { %><a href="tel:<%= footerPhoneOne.replace(/[^+\d]/g, '') %>"><%= footerPhoneOne %></a><% } %>
+        <%# Show this block when footerPhoneTwo. %><% if (footerPhoneTwo) { %><a href="tel:<%= footerPhoneTwo.replace(/[^+\d]/g, '') %>"><%= footerPhoneTwo %></a><% } %>
         <a href="/contact"><%= footerData.sendUsAMessage %></a>
       </section>
       <nav class="site-footer-nav" aria-label="Footer navigation">

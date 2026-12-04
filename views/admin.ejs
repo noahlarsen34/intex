@@ -14,7 +14,7 @@
   <%- include('partials/admin-sidebar', { projectsActive: false, staffRole: profile.role_name }) %>
   <div class="admin-shell">
     <main id="admin-main" class="admin-main">
-      <% if (accessDenied) { %><div class="access-toast" role="status">The Field App isn’t available for your current role.</div><script>window.setTimeout(() => document.querySelector('.access-toast')?.classList.add('is-hidden'), 5000);</script><% } %>
+      <%# Show this block when accessDenied. %><% if (accessDenied) { %><div class="access-toast" role="status">The Field App isn’t available for your current role.</div><script>window.setTimeout(() => document.querySelector('.access-toast')?.classList.add('is-hidden'), 5000);</script><% } %>
       <header class="admin-title">
         <div>
           <span class="eyebrow"><%= new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) %></span>
@@ -55,8 +55,8 @@
 
       <% const dashboardDocumentRequests = typeof documentRequests === 'undefined' ? [] : documentRequests; %>
       <section class="panel document-requests-panel">
-        <div class="panel-heading"><div><h2>Document requests</h2><p>Latest requests submitted from the accountability page.</p></div><% if (profile.role_name === 'Admin') { %><a class="panel-action" href="/admin/inquiries">View all document requests</a><% } %></div>
-        <% if (dashboardDocumentRequests.length) { %>
+        <div class="panel-heading"><div><h2>Document requests</h2><p>Latest requests submitted from the accountability page.</p></div><%# Show this block when profile.role_name === 'Admin'. %><% if (profile.role_name === 'Admin') { %><a class="panel-action" href="/admin/inquiries">View all document requests</a><% } %></div>
+        <%# Show this block when dashboardDocumentRequests.length. %><% if (dashboardDocumentRequests.length) { %>
           <div class="queue-list">
             <% dashboardDocumentRequests.forEach(request => { %>
               <article>
@@ -75,8 +75,8 @@
         <section id="review" class="panel review-panel">
           <div class="panel-heading"><div><h2>Recent field entries</h2><p>Latest submissions and their review status.</p></div><a class="panel-action" href="/admin/field-review">View all field reports</a></div>
           <div class="queue-list">
-            <% if (recentSubmissions.length) { %>
-              <% recentSubmissions.forEach((entry, index) => { %>
+            <%# Show this block when recentSubmissions.length. %><% if (recentSubmissions.length) { %>
+              <%# Render this block for each item in recentSubmissions. %><% recentSubmissions.forEach((entry, index) => { %>
                 <article>
                   <span class="queue-icon <%= ['icon-blue', 'icon-green', 'icon-yellow'][index % 3] %>" aria-hidden="true"><%= ['▤', '◉', '↗'][index % 3] %></span>
                   <div><h3><%= entry.type %></h3><p><%= entry.project %></p></div>
@@ -93,7 +93,7 @@
 
         <section class="panel assigned-projects-panel">
           <div class="panel-heading"><div><h2>Projects assigned to you</h2><p>Active assignments for your staff profile.</p></div></div>
-          <% if (projectListError) { %>
+          <%# Show this block when projectListError. %><% if (projectListError) { %>
             <p class="assigned-projects-empty" role="status"><%= projectListError %></p>
           <% } else if (projects.length) { %>
             <ul class="assigned-project-list"><% projects.forEach(project => { %><li><strong><%= project.project_name %></strong><span><%= project.pillar_name %></span></li><% }); %></ul>

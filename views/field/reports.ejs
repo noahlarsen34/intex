@@ -41,12 +41,12 @@
               <span><%= entry.project.name %> · <%= entry.project.pillar %></span>
             </div>
             <span class="report-feed-meta">
-              <span class="report-feed-status<% if (entry.status === 'Waiting to upload' || entry.status === 'Pending review') { %> pending<% } else if (entry.status === 'Needs changes') { %> needs-changes<% } %>"><%= entry.status === 'Waiting to upload' ? 'Not sent' : entry.status %></span>
+              <span class="report-feed-status<%# Show this block when entry.status === 'Waiting to upload' || entry.status === 'Pending review'. %><% if (entry.status === 'Waiting to upload' || entry.status === 'Pending review') { %> pending<% } else if (entry.status === 'Needs changes') { %> needs-changes<% } %>"><%= entry.status === 'Waiting to upload' ? 'Not sent' : entry.status %></span>
               <time datetime="<%= entry.date %>"><%= entry.label %></time>
             </span>
           </article>
         <% }); %>
-        <% if (!draftEntries.length) { %><p class="field-reports-empty" data-draft-empty>No saved drafts yet.</p><% } %>
+        <%# Show this block when !draftEntries.length. %><% if (!draftEntries.length) { %><p class="field-reports-empty" data-draft-empty>No saved drafts yet.</p><% } %>
       </div>
     </section>
 
@@ -64,17 +64,17 @@
               <span><%= entry.project.name %> · <%= entry.project.pillar %></span>
             </div>
             <span class="report-feed-meta">
-              <span class="report-feed-status<% if (entry.status === 'Waiting to upload' || entry.status === 'Pending review') { %> pending<% } else if (entry.status === 'Needs changes') { %> needs-changes<% } %>"><%= entry.status === 'Waiting to upload' ? 'Not sent' : entry.status %></span>
+              <span class="report-feed-status<%# Show this block when entry.status === 'Waiting to upload' || entry.status === 'Pending review'. %><% if (entry.status === 'Waiting to upload' || entry.status === 'Pending review') { %> pending<% } else if (entry.status === 'Needs changes') { %> needs-changes<% } %>"><%= entry.status === 'Waiting to upload' ? 'Not sent' : entry.status %></span>
               <time datetime="<%= entry.date %>"><%= entry.label %></time>
             </span>
           </a>
         <% }); %>
-        <% if (!submittedEntries.length) { %>
+        <%# Show this block when !submittedEntries.length. %><% if (!submittedEntries.length) { %>
           <p class="field-reports-empty" data-all-empty><%= entryHistoryUnavailable ? 'Entry history is temporarily unavailable.' : 'You haven’t made any entries yet.' %></p>
         <% } %>
       </div>
       <p class="field-offline-entry-note" data-offline-entry-note hidden>Offline: showing up to 10 recent items in each list.</p>
-      <% if (entryDataIsPreview) { %><p class="field-mock-note">Showing sample entry data</p><% } %>
+      <%# Show this block when entryDataIsPreview. %><% if (entryDataIsPreview) { %><p class="field-mock-note">Showing sample entry data</p><% } %>
     </section>
 
     <a class="field-fab" href="/field/new-entry"><span aria-hidden="true">＋</span> New entry</a>

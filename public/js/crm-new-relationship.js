@@ -1,5 +1,6 @@
 const relationshipForm = document.querySelector("[data-new-relationship]");
 if (relationshipForm) {
+  // Shows relevant fields.
   function showRelevantFields() {
     const university = relationshipForm.elements.type.value === "University";
     const funding = relationshipForm.querySelector('input[name="support"][value="Funding"]').checked;

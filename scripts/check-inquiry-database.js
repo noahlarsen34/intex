@@ -26,7 +26,7 @@ const requirements = [
   ["inquiry_emails", ["email_id", "inquiry_id", "email_direction", "email_from", "email_to", "email_subject", "email_body", "email_occurred_at", "email_logged_by", "source_note_id"], "add-crm-email-history.sql"],
   ["inquiry_triage_override_logs", ["override_id", "inquiry_id", "field_name", "suggested_value", "final_value", "overridden_at"], "migrations/005_inquiry_ai_triage.sql"]
 ];
-
+// Handles main.
 async function main() {
   try {
     if (!db) throw Object.assign(new Error(), { code: "DATABASE_NOT_CONFIGURED" });

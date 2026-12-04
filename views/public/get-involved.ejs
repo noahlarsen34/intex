@@ -2,7 +2,7 @@
 <%- include('../partials/public-header') %>
 <%- include('../partials/content-preview') %>
 <div class="inquiry-page get-involved-page">
-  <% if (typeof submitted !== 'undefined' && submitted) { %>
+  <%# Show this block when typeof submitted !== 'undefined' && submitted. %><% if (typeof submitted !== 'undefined' && submitted) { %>
     <div class="inquiry-notice inquiry-success" role="status">
       <strong>Inquiry submitted successfully.</strong> Thank you for reaching out. Our team will review your inquiry.
     </div>

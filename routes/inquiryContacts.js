@@ -1,6 +1,7 @@
 // Inquiries sharing an email keep their CRM history together. Each inquiry stores
 // its own submitted details so a repeat submission or edit can't rename another.
 async function findOrCreateContact(trx, details) {
+  // Handles lookup.
   const lookup = () => trx("contacts").whereRaw("lower(contact_email) = ?", [details.contact_email])
     .orderBy("contact_id").first("contact_id");
   const existing = await lookup();

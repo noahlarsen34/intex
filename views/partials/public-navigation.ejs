@@ -1,5 +1,5 @@
 <% const activePath = typeof currentPath === 'string' ? currentPath : ''; %>
-<% if (typeof chrome === 'undefined') { %>
+<%# Show this block when typeof chrome === 'undefined'. %><% if (typeof chrome === 'undefined') { %>
   <%- include('public-navigation', { chrome: navigationDefaults }) %>
 <% } else { %>
 <header class="topbar site-topbar">
@@ -16,7 +16,7 @@
           <a href="/accountability"<% if (activePath === '/accountability' || activePath === '/impact') { %> aria-current="page"<% } %>><%= chrome.impact %></a>
         </div>
       </div>
-      <div class="nav-dropdown<% if (activePath.startsWith('/our-work') || activePath.startsWith('/our-businesses') || activePath === '/impact-map' || activePath === '/projects-map') { %> is-active<% } %>">
+      <div class="nav-dropdown<%# Show this block when activePath.startsWith('/our-work') || activePath.startsWith('/our-businesses') || activePath === '/impact-map' || activePath === '/projects-map'. %><% if (activePath.startsWith('/our-work') || activePath.startsWith('/our-businesses') || activePath === '/impact-map' || activePath === '/projects-map') { %> is-active<% } %>">
         <button class="nav-dropdown-toggle" type="button" aria-expanded="false"><%= chrome.work %></button>
         <div class="nav-dropdown-menu">
           <a href="/our-work"<% if (activePath.startsWith('/our-work')) { %> aria-current="page"<% } %>><%= chrome.projects %></a>
